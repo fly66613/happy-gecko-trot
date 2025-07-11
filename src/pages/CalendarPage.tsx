@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { format } from "date-fns";
 import { ru } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
@@ -15,6 +15,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Clock, Trash2, Pencil } from "lucide-react";
 import { showSuccess, showError } from "@/utils/toast";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface Reminder {
   id: string;
@@ -25,6 +26,8 @@ interface Reminder {
 interface ReminderWithDate extends Reminder {
   date: string;
 }
+
+const LOCAL_STORAGE_KEY = "calendar-reminders";
 
 export default function CalendarPage() {
   const getRoundedTimeParts = () => {
@@ -38,7 +41,15 @@ export default function CalendarPage() {
   };
 
   const [date, setDate] = useState<Date | undefined>(new Date());
-  const [reminders, setReminders] = useState<Record<string, Reminder[]>>({});
+  const [reminders, setReminders] = useState<Record<string, Reminder[]>>(() => {
+    try {
+      const savedReminders = localStorage.getItem(LOCAL_STORAGE_KEY);
+      return savedReminders ? JSON.parse(savedReminders) : {};
+    } catch (error) {
+      console.error("Failed to parse reminders from localStorage", error);
+      return {};
+    }
+  });
   const [reminderText, setReminderText] = useState("");
   
   const { hour: defaultHour, minute: defaultMinute } = getRoundedTimeParts();
@@ -47,6 +58,70 @@ export default function CalendarPage() {
 
   const [editingReminderId, setEditingReminderId] = useState<string | null>(null);
   const [editingReminderDate, setEditingReminderDate] = useState<string | null>(null);
+  
+  const timeoutIds = useRef(new Map<string, NodeJS.Timeout>());
+
+  useEffect(() => {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(reminders));
+  }, [reminders]);
+
+  useEffect(() => {
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().then(permission => {
+        if (permission === "granted") {
+          showSuccess("Уведомления включены!");
+        } else {
+          showError("Вы не разрешили уведомления.");
+        }
+      });
+    }
+  }, []);
+
+  const getUpcomingReminders = useCallback((): ReminderWithDate[] => {
+    const now = new Date();
+    const allReminders: ReminderWithDate[] = Object.entries(reminders)
+      .flatMap(([dateStr, reminderArray]) =>
+        reminderArray.map((reminder) => ({
+          ...reminder,
+          date: dateStr,
+        }))
+      )
+      .filter(({ date, time }) => new Date(`${date}T${time}`) >= now)
+      .sort((a, b) => {
+        const dateTimeA = new Date(`${a.date}T${a.time}`);
+        const dateTimeB = new Date(`${b.date}T${b.time}`);
+        return dateTimeA.getTime() - dateTimeB.getTime();
+      });
+
+    return allReminders;
+  }, [reminders]);
+
+  useEffect(() => {
+    timeoutIds.current.forEach(timeoutId => clearTimeout(timeoutId));
+    timeoutIds.current.clear();
+
+    if ("Notification" in window && Notification.permission === "granted") {
+      const upcoming = getUpcomingReminders();
+      upcoming.forEach(reminder => {
+        const reminderDateTime = new Date(`${reminder.date}T${reminder.time}`);
+        const msUntil = reminderDateTime.getTime() - new Date().getTime();
+
+        if (msUntil > 0) {
+          const timeoutId = setTimeout(() => {
+            new Notification("Напоминание о задаче", {
+              body: reminder.text,
+            });
+            timeoutIds.current.delete(reminder.id);
+          }, msUntil);
+          timeoutIds.current.set(reminder.id, timeoutId);
+        }
+      });
+    }
+
+    return () => {
+      timeoutIds.current.forEach(timeoutId => clearTimeout(timeoutId));
+    };
+  }, [reminders, getUpcomingReminders]);
 
   const selectedDateKey = date ? format(date, "yyyy-MM-dd") : "";
   const selectedDateReminders = (reminders[selectedDateKey] || []).sort((a, b) =>
@@ -184,25 +259,6 @@ export default function CalendarPage() {
     },
   };
 
-  const getUpcomingReminders = (): ReminderWithDate[] => {
-    const now = new Date();
-    const allReminders: ReminderWithDate[] = Object.entries(reminders)
-      .flatMap(([dateStr, reminderArray]) =>
-        reminderArray.map((reminder) => ({
-          ...reminder,
-          date: dateStr,
-        }))
-      )
-      .filter(({ date, time }) => new Date(`${date}T${time}`) >= now)
-      .sort((a, b) => {
-        const dateTimeA = new Date(`${a.date}T${a.time}`);
-        const dateTimeB = new Date(`${b.date}T${b.time}`);
-        return dateTimeA.getTime() - dateTimeB.getTime();
-      });
-
-    return allReminders;
-  };
-
   const upcomingReminders = getUpcomingReminders();
   
   const today = new Date();
@@ -210,7 +266,10 @@ export default function CalendarPage() {
 
   return (
     <div className="container mx-auto p-4 md:p-8">
-      <h1 className="text-3xl font-bold mb-6 text-center">Задачи</h1>
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-3xl font-bold">Задачи</h1>
+        <ThemeToggle />
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
         <div className="space-y-8">
           <div className="flex justify-center">
