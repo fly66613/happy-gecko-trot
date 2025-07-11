@@ -20,6 +20,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type Category = "ВКС" | "Сделать" | "Напомнить";
 
@@ -85,6 +86,7 @@ export default function CalendarPage() {
   const [reminderText, setReminderText] = useState("");
   const [reminderCategory, setReminderCategory] = useState<Category>("Сделать");
   const [searchQuery, setSearchQuery] = useState("");
+  const [activeTab, setActiveTab] = useState<'upcoming' | 'completed'>('upcoming');
 
   const { hour: defaultHour, minute: defaultMinute } = getRoundedTimeParts();
   const [reminderHour, setReminderHour] = useState(defaultHour);
@@ -121,21 +123,38 @@ export default function CalendarPage() {
         }))
       )
       .filter(
-        ({ date, time, text }) =>
-          new Date(`${date}T${time}`) >= now &&
-          text.toLowerCase().includes(searchQuery.toLowerCase())
+        (reminder) =>
+          !reminder.completed &&
+          new Date(`${reminder.date}T${reminder.time}`) >= now &&
+          reminder.text.toLowerCase().includes(searchQuery.toLowerCase())
       )
       .sort((a, b) => {
         const dateTimeA = new Date(`${a.date}T${a.time}`);
         const dateTimeB = new Date(`${b.date}T${b.time}`);
-        const timeDiff = dateTimeA.getTime() - dateTimeB.getTime();
-        if (timeDiff !== 0) return timeDiff;
-        if (a.completed !== b.completed) {
-          return a.completed ? 1 : -1;
-        }
-        return 0;
+        return dateTimeA.getTime() - dateTimeB.getTime();
       });
 
+    return allReminders;
+  }, [reminders, searchQuery]);
+
+  const getCompletedReminders = useCallback((): ReminderWithDate[] => {
+    const allReminders: ReminderWithDate[] = Object.entries(reminders)
+      .flatMap(([dateStr, reminderArray]) =>
+        reminderArray.map((reminder) => ({
+          ...reminder,
+          date: dateStr,
+        }))
+      )
+      .filter(
+        (reminder) =>
+          reminder.completed &&
+          reminder.text.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+      .sort((a, b) => {
+        const dateTimeA = new Date(`${a.date}T${a.time}`);
+        const dateTimeB = new Date(`${b.date}T${b.time}`);
+        return dateTimeB.getTime() - dateTimeA.getTime();
+      });
     return allReminders;
   }, [reminders, searchQuery]);
 
@@ -169,13 +188,8 @@ export default function CalendarPage() {
 
   const selectedDateKey = date ? format(date, "yyyy-MM-dd") : "";
   const selectedDateReminders = (reminders[selectedDateKey] || [])
-    .filter((r) => r.text.toLowerCase().includes(searchQuery.toLowerCase()))
-    .sort((a, b) => {
-      if (a.completed !== b.completed) {
-        return a.completed ? 1 : -1;
-      }
-      return a.time.localeCompare(b.time);
-    });
+    .filter((r) => !r.completed && r.text.toLowerCase().includes(searchQuery.toLowerCase()))
+    .sort((a, b) => a.time.localeCompare(b.time));
 
   const hourSlots = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
   const minuteSlots = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
@@ -310,11 +324,10 @@ export default function CalendarPage() {
   const datesByNapomnit: Date[] = [];
 
   Object.entries(reminders).forEach(([dateKey, reminderArray]) => {
-    if (reminderArray && reminderArray.length > 0) {
+    if (reminderArray && reminderArray.some(r => !r.completed)) {
       const date = new Date(dateKey + "T00:00:00");
-      const categoriesOnDay = new Set(reminderArray.map(r => r.category));
+      const categoriesOnDay = new Set(reminderArray.filter(r => !r.completed).map(r => r.category));
 
-      // Priority: ВКС > Сделать > Напомнить
       if (categoriesOnDay.has("ВКС")) {
         datesByVKS.push(date);
       } else if (categoriesOnDay.has("Сделать")) {
@@ -334,19 +347,20 @@ export default function CalendarPage() {
   const modifiersStyles = {
     hasVKS: {
       color: "white",
-      backgroundColor: "#3b82f6", // blue-500
+      backgroundColor: "#3b82f6",
     },
     hasSdelat: {
       color: "white",
-      backgroundColor: "#22c55e", // green-500
+      backgroundColor: "#22c55e",
     },
     hasNapomnit: {
       color: "white",
-      backgroundColor: "#eab308", // yellow-500
+      backgroundColor: "#eab308",
     },
   };
 
   const upcomingReminders = getUpcomingReminders();
+  const completedReminders = getCompletedReminders();
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -483,7 +497,7 @@ export default function CalendarPage() {
         </div>
 
         <div className="space-y-4">
-          <h2 className="text-2xl font-bold text-center">Ближайшие задачи</h2>
+          <h2 className="text-2xl font-bold text-center">Задачи</h2>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -493,59 +507,122 @@ export default function CalendarPage() {
               className="pl-10"
             />
           </div>
-          {upcomingReminders.length > 0 ? (
-            <Card className="border-0 shadow-none">
-              <CardContent className="p-0">
-                <ScrollArea className="h-[780px]">
-                  <ul className="p-4 space-y-3">
-                    {upcomingReminders.map((reminder) => (
-                      <li key={reminder.id} className="flex items-center gap-4 p-3 bg-secondary rounded-lg">
-                        <Checkbox
-                          id={`cb-upc-${reminder.id}`}
-                          checked={reminder.completed}
-                          onCheckedChange={() => handleToggleComplete(reminder.id, reminder.date)}
-                        />
-                        <div className="flex flex-col items-center justify-center p-2 rounded-md bg-background w-20 h-16 shrink-0">
-                          <span className="text-xl font-bold text-primary">{format(new Date(reminder.date + "T00:00:00"), "d")}</span>
-                          <span className="text-sm text-muted-foreground capitalize">{format(new Date(reminder.date + "T00:00:00"), "MMM", { locale: ru })}</span>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <label
-                            htmlFor={`cb-upc-${reminder.id}`}
-                            className={cn("font-semibold truncate", {
-                              "line-through text-muted-foreground": reminder.completed,
-                            })}
-                            title={reminder.text}
-                          >
-                            {reminder.text}
-                          </label>
-                          <div className="flex items-center text-sm text-muted-foreground gap-2 mt-1">
-                            <Clock className="h-4 w-4" />
-                            <span>{reminder.time}</span>
-                            <Badge className={cn("text-xs", getCategoryStyle(reminder.category))}>
-                              {reminder.category}
-                            </Badge>
-                          </div>
-                        </div>
-                        <div className="flex items-center shrink-0">
-                          <Button variant="ghost" size="icon" onClick={() => handleStartEdit(reminder)}>
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" onClick={() => handleDeleteReminder(reminder.id, reminder.date)}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </ScrollArea>
-              </CardContent>
-            </Card>
-          ) : (
-            <p className="text-muted-foreground text-center pt-4">
-              {searchQuery ? "Задачи не найдены." : "Нет ближайших задач."}
-            </p>
-          )}
+          <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'upcoming' | 'completed')} className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="upcoming">Ближайшие</TabsTrigger>
+              <TabsTrigger value="completed">Выполненные</TabsTrigger>
+            </TabsList>
+            <TabsContent value="upcoming">
+              {upcomingReminders.length > 0 ? (
+                <Card className="border-0 shadow-none">
+                  <CardContent className="p-0">
+                    <ScrollArea className="h-[720px]">
+                      <ul className="p-4 space-y-3">
+                        {upcomingReminders.map((reminder) => (
+                          <li key={reminder.id} className="flex items-center gap-4 p-3 bg-secondary rounded-lg">
+                            <Checkbox
+                              id={`cb-upc-${reminder.id}`}
+                              checked={reminder.completed}
+                              onCheckedChange={() => handleToggleComplete(reminder.id, reminder.date)}
+                            />
+                            <div className="flex flex-col items-center justify-center p-2 rounded-md bg-background w-20 h-16 shrink-0">
+                              <span className="text-xl font-bold text-primary">{format(new Date(reminder.date + "T00:00:00"), "d")}</span>
+                              <span className="text-sm text-muted-foreground capitalize">{format(new Date(reminder.date + "T00:00:00"), "MMM", { locale: ru })}</span>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <label
+                                htmlFor={`cb-upc-${reminder.id}`}
+                                className={cn("font-semibold truncate", {
+                                  "line-through text-muted-foreground": reminder.completed,
+                                })}
+                                title={reminder.text}
+                              >
+                                {reminder.text}
+                              </label>
+                              <div className="flex items-center text-sm text-muted-foreground gap-2 mt-1">
+                                <Clock className="h-4 w-4" />
+                                <span>{reminder.time}</span>
+                                <Badge className={cn("text-xs", getCategoryStyle(reminder.category))}>
+                                  {reminder.category}
+                                </Badge>
+                              </div>
+                            </div>
+                            <div className="flex items-center shrink-0">
+                              <Button variant="ghost" size="icon" onClick={() => handleStartEdit(reminder)}>
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button variant="ghost" size="icon" onClick={() => handleDeleteReminder(reminder.id, reminder.date)}>
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </ScrollArea>
+                  </CardContent>
+                </Card>
+              ) : (
+                <p className="text-muted-foreground text-center pt-4">
+                  {searchQuery ? "Задачи не найдены." : "Нет ближайших задач."}
+                </p>
+              )}
+            </TabsContent>
+            <TabsContent value="completed">
+              {completedReminders.length > 0 ? (
+                <Card className="border-0 shadow-none">
+                  <CardContent className="p-0">
+                    <ScrollArea className="h-[720px]">
+                      <ul className="p-4 space-y-3">
+                        {completedReminders.map((reminder) => (
+                          <li key={reminder.id} className="flex items-center gap-4 p-3 bg-secondary rounded-lg">
+                            <Checkbox
+                              id={`cb-upc-${reminder.id}`}
+                              checked={reminder.completed}
+                              onCheckedChange={() => handleToggleComplete(reminder.id, reminder.date)}
+                            />
+                            <div className="flex flex-col items-center justify-center p-2 rounded-md bg-background w-20 h-16 shrink-0">
+                              <span className="text-xl font-bold text-primary">{format(new Date(reminder.date + "T00:00:00"), "d")}</span>
+                              <span className="text-sm text-muted-foreground capitalize">{format(new Date(reminder.date + "T00:00:00"), "MMM", { locale: ru })}</span>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <label
+                                htmlFor={`cb-upc-${reminder.id}`}
+                                className={cn("font-semibold truncate", {
+                                  "line-through text-muted-foreground": reminder.completed,
+                                })}
+                                title={reminder.text}
+                              >
+                                {reminder.text}
+                              </label>
+                              <div className="flex items-center text-sm text-muted-foreground gap-2 mt-1">
+                                <Clock className="h-4 w-4" />
+                                <span>{reminder.time}</span>
+                                <Badge className={cn("text-xs", getCategoryStyle(reminder.category))}>
+                                  {reminder.category}
+                                </Badge>
+                              </div>
+                            </div>
+                            <div className="flex items-center shrink-0">
+                              <Button variant="ghost" size="icon" onClick={() => handleStartEdit(reminder)}>
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button variant="ghost" size="icon" onClick={() => handleDeleteReminder(reminder.id, reminder.date)}>
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </ScrollArea>
+                  </CardContent>
+                </Card>
+              ) : (
+                <p className="text-muted-foreground text-center pt-4">
+                  {searchQuery ? "Задачи не найдены." : "Нет выполненных задач."}
+                </p>
+              )}
+            </TabsContent>
+          </Tabs>
         </div>
       </div>
     </div>
