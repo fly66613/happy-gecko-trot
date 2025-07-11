@@ -3,8 +3,15 @@ import { format } from "date-fns";
 import { ru } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Clock, Trash2 } from "lucide-react";
 import { showSuccess, showError } from "@/utils/toast";
 
@@ -24,6 +31,12 @@ export default function CalendarPage() {
   const selectedDateReminders = (reminders[selectedDateKey] || []).sort((a, b) =>
     a.time.localeCompare(b.time)
   );
+
+  const timeSlots = Array.from({ length: 48 }, (_, i) => {
+    const hours = Math.floor(i / 2);
+    const minutes = (i % 2) * 30;
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+  });
 
   const handleAddReminder = () => {
     if (!reminderText.trim()) {
@@ -81,26 +94,27 @@ export default function CalendarPage() {
         </div>
         <div className="md:col-span-1">
           <Card>
-            <CardHeader>
-              <CardTitle>
-                Напоминания на {date ? format(date, "PPP", { locale: ru }) : "выбранную дату"}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
+            <CardContent className="pt-6">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Input
+                  <Textarea
                     value={reminderText}
                     onChange={(e) => setReminderText(e.target.value)}
                     placeholder="Добавить новое напоминание..."
                   />
                   <div className="flex space-x-2">
-                    <Input
-                      type="time"
-                      value={reminderTime}
-                      onChange={(e) => setReminderTime(e.target.value)}
-                      className="w-32"
-                    />
+                    <Select value={reminderTime} onValueChange={setReminderTime}>
+                      <SelectTrigger className="w-32">
+                        <SelectValue placeholder="Время" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {timeSlots.map((slot) => (
+                          <SelectItem key={slot} value={slot}>
+                            {slot}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <Button onClick={handleAddReminder} className="flex-1">Добавить</Button>
                   </div>
                 </div>
@@ -114,7 +128,7 @@ export default function CalendarPage() {
                         <div className="flex items-center space-x-2 flex-1 min-w-0">
                           <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
                           <span className="font-mono text-sm shrink-0">{reminder.time}</span>
-                          <span className="flex-1 break-words truncate">{reminder.text}</span>
+                          <span className="flex-1 break-words">{reminder.text}</span>
                         </div>
                         <Button
                           variant="ghost"
