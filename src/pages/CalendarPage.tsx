@@ -27,10 +27,22 @@ interface ReminderWithDate extends Reminder {
 }
 
 export default function CalendarPage() {
+  const getRoundedTime = () => {
+    const now = new Date();
+    let hours = now.getHours();
+    let minutes = now.getMinutes();
+    minutes = Math.round(minutes / 5) * 5;
+    if (minutes === 60) {
+      minutes = 0;
+      hours = (hours + 1) % 24;
+    }
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+  };
+
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [reminders, setReminders] = useState<Record<string, Reminder[]>>({});
   const [reminderText, setReminderText] = useState("");
-  const [reminderTime, setReminderTime] = useState("12:00");
+  const [reminderTime, setReminderTime] = useState(getRoundedTime());
   const [editingReminderId, setEditingReminderId] = useState<string | null>(null);
   const [editingReminderDate, setEditingReminderDate] = useState<string | null>(null);
 
@@ -72,6 +84,7 @@ export default function CalendarPage() {
       [selectedDateKey]: [...(prev[selectedDateKey] || []), newReminder],
     }));
     setReminderText("");
+    setReminderTime(getRoundedTime());
     showSuccess(`Задача добавлена на ${format(date, "PPP", { locale: ru })}`);
   };
 
@@ -103,7 +116,7 @@ export default function CalendarPage() {
     setEditingReminderId(null);
     setEditingReminderDate(null);
     setReminderText("");
-    setReminderTime("12:00");
+    setReminderTime(getRoundedTime());
   };
 
   const handleUpdateReminder = () => {
