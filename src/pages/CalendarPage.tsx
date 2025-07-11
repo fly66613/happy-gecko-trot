@@ -340,7 +340,7 @@ export default function CalendarPage() {
   const minuteSlots = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
 
   const renderReminderItem = (reminder: ReminderWithDate, listId: string) => (
-    <li key={reminder.id + reminder.date} className="flex items-center gap-4 p-3 bg-secondary rounded-lg">
+    <li key={reminder.id + reminder.date} className={cn("flex items-center gap-4 p-3 bg-secondary rounded-lg", listId !== 'day' && 'group')}>
       <Checkbox id={`cb-${listId}-${reminder.id}-${reminder.date}`} checked={reminder.completed} onCheckedChange={() => handleToggleComplete(reminder)} />
       {(listId === 'upcoming' || listId === 'completed') && (
         <div className="flex flex-col items-center justify-center p-2 rounded-md bg-background w-20 h-16 shrink-0">
@@ -358,7 +358,7 @@ export default function CalendarPage() {
           <Badge className={cn("text-xs", getCategoryStyle(reminder.category))}>{reminder.category}</Badge>
         </div>
       </div>
-      <div className="flex items-center shrink-0">
+      <div className={cn("flex items-center shrink-0", listId !== 'day' && 'opacity-0 group-hover:opacity-100 transition-opacity')}>
         <Button variant="ghost" size="icon" onClick={() => handleStartEdit(reminder)}><Pencil className="h-4 w-4" /></Button>
         <Button variant="ghost" size="icon" onClick={() => setDeleteDialogState({ open: true, reminder })}><Trash2 className="h-4 w-4" /></Button>
       </div>
