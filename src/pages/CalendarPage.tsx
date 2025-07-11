@@ -1,0 +1,120 @@
+import { useState } from "react";
+import { format } from "date-fns";
+import { Calendar } from "@/components/ui/calendar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Trash2 } from "lucide-react";
+import { showSuccess, showError } from "@/utils/toast";
+
+interface Reminder {
+  id: string;
+  text: string;
+}
+
+export default function CalendarPage() {
+  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [reminders, setReminders] = useState<Record<string, Reminder[]>>({});
+  const [reminderText, setReminderText] = useState("");
+
+  const selectedDateKey = date ? format(date, "yyyy-MM-dd") : "";
+  const selectedDateReminders = reminders[selectedDateKey] || [];
+
+  const handleAddReminder = () => {
+    if (!reminderText.trim()) {
+      showError("Текст напоминания не может быть пустым.");
+      return;
+    }
+    if (!date) {
+      showError("Пожалуйста, сначала выберите дату.");
+      return;
+    }
+
+    const newReminder: Reminder = {
+      id: new Date().toISOString(),
+      text: reminderText.trim(),
+    };
+
+    setReminders((prev) => ({
+      ...prev,
+      [selectedDateKey]: [...(prev[selectedDateKey] || []), newReminder],
+    }));
+
+    setReminderText("");
+    showSuccess(`Напоминание добавлено на ${format(date, "PPP")}`);
+  };
+
+  const handleDeleteReminder = (reminderId: string) => {
+    if (!date) return;
+
+    setReminders((prev) => ({
+      ...prev,
+      [selectedDateKey]: prev[selectedDateKey].filter(
+        (r) => r.id !== reminderId
+      ),
+    }));
+    showSuccess("Напоминание удалено.");
+  };
+
+  return (
+    <div className="container mx-auto p-4 md:p-8">
+      <h1 className="text-3xl font-bold mb-6 text-center">Календарь с напоминаниями</h1>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="md:col-span-2 flex justify-center">
+          <Calendar
+            mode="single"
+            selected={date}
+            onSelect={setDate}
+            className="rounded-md border"
+          />
+        </div>
+        <div className="md:col-span-1">
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                Напоминания на {date ? format(date, "PPP") : "выбранную дату"}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="flex space-x-2">
+                  <Input
+                    value={reminderText}
+                    onChange={(e) => setReminderText(e.target.value)}
+                    placeholder="Добавить новое напоминание..."
+                    onKeyDown={(e) => e.key === 'Enter' && handleAddReminder()}
+                  />
+                  <Button onClick={handleAddReminder}>Добавить</Button>
+                </div>
+                {selectedDateReminders.length > 0 ? (
+                  <ul className="space-y-2 pt-4">
+                    {selectedDateReminders.map((reminder) => (
+                      <li
+                        key={reminder.id}
+                        className="flex items-center justify-between p-2 bg-secondary rounded-md"
+                      >
+                        <span className="flex-1 break-words">{reminder.text}</span>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDeleteReminder(reminder.id)}
+                          className="shrink-0 ml-2"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-muted-foreground text-center pt-4">
+                    На этот день напоминаний нет.
+                  </p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
