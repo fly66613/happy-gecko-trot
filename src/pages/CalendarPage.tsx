@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Clock, Trash2 } from "lucide-react";
+import { Clock, Trash2, Pencil } from "lucide-react";
 import { showSuccess, showError } from "@/utils/toast";
 
 interface Reminder {
@@ -26,6 +26,7 @@ export default function CalendarPage() {
   const [reminders, setReminders] = useState<Record<string, Reminder[]>>({});
   const [reminderText, setReminderText] = useState("");
   const [reminderTime, setReminderTime] = useState("12:00");
+  const [editingReminderId, setEditingReminderId] = useState<string | null>(null);
 
   const selectedDateKey = date ? format(date, "yyyy-MM-dd") : "";
   const selectedDateReminders = (reminders[selectedDateKey] || []).sort((a, b) =>
@@ -48,41 +49,72 @@ export default function CalendarPage() {
       showError("Пожалуйста, сначала выберите дату.");
       return;
     }
-    if (!reminderTime) {
-      showError("Пожалуйста, укажите время.");
-      return;
-    }
-
     const newReminder: Reminder = {
       id: new Date().toISOString(),
       text: reminderText.trim(),
       time: reminderTime,
     };
-
     setReminders((prev) => ({
       ...prev,
       [selectedDateKey]: [...(prev[selectedDateKey] || []), newReminder],
     }));
-
     setReminderText("");
-    showSuccess(`Напоминание добавлено на ${format(date, "PPP", { locale: ru })}`);
+    showSuccess(`Задача добавлена на ${format(date, "PPP", { locale: ru })}`);
   };
 
   const handleDeleteReminder = (reminderId: string) => {
     if (!date) return;
-
     setReminders((prev) => ({
       ...prev,
-      [selectedDateKey]: prev[selectedDateKey].filter(
-        (r) => r.id !== reminderId
+      [selectedDateKey]: prev[selectedDateKey].filter((r) => r.id !== reminderId),
+    }));
+    showSuccess("Задача удалена.");
+  };
+
+  const handleStartEdit = (reminder: Reminder) => {
+    setEditingReminderId(reminder.id);
+    setReminderText(reminder.text);
+    setReminderTime(reminder.time);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingReminderId(null);
+    setReminderText("");
+    setReminderTime("12:00");
+  };
+
+  const handleUpdateReminder = () => {
+    if (!editingReminderId || !date) return;
+    setReminders((prev) => ({
+      ...prev,
+      [selectedDateKey]: prev[selectedDateKey].map((r) =>
+        r.id === editingReminderId
+          ? { ...r, text: reminderText.trim(), time: reminderTime }
+          : r
       ),
     }));
-    showSuccess("Напоминание удалено.");
+    showSuccess("Задача обновлена.");
+    handleCancelEdit();
+  };
+
+  const datesWithReminders = Object.keys(reminders)
+    .filter((key) => reminders[key]?.length > 0)
+    .map((key) => {
+      const [y, m, d] = key.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    });
+
+  const modifiers = { hasReminders: datesWithReminders };
+  const modifiersStyles = {
+    hasReminders: {
+      color: "hsl(var(--primary-foreground))",
+      backgroundColor: "hsl(var(--primary))",
+    },
   };
 
   return (
     <div className="container mx-auto p-4 md:p-8">
-      <h1 className="text-3xl font-bold mb-6 text-center">Календарь с напоминаниями</h1>
+      <h1 className="text-3xl font-bold mb-6 text-center">Задачи</h1>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="md:col-span-2 flex justify-center">
           <Calendar
@@ -91,6 +123,8 @@ export default function CalendarPage() {
             onSelect={setDate}
             className="rounded-md border"
             locale={ru}
+            modifiers={modifiers}
+            modifiersStyles={modifiersStyles}
           />
         </div>
         <div className="md:col-span-1">
@@ -101,7 +135,7 @@ export default function CalendarPage() {
                   <Textarea
                     value={reminderText}
                     onChange={(e) => setReminderText(e.target.value)}
-                    placeholder="Добавить новое напоминание..."
+                    placeholder={editingReminderId ? "Редактировать задачу..." : "Добавить новую задачу..."}
                   />
                   <div className="flex space-x-2">
                     <Select value={reminderTime} onValueChange={setReminderTime}>
@@ -116,7 +150,14 @@ export default function CalendarPage() {
                         ))}
                       </SelectContent>
                     </Select>
-                    <Button onClick={handleAddReminder} className="flex-1">Добавить</Button>
+                    {editingReminderId ? (
+                      <>
+                        <Button onClick={handleUpdateReminder} className="flex-1">Сохранить</Button>
+                        <Button onClick={handleCancelEdit} variant="secondary">Отмена</Button>
+                      </>
+                    ) : (
+                      <Button onClick={handleAddReminder} className="flex-1">Добавить</Button>
+                    )}
                   </div>
                 </div>
                 {selectedDateReminders.length > 0 ? (
@@ -131,20 +172,20 @@ export default function CalendarPage() {
                           <span className="font-mono text-sm shrink-0">{reminder.time}</span>
                           <span className="flex-1 break-words">{reminder.text}</span>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDeleteReminder(reminder.id)}
-                          className="shrink-0 ml-2"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        <div className="flex items-center shrink-0">
+                          <Button variant="ghost" size="icon" onClick={() => handleStartEdit(reminder)}>
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleDeleteReminder(reminder.id)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </li>
                     ))}
                   </ul>
                 ) : (
                   <p className="text-muted-foreground text-center pt-4">
-                    На этот день напоминаний нет.
+                    На этот день задач нет.
                   </p>
                 )}
               </div>
