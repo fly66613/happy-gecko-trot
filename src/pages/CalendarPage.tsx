@@ -364,32 +364,31 @@ export default function CalendarPage() {
           <Badge className={cn("text-xs", getCategoryStyle(reminder.category))}>{reminder.category}</Badge>
         </div>
       </div>
-      <div className={cn("flex items-center shrink-0", listId !== 'day' && 'opacity-0 group-hover:opacity-100 transition-opacity')}>
-        {listId !== 'day' ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => handleStartEdit(reminder)}>
-                <Pencil className="mr-2 h-4 w-4" />
-                <span>Редактировать</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setDeleteDialogState({ open: true, reminder })}>
-                <Trash2 className="mr-2 h-4 w-4" />
-                <span>Удалить</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          <>
-            <Button variant="ghost" size="icon" onClick={() => handleStartEdit(reminder)}><Pencil className="h-4 w-4" /></Button>
-            <Button variant="ghost" size="icon" onClick={() => setDeleteDialogState({ open: true, reminder })}><Trash2 className="h-4 w-4" /></Button>
-          </>
-        )}
-      </div>
+      
+      {listId !== 'day' ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className={cn("h-8 w-8 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity")}>
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" collisionPadding={8}>
+            <DropdownMenuItem onClick={() => handleStartEdit(reminder)}>
+              <Pencil className="mr-2 h-4 w-4" />
+              <span>Редактировать</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setDeleteDialogState({ open: true, reminder })}>
+              <Trash2 className="mr-2 h-4 w-4" />
+              <span>Удалить</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        <div className="flex items-center shrink-0">
+          <Button variant="ghost" size="icon" onClick={() => handleStartEdit(reminder)}><Pencil className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="icon" onClick={() => setDeleteDialogState({ open: true, reminder })}><Trash2 className="h-4 w-4" /></Button>
+        </div>
+      )}
     </li>
   );
 
