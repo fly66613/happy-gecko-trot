@@ -172,7 +172,7 @@ export default function CalendarPage() {
                           <span className="font-mono text-sm shrink-0">{reminder.time}</span>
                           <p className="text-sm break-words">{reminder.text}</p>
                         </div>
-                        <div className="flex items-center justify-end shrink-0">
+                        <div className="flex items-center justify-center shrink-0">
                           <Button variant="ghost" size="icon" onClick={() => handleStartEdit(reminder)}>
                             <Pencil className="h-4 w-4" />
                           </Button>
