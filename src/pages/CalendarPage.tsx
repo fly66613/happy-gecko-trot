@@ -305,18 +305,44 @@ export default function CalendarPage() {
     });
   };
 
-  const datesWithReminders = Object.keys(reminders)
-    .filter((key) => reminders[key]?.length > 0)
-    .map((key) => {
-      const [y, m, d] = key.split("-").map(Number);
-      return new Date(y, m - 1, d);
-    });
+  const datesByVKS: Date[] = [];
+  const datesBySdelat: Date[] = [];
+  const datesByNapomnit: Date[] = [];
 
-  const modifiers = { hasReminders: datesWithReminders };
+  Object.entries(reminders).forEach(([dateKey, reminderArray]) => {
+    if (reminderArray && reminderArray.length > 0) {
+      const date = new Date(dateKey + "T00:00:00");
+      const categoriesOnDay = new Set(reminderArray.map(r => r.category));
+
+      // Priority: ВКС > Сделать > Напомнить
+      if (categoriesOnDay.has("ВКС")) {
+        datesByVKS.push(date);
+      } else if (categoriesOnDay.has("Сделать")) {
+        datesBySdelat.push(date);
+      } else if (categoriesOnDay.has("Напомнить")) {
+        datesByNapomnit.push(date);
+      }
+    }
+  });
+
+  const modifiers = {
+    hasVKS: datesByVKS,
+    hasSdelat: datesBySdelat,
+    hasNapomnit: datesByNapomnit,
+  };
+
   const modifiersStyles = {
-    hasReminders: {
+    hasVKS: {
       color: "white",
-      backgroundColor: "#16a34a",
+      backgroundColor: "#3b82f6", // blue-500
+    },
+    hasSdelat: {
+      color: "white",
+      backgroundColor: "#22c55e", // green-500
+    },
+    hasNapomnit: {
+      color: "white",
+      backgroundColor: "#eab308", // yellow-500
     },
   };
 
