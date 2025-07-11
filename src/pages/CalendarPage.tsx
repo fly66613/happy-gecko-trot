@@ -317,7 +317,7 @@ export default function CalendarPage() {
             {upcomingReminders.length > 0 ? (
               <Card className="border-0 shadow-none">
                 <CardContent className="p-0">
-                  <ScrollArea className="h-[600px]">
+                  <ScrollArea className="h-[888px]">
                     <ul className="p-4 space-y-3">
                       {upcomingReminders.map((reminder) => (
                         <li key={reminder.id} className="flex items-center gap-4 p-3 bg-secondary rounded-lg">
