@@ -55,6 +55,13 @@ export default function CalendarPage() {
       showError("Пожалуйста, сначала выберите дату.");
       return;
     }
+
+    const selectedDateTime = new Date(`${format(date, "yyyy-MM-dd")}T${reminderTime}`);
+    if (selectedDateTime < new Date()) {
+      showError("Нельзя добавить задачу на прошедшее время.");
+      return;
+    }
+
     const newReminder: Reminder = {
       id: new Date().toISOString(),
       text: reminderText.trim(),
@@ -100,15 +107,43 @@ export default function CalendarPage() {
   };
 
   const handleUpdateReminder = () => {
-    if (!editingReminderId || !editingReminderDate) return;
-    setReminders((prev) => ({
-      ...prev,
-      [editingReminderDate]: (prev[editingReminderDate] || []).map((r) =>
-        r.id === editingReminderId
-          ? { ...r, text: reminderText.trim(), time: reminderTime }
-          : r
-      ),
-    }));
+    if (!editingReminderId || !editingReminderDate || !date) return;
+
+    const selectedDateTime = new Date(`${format(date, "yyyy-MM-dd")}T${reminderTime}`);
+    if (selectedDateTime < new Date()) {
+      showError("Нельзя установить задачу на прошедшее время.");
+      return;
+    }
+
+    const updatedReminder = {
+      id: editingReminderId,
+      text: reminderText.trim(),
+      time: reminderTime,
+    };
+
+    setReminders((prev) => {
+      const newReminders = { ...prev };
+      const newDateKey = format(date, "yyyy-MM-dd");
+
+      if (editingReminderDate !== newDateKey) {
+        const oldDateReminders = (newReminders[editingReminderDate] || []).filter(
+          (r) => r.id !== editingReminderId
+        );
+        if (oldDateReminders.length > 0) {
+          newReminders[editingReminderDate] = oldDateReminders;
+        } else {
+          delete newReminders[editingReminderDate];
+        }
+        newReminders[newDateKey] = [...(newReminders[newDateKey] || []), updatedReminder];
+      } else {
+        newReminders[newDateKey] = (newReminders[newDateKey] || []).map((r) =>
+          r.id === editingReminderId ? updatedReminder : r
+        );
+      }
+      
+      return newReminders;
+    });
+
     showSuccess("Задача обновлена.");
     handleCancelEdit();
   };
@@ -148,6 +183,9 @@ export default function CalendarPage() {
   };
 
   const upcomingReminders = getUpcomingReminders();
+  
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
   return (
     <div className="container mx-auto p-4 md:p-8">
@@ -163,6 +201,7 @@ export default function CalendarPage() {
               locale={ru}
               modifiers={modifiers}
               modifiersStyles={modifiersStyles}
+              disabled={{ before: today }}
             />
           </div>
           <div className="space-y-4">
