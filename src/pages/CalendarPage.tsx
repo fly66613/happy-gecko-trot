@@ -372,7 +372,7 @@ export default function CalendarPage() {
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" collisionPadding={8}>
+          <DropdownMenuContent align="end" collisionPadding={8} sticky="partial">
             <DropdownMenuItem onClick={() => handleStartEdit(reminder)}>
               <Pencil className="mr-2 h-4 w-4" />
               <span>Редактировать</span>
