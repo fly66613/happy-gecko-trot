@@ -1,24 +1,29 @@
 import { useState } from "react";
 import { format } from "date-fns";
+import { ru } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Trash2 } from "lucide-react";
+import { Clock, Trash2 } from "lucide-react";
 import { showSuccess, showError } from "@/utils/toast";
 
 interface Reminder {
   id: string;
   text: string;
+  time: string;
 }
 
 export default function CalendarPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [reminders, setReminders] = useState<Record<string, Reminder[]>>({});
   const [reminderText, setReminderText] = useState("");
+  const [reminderTime, setReminderTime] = useState("12:00");
 
   const selectedDateKey = date ? format(date, "yyyy-MM-dd") : "";
-  const selectedDateReminders = reminders[selectedDateKey] || [];
+  const selectedDateReminders = (reminders[selectedDateKey] || []).sort((a, b) =>
+    a.time.localeCompare(b.time)
+  );
 
   const handleAddReminder = () => {
     if (!reminderText.trim()) {
@@ -29,10 +34,15 @@ export default function CalendarPage() {
       showError("Пожалуйста, сначала выберите дату.");
       return;
     }
+    if (!reminderTime) {
+      showError("Пожалуйста, укажите время.");
+      return;
+    }
 
     const newReminder: Reminder = {
       id: new Date().toISOString(),
       text: reminderText.trim(),
+      time: reminderTime,
     };
 
     setReminders((prev) => ({
@@ -41,7 +51,7 @@ export default function CalendarPage() {
     }));
 
     setReminderText("");
-    showSuccess(`Напоминание добавлено на ${format(date, "PPP")}`);
+    showSuccess(`Напоминание добавлено на ${format(date, "PPP", { locale: ru })}`);
   };
 
   const handleDeleteReminder = (reminderId: string) => {
@@ -66,25 +76,33 @@ export default function CalendarPage() {
             selected={date}
             onSelect={setDate}
             className="rounded-md border"
+            locale={ru}
           />
         </div>
         <div className="md:col-span-1">
           <Card>
             <CardHeader>
               <CardTitle>
-                Напоминания на {date ? format(date, "PPP") : "выбранную дату"}
+                Напоминания на {date ? format(date, "PPP", { locale: ru }) : "выбранную дату"}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                <div className="flex space-x-2">
+                <div className="space-y-2">
                   <Input
                     value={reminderText}
                     onChange={(e) => setReminderText(e.target.value)}
                     placeholder="Добавить новое напоминание..."
-                    onKeyDown={(e) => e.key === 'Enter' && handleAddReminder()}
                   />
-                  <Button onClick={handleAddReminder}>Добавить</Button>
+                  <div className="flex space-x-2">
+                    <Input
+                      type="time"
+                      value={reminderTime}
+                      onChange={(e) => setReminderTime(e.target.value)}
+                      className="w-32"
+                    />
+                    <Button onClick={handleAddReminder} className="flex-1">Добавить</Button>
+                  </div>
                 </div>
                 {selectedDateReminders.length > 0 ? (
                   <ul className="space-y-2 pt-4">
@@ -93,7 +111,11 @@ export default function CalendarPage() {
                         key={reminder.id}
                         className="flex items-center justify-between p-2 bg-secondary rounded-md"
                       >
-                        <span className="flex-1 break-words">{reminder.text}</span>
+                        <div className="flex items-center space-x-2 flex-1 min-w-0">
+                          <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
+                          <span className="font-mono text-sm shrink-0">{reminder.time}</span>
+                          <span className="flex-1 break-words truncate">{reminder.text}</span>
+                        </div>
                         <Button
                           variant="ghost"
                           size="icon"
