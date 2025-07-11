@@ -165,71 +165,67 @@ export default function CalendarPage() {
               modifiersStyles={modifiersStyles}
             />
           </div>
-          <Card className="border-0 shadow-none">
-            <CardContent className="pt-6">
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Textarea
-                    value={reminderText}
-                    onChange={(e) => setReminderText(e.target.value)}
-                    placeholder={editingReminderId ? "Редактировать задачу..." : "Добавить новую задачу..."}
-                  />
-                  <div className="flex space-x-2">
-                    <Select value={reminderTime} onValueChange={setReminderTime}>
-                      <SelectTrigger className="w-32">
-                        <SelectValue placeholder="Время" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {timeSlots.map((slot) => (
-                          <SelectItem key={slot} value={slot}>
-                            {slot}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {editingReminderId ? (
-                      <>
-                        <Button onClick={handleUpdateReminder} className="flex-1">Сохранить</Button>
-                        <Button onClick={handleCancelEdit} variant="secondary" className="flex-1">Отмена</Button>
-                      </>
-                    ) : (
-                      <Button onClick={handleAddReminder} className="flex-1">Добавить</Button>
-                    )}
-                  </div>
-                </div>
-                {selectedDateReminders.length > 0 ? (
-                  <ScrollArea className="h-72">
-                    <ul className="space-y-2 pr-4">
-                      {selectedDateReminders.map((reminder) => (
-                        <li
-                          key={reminder.id}
-                          className="flex flex-col p-2 bg-secondary rounded-md gap-2"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
-                            <span className="font-mono text-sm shrink-0">{reminder.time}</span>
-                            <p className="text-sm break-words">{reminder.text}</p>
-                          </div>
-                          <div className="flex items-center justify-center shrink-0">
-                            <Button variant="ghost" size="icon" onClick={() => handleStartEdit({ ...reminder, date: selectedDateKey })}>
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="icon" onClick={() => handleDeleteReminder(reminder.id, selectedDateKey)}>
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </ScrollArea>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Textarea
+                value={reminderText}
+                onChange={(e) => setReminderText(e.target.value)}
+                placeholder={editingReminderId ? "Редактировать задачу..." : "Добавить новую задачу..."}
+              />
+              <div className="flex space-x-2">
+                <Select value={reminderTime} onValueChange={setReminderTime}>
+                  <SelectTrigger className="w-32">
+                    <SelectValue placeholder="Время" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {timeSlots.map((slot) => (
+                      <SelectItem key={slot} value={slot}>
+                        {slot}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {editingReminderId ? (
+                  <>
+                    <Button onClick={handleUpdateReminder} className="flex-1">Сохранить</Button>
+                    <Button onClick={handleCancelEdit} variant="secondary" className="flex-1">Отмена</Button>
+                  </>
                 ) : (
-                  <p className="text-muted-foreground text-center pt-4">
-                    На этот день задач нет.
-                  </p>
+                  <Button onClick={handleAddReminder} className="flex-1">Добавить</Button>
                 )}
               </div>
-            </CardContent>
-          </Card>
+            </div>
+            {selectedDateReminders.length > 0 ? (
+              <ScrollArea className="h-72">
+                <ul className="space-y-2 pr-4">
+                  {selectedDateReminders.map((reminder) => (
+                    <li
+                      key={reminder.id}
+                      className="flex flex-col p-2 bg-secondary rounded-md gap-2"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
+                        <span className="font-mono text-sm shrink-0">{reminder.time}</span>
+                        <p className="text-sm break-words">{reminder.text}</p>
+                      </div>
+                      <div className="flex items-center justify-center shrink-0">
+                        <Button variant="ghost" size="icon" onClick={() => handleStartEdit({ ...reminder, date: selectedDateKey })}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => handleDeleteReminder(reminder.id, selectedDateKey)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </ScrollArea>
+            ) : (
+              <p className="text-muted-foreground text-center pt-4">
+                На этот день задач нет.
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="space-y-8">
