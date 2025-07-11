@@ -216,8 +216,8 @@ export default function CalendarPage() {
   return (
     <div className="container mx-auto p-4 md:p-8">
       <h1 className="text-3xl font-bold mb-6 text-center">Задачи</h1>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-        <div className="space-y-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
+        <div className="space-y-8 flex flex-col">
           <div className="flex justify-center">
             <Calendar
               mode="single"
@@ -230,7 +230,7 @@ export default function CalendarPage() {
               disabled={{ before: today }}
             />
           </div>
-          <div className="space-y-4">
+          <div className="space-y-4 flex flex-col flex-1">
             <div className="space-y-2">
               <Textarea
                 value={reminderText}
@@ -275,7 +275,7 @@ export default function CalendarPage() {
               </div>
             </div>
             {selectedDateReminders.length > 0 ? (
-              <ScrollArea className="h-72 w-full rounded-md border">
+              <ScrollArea className="w-full rounded-md border flex-1">
                 <div className="p-4">
                   <ul className="space-y-2">
                     {selectedDateReminders.map((reminder) => (
@@ -302,7 +302,7 @@ export default function CalendarPage() {
                 </div>
               </ScrollArea>
             ) : (
-              <div className="h-72 w-full rounded-md border flex items-center justify-center">
+              <div className="w-full rounded-md border flex items-center justify-center flex-1">
                 <p className="text-muted-foreground text-center">
                   На этот день задач нет.
                 </p>
