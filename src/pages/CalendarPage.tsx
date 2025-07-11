@@ -27,7 +27,7 @@ interface ReminderWithDate extends Reminder {
 }
 
 export default function CalendarPage() {
-  const getRoundedTime = () => {
+  const getRoundedTimeParts = () => {
     const now = new Date();
     let hours = now.getHours();
     let minutes = now.getMinutes();
@@ -36,13 +36,20 @@ export default function CalendarPage() {
       minutes = 0;
       hours = (hours + 1) % 24;
     }
-    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+    return {
+      hour: String(hours).padStart(2, "0"),
+      minute: String(minutes).padStart(2, "0"),
+    };
   };
 
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [reminders, setReminders] = useState<Record<string, Reminder[]>>({});
   const [reminderText, setReminderText] = useState("");
-  const [reminderTime, setReminderTime] = useState(getRoundedTime());
+  
+  const { hour: defaultHour, minute: defaultMinute } = getRoundedTimeParts();
+  const [reminderHour, setReminderHour] = useState(defaultHour);
+  const [reminderMinute, setReminderMinute] = useState(defaultMinute);
+
   const [editingReminderId, setEditingReminderId] = useState<string | null>(null);
   const [editingReminderDate, setEditingReminderDate] = useState<string | null>(null);
 
@@ -51,12 +58,8 @@ export default function CalendarPage() {
     a.time.localeCompare(b.time)
   );
 
-  const timeSlots = Array.from({ length: 24 * 12 }, (_, i) => {
-    const totalMinutes = i * 5;
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
-    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
-  });
+  const hourSlots = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
+  const minuteSlots = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "0"));
 
   const handleAddReminder = () => {
     if (!reminderText.trim()) {
@@ -68,6 +71,7 @@ export default function CalendarPage() {
       return;
     }
 
+    const reminderTime = `${reminderHour}:${reminderMinute}`;
     const selectedDateTime = new Date(`${format(date, "yyyy-MM-dd")}T${reminderTime}`);
     if (selectedDateTime < new Date()) {
       showError("Нельзя добавить задачу на прошедшее время.");
@@ -84,7 +88,9 @@ export default function CalendarPage() {
       [selectedDateKey]: [...(prev[selectedDateKey] || []), newReminder],
     }));
     setReminderText("");
-    setReminderTime(getRoundedTime());
+    const { hour, minute } = getRoundedTimeParts();
+    setReminderHour(hour);
+    setReminderMinute(minute);
     showSuccess(`Задача добавлена на ${format(date, "PPP", { locale: ru })}`);
   };
 
@@ -108,7 +114,9 @@ export default function CalendarPage() {
     setEditingReminderId(reminder.id);
     setEditingReminderDate(reminder.date);
     setReminderText(reminder.text);
-    setReminderTime(reminder.time);
+    const [hour, minute] = reminder.time.split(":");
+    setReminderHour(hour);
+    setReminderMinute(minute);
     setDate(new Date(reminder.date + 'T00:00:00'));
   };
 
@@ -116,12 +124,15 @@ export default function CalendarPage() {
     setEditingReminderId(null);
     setEditingReminderDate(null);
     setReminderText("");
-    setReminderTime(getRoundedTime());
+    const { hour, minute } = getRoundedTimeParts();
+    setReminderHour(hour);
+    setReminderMinute(minute);
   };
 
   const handleUpdateReminder = () => {
     if (!editingReminderId || !editingReminderDate || !date) return;
 
+    const reminderTime = `${reminderHour}:${reminderMinute}`;
     const selectedDateTime = new Date(`${format(date, "yyyy-MM-dd")}T${reminderTime}`);
     if (selectedDateTime < new Date()) {
       showError("Нельзя установить задачу на прошедшее время.");
@@ -225,18 +236,32 @@ export default function CalendarPage() {
                 placeholder={editingReminderId ? "Редактировать задачу..." : "Добавить новую задачу..."}
               />
               <div className="flex space-x-2">
-                <Select value={reminderTime} onValueChange={setReminderTime}>
-                  <SelectTrigger className="w-32">
-                    <SelectValue placeholder="Время" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {timeSlots.map((slot) => (
-                      <SelectItem key={slot} value={slot}>
-                        {slot}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="flex w-32 space-x-1">
+                  <Select value={reminderHour} onValueChange={setReminderHour}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Час" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {hourSlots.map((slot) => (
+                        <SelectItem key={slot} value={slot}>
+                          {slot}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select value={reminderMinute} onValueChange={setReminderMinute}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Мин" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {minuteSlots.map((slot) => (
+                        <SelectItem key={slot} value={slot}>
+                          {slot}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
                 {editingReminderId ? (
                   <>
                     <Button onClick={handleUpdateReminder} className="flex-1">Сохранить</Button>
