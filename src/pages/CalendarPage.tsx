@@ -157,7 +157,7 @@ export default function CalendarPage() {
           <div>
             <h2 className="text-2xl font-bold mb-4 text-center">Ближайшие задачи</h2>
             {upcomingReminders.length > 0 ? (
-              <Card>
+              <Card className="border-0 shadow-none">
                 <CardContent className="p-0">
                   <ScrollArea className="h-72">
                     <ul className="p-4 space-y-3">
