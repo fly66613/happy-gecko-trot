@@ -91,6 +91,7 @@ export default function CalendarPage() {
     const { hour, minute } = getRoundedTimeParts();
     setReminderHour(hour);
     setReminderMinute(minute);
+    setDate(new Date());
     showSuccess(`Задача добавлена на ${format(date, "PPP", { locale: ru })}`);
   };
 
@@ -127,6 +128,7 @@ export default function CalendarPage() {
     const { hour, minute } = getRoundedTimeParts();
     setReminderHour(hour);
     setReminderMinute(minute);
+    setDate(new Date());
   };
 
   const handleUpdateReminder = () => {
