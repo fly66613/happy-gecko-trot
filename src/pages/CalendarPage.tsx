@@ -133,7 +133,7 @@ export default function CalendarPage() {
         return dateTimeA.getTime() - dateTimeB.getTime();
       });
 
-    return allReminders.slice(0, 5);
+    return allReminders;
   };
 
   const upcomingReminders = getUpcomingReminders();
@@ -161,7 +161,7 @@ export default function CalendarPage() {
                 <CardContent className="p-0">
                   <ScrollArea className="h-72">
                     <ul className="p-4 space-y-3">
-                      {upcomingReminders.map((reminder) => (
+                      {upcomingReminders.slice(0, 3).map((reminder) => (
                         <li key={reminder.id} className="flex items-center gap-4 p-3 bg-secondary rounded-lg">
                           <div className="flex flex-col items-center justify-center p-2 rounded-md bg-background w-20 h-16">
                             <span className="text-xl font-bold text-primary">{format(new Date(reminder.date + 'T00:00:00'), 'd')}</span>
