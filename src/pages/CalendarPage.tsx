@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Clock, Trash2, Pencil } from "lucide-react";
 import { showSuccess, showError } from "@/utils/toast";
 
@@ -107,15 +108,15 @@ export default function CalendarPage() {
   const modifiers = { hasReminders: datesWithReminders };
   const modifiersStyles = {
     hasReminders: {
-      color: "hsl(var(--primary-foreground))",
-      backgroundColor: "hsl(var(--primary))",
+      color: "white",
+      backgroundColor: "#16a34a",
     },
   };
 
   return (
     <div className="container mx-auto p-4 md:p-8">
       <h1 className="text-3xl font-bold mb-6 text-center">Задачи</h1>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
         <div className="md:col-span-2 flex justify-center">
           <Calendar
             mode="single"
@@ -161,28 +162,30 @@ export default function CalendarPage() {
                   </div>
                 </div>
                 {selectedDateReminders.length > 0 ? (
-                  <ul className="space-y-2 pt-4">
-                    {selectedDateReminders.map((reminder) => (
-                      <li
-                        key={reminder.id}
-                        className="flex flex-col p-2 bg-secondary rounded-md gap-2"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
-                          <span className="font-mono text-sm shrink-0">{reminder.time}</span>
-                          <p className="text-sm break-words">{reminder.text}</p>
-                        </div>
-                        <div className="flex items-center justify-center shrink-0">
-                          <Button variant="ghost" size="icon" onClick={() => handleStartEdit(reminder)}>
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" onClick={() => handleDeleteReminder(reminder.id)}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+                  <ScrollArea className="h-72">
+                    <ul className="space-y-2 pr-4">
+                      {selectedDateReminders.map((reminder) => (
+                        <li
+                          key={reminder.id}
+                          className="flex flex-col p-2 bg-secondary rounded-md gap-2"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
+                            <span className="font-mono text-sm shrink-0">{reminder.time}</span>
+                            <p className="text-sm break-words">{reminder.text}</p>
+                          </div>
+                          <div className="flex items-center justify-center shrink-0">
+                            <Button variant="ghost" size="icon" onClick={() => handleStartEdit(reminder)}>
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => handleDeleteReminder(reminder.id)}>
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </ScrollArea>
                 ) : (
                   <p className="text-muted-foreground text-center pt-4">
                     На этот день задач нет.
