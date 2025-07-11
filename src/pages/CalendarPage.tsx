@@ -165,12 +165,12 @@ export default function CalendarPage() {
                     {selectedDateReminders.map((reminder) => (
                       <li
                         key={reminder.id}
-                        className="flex items-center p-2 bg-secondary rounded-md gap-2"
+                        className="flex items-center justify-between p-2 bg-secondary rounded-md gap-4"
                       >
-                        <div className="flex items-center space-x-2 flex-1 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
                           <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
                           <span className="font-mono text-sm shrink-0">{reminder.time}</span>
-                          <span className="break-words">{reminder.text}</span>
+                          <p className="text-sm break-words">{reminder.text}</p>
                         </div>
                         <div className="flex items-center shrink-0">
                           <Button variant="ghost" size="icon" onClick={() => handleStartEdit(reminder)}>
