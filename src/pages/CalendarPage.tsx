@@ -32,6 +32,7 @@ export default function CalendarPage() {
   const [reminderText, setReminderText] = useState("");
   const [reminderTime, setReminderTime] = useState("12:00");
   const [editingReminderId, setEditingReminderId] = useState<string | null>(null);
+  const [editingReminderDate, setEditingReminderDate] = useState<string | null>(null);
 
   const selectedDateKey = date ? format(date, "yyyy-MM-dd") : "";
   const selectedDateReminders = (reminders[selectedDateKey] || []).sort((a, b) =>
@@ -67,32 +68,42 @@ export default function CalendarPage() {
     showSuccess(`Задача добавлена на ${format(date, "PPP", { locale: ru })}`);
   };
 
-  const handleDeleteReminder = (reminderId: string) => {
-    if (!date) return;
-    setReminders((prev) => ({
-      ...prev,
-      [selectedDateKey]: prev[selectedDateKey].filter((r) => r.id !== reminderId),
-    }));
+  const handleDeleteReminder = (reminderId: string, reminderDate: string) => {
+    setReminders((prev) => {
+      const newReminders = { ...prev };
+      const updatedRemindersForDate = (newReminders[reminderDate] || []).filter(
+        (r) => r.id !== reminderId
+      );
+      if (updatedRemindersForDate.length > 0) {
+        newReminders[reminderDate] = updatedRemindersForDate;
+      } else {
+        delete newReminders[reminderDate];
+      }
+      return newReminders;
+    });
     showSuccess("Задача удалена.");
   };
 
-  const handleStartEdit = (reminder: Reminder) => {
+  const handleStartEdit = (reminder: ReminderWithDate) => {
     setEditingReminderId(reminder.id);
+    setEditingReminderDate(reminder.date);
     setReminderText(reminder.text);
     setReminderTime(reminder.time);
+    setDate(new Date(reminder.date + 'T00:00:00'));
   };
 
   const handleCancelEdit = () => {
     setEditingReminderId(null);
+    setEditingReminderDate(null);
     setReminderText("");
     setReminderTime("12:00");
   };
 
   const handleUpdateReminder = () => {
-    if (!editingReminderId || !date) return;
+    if (!editingReminderId || !editingReminderDate) return;
     setReminders((prev) => ({
       ...prev,
-      [selectedDateKey]: prev[selectedDateKey].map((r) =>
+      [editingReminderDate]: (prev[editingReminderDate] || []).map((r) =>
         r.id === editingReminderId
           ? { ...r, text: reminderText.trim(), time: reminderTime }
           : r
@@ -163,7 +174,7 @@ export default function CalendarPage() {
                     <ul className="p-4 space-y-3">
                       {upcomingReminders.map((reminder) => (
                         <li key={reminder.id} className="flex items-center gap-4 p-3 bg-secondary rounded-lg">
-                          <div className="flex flex-col items-center justify-center p-2 rounded-md bg-background w-20 h-16">
+                          <div className="flex flex-col items-center justify-center p-2 rounded-md bg-background w-20 h-16 shrink-0">
                             <span className="text-xl font-bold text-primary">{format(new Date(reminder.date + 'T00:00:00'), 'd')}</span>
                             <span className="text-sm text-muted-foreground capitalize">{format(new Date(reminder.date + 'T00:00:00'), 'MMM', { locale: ru })}</span>
                           </div>
@@ -175,6 +186,14 @@ export default function CalendarPage() {
                               <span className="hidden sm:inline">-</span>
                               <span className="hidden sm:inline capitalize">{format(new Date(reminder.date + 'T00:00:00'), 'EEEE', { locale: ru })}</span>
                             </div>
+                          </div>
+                          <div className="flex items-center shrink-0">
+                            <Button variant="ghost" size="icon" onClick={() => handleStartEdit(reminder)}>
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => handleDeleteReminder(reminder.id, reminder.date)}>
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
                           </div>
                         </li>
                       ))}
@@ -236,10 +255,10 @@ export default function CalendarPage() {
                             <p className="text-sm break-words">{reminder.text}</p>
                           </div>
                           <div className="flex items-center justify-center shrink-0">
-                            <Button variant="ghost" size="icon" onClick={() => handleStartEdit(reminder)}>
+                            <Button variant="ghost" size="icon" onClick={() => handleStartEdit({ ...reminder, date: selectedDateKey })}>
                               <Pencil className="h-4 w-4" />
                             </Button>
-                            <Button variant="ghost" size="icon" onClick={() => handleDeleteReminder(reminder.id)}>
+                            <Button variant="ghost" size="icon" onClick={() => handleDeleteReminder(reminder.id, selectedDateKey)}>
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           </div>
