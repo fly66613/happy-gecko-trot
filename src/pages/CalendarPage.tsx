@@ -29,13 +29,8 @@ interface ReminderWithDate extends Reminder {
 export default function CalendarPage() {
   const getRoundedTimeParts = () => {
     const now = new Date();
-    let hours = now.getHours();
-    let minutes = now.getMinutes();
-    minutes = Math.round(minutes / 5) * 5;
-    if (minutes === 60) {
-      minutes = 0;
-      hours = (hours + 1) % 24;
-    }
+    const hours = now.getHours();
+    const minutes = now.getMinutes();
     return {
       hour: String(hours).padStart(2, "0"),
       minute: String(minutes).padStart(2, "0"),
@@ -59,7 +54,7 @@ export default function CalendarPage() {
   );
 
   const hourSlots = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
-  const minuteSlots = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "0"));
+  const minuteSlots = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
 
   const handleAddReminder = () => {
     if (!reminderText.trim()) {
