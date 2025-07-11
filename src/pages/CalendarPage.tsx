@@ -22,6 +22,10 @@ interface Reminder {
   time: string;
 }
 
+interface ReminderWithDate extends Reminder {
+  date: string;
+}
+
 export default function CalendarPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [reminders, setReminders] = useState<Record<string, Reminder[]>>({});
@@ -113,6 +117,27 @@ export default function CalendarPage() {
     },
   };
 
+  const getUpcomingReminders = (): ReminderWithDate[] => {
+    const now = new Date();
+    const allReminders: ReminderWithDate[] = Object.entries(reminders)
+      .flatMap(([dateStr, reminderArray]) =>
+        reminderArray.map((reminder) => ({
+          ...reminder,
+          date: dateStr,
+        }))
+      )
+      .filter(({ date, time }) => new Date(`${date}T${time}`) >= now)
+      .sort((a, b) => {
+        const dateTimeA = new Date(`${a.date}T${a.time}`);
+        const dateTimeB = new Date(`${b.date}T${b.time}`);
+        return dateTimeA.getTime() - dateTimeB.getTime();
+      });
+
+    return allReminders.slice(0, 5);
+  };
+
+  const upcomingReminders = getUpcomingReminders();
+
   return (
     <div className="container mx-auto p-4 md:p-8">
       <h1 className="text-3xl font-bold mb-6 text-center">Задачи</h1>
@@ -195,6 +220,41 @@ export default function CalendarPage() {
             </CardContent>
           </Card>
         </div>
+      </div>
+
+      <div className="mt-12">
+        <h2 className="text-2xl font-bold mb-4 text-center">Ближайшие задачи</h2>
+        {upcomingReminders.length > 0 ? (
+          <Card>
+            <CardContent className="p-0">
+              <ScrollArea className="h-72">
+                <ul className="p-4 space-y-3">
+                  {upcomingReminders.map((reminder) => (
+                    <li key={reminder.id} className="flex items-center gap-4 p-3 bg-secondary rounded-lg">
+                      <div className="flex flex-col items-center justify-center p-2 rounded-md bg-background w-20 h-16">
+                        <span className="text-xl font-bold text-primary">{format(new Date(reminder.date + 'T00:00:00'), 'd')}</span>
+                        <span className="text-sm text-muted-foreground capitalize">{format(new Date(reminder.date + 'T00:00:00'), 'MMM', { locale: ru })}</span>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold truncate" title={reminder.text}>{reminder.text}</p>
+                        <div className="flex items-center text-sm text-muted-foreground gap-2 mt-1">
+                          <Clock className="h-4 w-4" />
+                          <span>{reminder.time}</span>
+                          <span className="hidden sm:inline">-</span>
+                          <span className="hidden sm:inline capitalize">{format(new Date(reminder.date + 'T00:00:00'), 'EEEE', { locale: ru })}</span>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        ) : (
+          <p className="text-muted-foreground text-center pt-4">
+            Нет ближайших задач.
+          </p>
+        )}
       </div>
     </div>
   );
