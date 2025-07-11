@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { format, addDays, addWeeks, addMonths, startOfDay, isBefore, isEqual, isAfter, addYears, subDays } from "date-fns";
 import { ru } from "date-fns/locale";
-import { Calendar as CalendarIcon, Clock, Trash2, Pencil, Search } from "lucide-react";
+import { Calendar as CalendarIcon, Clock, Trash2, Pencil, Search, MoreHorizontal } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,6 +13,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { showSuccess, showError } from "@/utils/toast";
@@ -359,8 +365,30 @@ export default function CalendarPage() {
         </div>
       </div>
       <div className={cn("flex items-center shrink-0", listId !== 'day' && 'opacity-0 group-hover:opacity-100 transition-opacity')}>
-        <Button variant="ghost" size="icon" onClick={() => handleStartEdit(reminder)}><Pencil className="h-4 w-4" /></Button>
-        <Button variant="ghost" size="icon" onClick={() => setDeleteDialogState({ open: true, reminder })}><Trash2 className="h-4 w-4" /></Button>
+        {listId !== 'day' ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => handleStartEdit(reminder)}>
+                <Pencil className="mr-2 h-4 w-4" />
+                <span>Редактировать</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDeleteDialogState({ open: true, reminder })}>
+                <Trash2 className="mr-2 h-4 w-4" />
+                <span>Удалить</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <>
+            <Button variant="ghost" size="icon" onClick={() => handleStartEdit(reminder)}><Pencil className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" onClick={() => setDeleteDialogState({ open: true, reminder })}><Trash2 className="h-4 w-4" /></Button>
+          </>
+        )}
       </div>
     </li>
   );
