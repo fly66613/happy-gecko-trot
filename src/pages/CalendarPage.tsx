@@ -13,14 +13,22 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Clock, Trash2, Pencil } from "lucide-react";
+import { Clock, Trash2, Pencil, Search } from "lucide-react";
 import { showSuccess, showError } from "@/utils/toast";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+
+type Category = "ВКС" | "Сделать" | "Напомнить";
 
 interface Reminder {
   id: string;
   text: string;
   time: string;
+  completed: boolean;
+  category: Category;
 }
 
 interface ReminderWithDate extends Reminder {
@@ -28,6 +36,19 @@ interface ReminderWithDate extends Reminder {
 }
 
 const LOCAL_STORAGE_KEY = "calendar-reminders";
+
+const getCategoryStyle = (category: Category) => {
+  switch (category) {
+    case "ВКС":
+      return "bg-blue-500 hover:bg-blue-600 text-white border-transparent";
+    case "Сделать":
+      return "bg-green-500 hover:bg-green-600 text-white border-transparent";
+    case "Напомнить":
+      return "bg-yellow-500 hover:bg-yellow-600 text-white border-transparent";
+    default:
+      return "";
+  }
+};
 
 export default function CalendarPage() {
   const getRoundedTimeParts = () => {
@@ -44,21 +65,34 @@ export default function CalendarPage() {
   const [reminders, setReminders] = useState<Record<string, Reminder[]>>(() => {
     try {
       const savedReminders = localStorage.getItem(LOCAL_STORAGE_KEY);
-      return savedReminders ? JSON.parse(savedReminders) : {};
+      if (savedReminders) {
+        const parsed = JSON.parse(savedReminders);
+        Object.keys(parsed).forEach((dateKey) => {
+          parsed[dateKey] = parsed[dateKey].map((r: any) => ({
+            ...r,
+            completed: r.completed ?? false,
+            category: r.category ?? "Сделать",
+          }));
+        });
+        return parsed;
+      }
+      return {};
     } catch (error) {
       console.error("Failed to parse reminders from localStorage", error);
       return {};
     }
   });
   const [reminderText, setReminderText] = useState("");
-  
+  const [reminderCategory, setReminderCategory] = useState<Category>("Сделать");
+  const [searchQuery, setSearchQuery] = useState("");
+
   const { hour: defaultHour, minute: defaultMinute } = getRoundedTimeParts();
   const [reminderHour, setReminderHour] = useState(defaultHour);
   const [reminderMinute, setReminderMinute] = useState(defaultMinute);
 
   const [editingReminderId, setEditingReminderId] = useState<string | null>(null);
   const [editingReminderDate, setEditingReminderDate] = useState<string | null>(null);
-  
+
   const timeoutIds = useRef(new Map<string, NodeJS.Timeout>());
 
   useEffect(() => {
@@ -67,7 +101,7 @@ export default function CalendarPage() {
 
   useEffect(() => {
     if ("Notification" in window && Notification.permission === "default") {
-      Notification.requestPermission().then(permission => {
+      Notification.requestPermission().then((permission) => {
         if (permission === "granted") {
           showSuccess("Уведомления включены!");
         } else {
@@ -86,23 +120,33 @@ export default function CalendarPage() {
           date: dateStr,
         }))
       )
-      .filter(({ date, time }) => new Date(`${date}T${time}`) >= now)
+      .filter(
+        ({ date, time, text }) =>
+          new Date(`${date}T${time}`) >= now &&
+          text.toLowerCase().includes(searchQuery.toLowerCase())
+      )
       .sort((a, b) => {
         const dateTimeA = new Date(`${a.date}T${a.time}`);
         const dateTimeB = new Date(`${b.date}T${b.time}`);
-        return dateTimeA.getTime() - dateTimeB.getTime();
+        const timeDiff = dateTimeA.getTime() - dateTimeB.getTime();
+        if (timeDiff !== 0) return timeDiff;
+        if (a.completed !== b.completed) {
+          return a.completed ? 1 : -1;
+        }
+        return 0;
       });
 
     return allReminders;
-  }, [reminders]);
+  }, [reminders, searchQuery]);
 
   useEffect(() => {
-    timeoutIds.current.forEach(timeoutId => clearTimeout(timeoutId));
+    timeoutIds.current.forEach((timeoutId) => clearTimeout(timeoutId));
     timeoutIds.current.clear();
 
     if ("Notification" in window && Notification.permission === "granted") {
       const upcoming = getUpcomingReminders();
-      upcoming.forEach(reminder => {
+      upcoming.forEach((reminder) => {
+        if (reminder.completed) return;
         const reminderDateTime = new Date(`${reminder.date}T${reminder.time}`);
         const msUntil = reminderDateTime.getTime() - new Date().getTime();
 
@@ -119,14 +163,19 @@ export default function CalendarPage() {
     }
 
     return () => {
-      timeoutIds.current.forEach(timeoutId => clearTimeout(timeoutId));
+      timeoutIds.current.forEach((timeoutId) => clearTimeout(timeoutId));
     };
   }, [reminders, getUpcomingReminders]);
 
   const selectedDateKey = date ? format(date, "yyyy-MM-dd") : "";
-  const selectedDateReminders = (reminders[selectedDateKey] || []).sort((a, b) =>
-    a.time.localeCompare(b.time)
-  );
+  const selectedDateReminders = (reminders[selectedDateKey] || [])
+    .filter((r) => r.text.toLowerCase().includes(searchQuery.toLowerCase()))
+    .sort((a, b) => {
+      if (a.completed !== b.completed) {
+        return a.completed ? 1 : -1;
+      }
+      return a.time.localeCompare(b.time);
+    });
 
   const hourSlots = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
   const minuteSlots = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
@@ -152,12 +201,15 @@ export default function CalendarPage() {
       id: new Date().toISOString(),
       text: reminderText.trim(),
       time: reminderTime,
+      completed: false,
+      category: reminderCategory,
     };
     setReminders((prev) => ({
       ...prev,
       [selectedDateKey]: [...(prev[selectedDateKey] || []), newReminder],
     }));
     setReminderText("");
+    setReminderCategory("Сделать");
     const { hour, minute } = getRoundedTimeParts();
     setReminderHour(hour);
     setReminderMinute(minute);
@@ -188,13 +240,15 @@ export default function CalendarPage() {
     const [hour, minute] = reminder.time.split(":");
     setReminderHour(hour);
     setReminderMinute(minute);
-    setDate(new Date(reminder.date + 'T00:00:00'));
+    setReminderCategory(reminder.category);
+    setDate(new Date(reminder.date + "T00:00:00"));
   };
 
   const handleCancelEdit = () => {
     setEditingReminderId(null);
     setEditingReminderDate(null);
     setReminderText("");
+    setReminderCategory("Сделать");
     const { hour, minute } = getRoundedTimeParts();
     setReminderHour(hour);
     setReminderMinute(minute);
@@ -215,33 +269,40 @@ export default function CalendarPage() {
       id: editingReminderId,
       text: reminderText.trim(),
       time: reminderTime,
+      completed: false, // Reset completion status on edit
+      category: reminderCategory,
     };
 
     setReminders((prev) => {
       const newReminders = { ...prev };
       const newDateKey = format(date, "yyyy-MM-dd");
 
-      if (editingReminderDate !== newDateKey) {
-        const oldDateReminders = (newReminders[editingReminderDate] || []).filter(
-          (r) => r.id !== editingReminderId
-        );
-        if (oldDateReminders.length > 0) {
-          newReminders[editingReminderDate] = oldDateReminders;
-        } else {
-          delete newReminders[editingReminderDate];
-        }
-        newReminders[newDateKey] = [...(newReminders[newDateKey] || []), updatedReminder];
+      const oldDateReminders = (newReminders[editingReminderDate] || []).filter(
+        (r) => r.id !== editingReminderId
+      );
+      if (oldDateReminders.length > 0) {
+        newReminders[editingReminderDate] = oldDateReminders;
       } else {
-        newReminders[newDateKey] = (newReminders[newDateKey] || []).map((r) =>
-          r.id === editingReminderId ? updatedReminder : r
-        );
+        delete newReminders[editingReminderDate];
       }
-      
+      newReminders[newDateKey] = [...(newReminders[newDateKey] || []), updatedReminder];
+
       return newReminders;
     });
 
     showSuccess("Задача обновлена.");
     handleCancelEdit();
+  };
+
+  const handleToggleComplete = (reminderId: string, reminderDate: string) => {
+    setReminders((prev) => {
+      const newReminders = { ...prev };
+      const remindersForDate = newReminders[reminderDate] || [];
+      newReminders[reminderDate] = remindersForDate.map((r) =>
+        r.id === reminderId ? { ...r, completed: !r.completed } : r
+      );
+      return newReminders;
+    });
   };
 
   const datesWithReminders = Object.keys(reminders)
@@ -260,7 +321,7 @@ export default function CalendarPage() {
   };
 
   const upcomingReminders = getUpcomingReminders();
-  
+
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -292,7 +353,17 @@ export default function CalendarPage() {
                 placeholder={editingReminderId ? "Редактировать задачу..." : "Добавить новую задачу..."}
               />
               <div className="flex space-x-2">
-                <div className="flex w-32 space-x-1">
+                <Select value={reminderCategory} onValueChange={(v) => setReminderCategory(v as Category)}>
+                  <SelectTrigger className="w-[180px]">
+                    <SelectValue placeholder="Категория" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Сделать">Сделать</SelectItem>
+                    <SelectItem value="ВКС">ВКС</SelectItem>
+                    <SelectItem value="Напомнить">Напомнить</SelectItem>
+                  </SelectContent>
+                </Select>
+                <div className="flex flex-1 space-x-1">
                   <Select value={reminderHour} onValueChange={setReminderHour}>
                     <SelectTrigger>
                       <SelectValue placeholder="Час" />
@@ -318,13 +389,15 @@ export default function CalendarPage() {
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
+              <div className="flex space-x-2">
                 {editingReminderId ? (
                   <>
                     <Button onClick={handleUpdateReminder} className="flex-1">Сохранить</Button>
                     <Button onClick={handleCancelEdit} variant="secondary" className="flex-1">Отмена</Button>
                   </>
                 ) : (
-                  <Button onClick={handleAddReminder} className="flex-1">Добавить</Button>
+                  <Button onClick={handleAddReminder} className="w-full">Добавить</Button>
                 )}
               </div>
             </div>
@@ -335,14 +408,32 @@ export default function CalendarPage() {
                     {selectedDateReminders.map((reminder) => (
                       <li
                         key={reminder.id}
-                        className="flex flex-col p-2 bg-secondary rounded-md gap-2"
+                        className="flex items-start p-2 bg-secondary rounded-md gap-2"
                       >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
-                          <span className="font-mono text-sm shrink-0">{reminder.time}</span>
-                          <p className="text-sm break-words">{reminder.text}</p>
+                        <Checkbox
+                          id={`cb-day-${reminder.id}`}
+                          checked={reminder.completed}
+                          onCheckedChange={() => handleToggleComplete(reminder.id, selectedDateKey)}
+                          className="mt-1"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <label
+                            htmlFor={`cb-day-${reminder.id}`}
+                            className={cn("text-sm break-words", {
+                              "line-through text-muted-foreground": reminder.completed,
+                            })}
+                          >
+                            {reminder.text}
+                          </label>
+                          <div className="flex items-center gap-2 text-muted-foreground mt-1">
+                            <Clock className="h-4 w-4" />
+                            <span className="font-mono text-sm">{reminder.time}</span>
+                            <Badge className={cn("text-xs", getCategoryStyle(reminder.category))}>
+                              {reminder.category}
+                            </Badge>
+                          </div>
                         </div>
-                        <div className="flex items-center justify-center shrink-0">
+                        <div className="flex items-center shrink-0">
                           <Button variant="ghost" size="icon" onClick={() => handleStartEdit({ ...reminder, date: selectedDateKey })}>
                             <Pencil className="h-4 w-4" />
                           </Button>
@@ -365,49 +456,70 @@ export default function CalendarPage() {
           </div>
         </div>
 
-        <div className="space-y-8">
-          <div>
-            <h2 className="text-2xl font-bold mb-4 text-center">Ближайшие задачи</h2>
-            {upcomingReminders.length > 0 ? (
-              <Card className="border-0 shadow-none">
-                <CardContent className="p-0">
-                  <ScrollArea className="h-[888px]">
-                    <ul className="p-4 space-y-3">
-                      {upcomingReminders.map((reminder) => (
-                        <li key={reminder.id} className="flex items-center gap-4 p-3 bg-secondary rounded-lg">
-                          <div className="flex flex-col items-center justify-center p-2 rounded-md bg-background w-20 h-16 shrink-0">
-                            <span className="text-xl font-bold text-primary">{format(new Date(reminder.date + 'T00:00:00'), 'd')}</span>
-                            <span className="text-sm text-muted-foreground capitalize">{format(new Date(reminder.date + 'T00:00:00'), 'MMM', { locale: ru })}</span>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-semibold truncate" title={reminder.text}>{reminder.text}</p>
-                            <div className="flex items-center text-sm text-muted-foreground gap-2 mt-1">
-                              <Clock className="h-4 w-4" />
-                              <span>{reminder.time}</span>
-                              <span className="hidden sm:inline">-</span>
-                              <span className="hidden sm:inline capitalize">{format(new Date(reminder.date + 'T00:00:00'), 'EEEE', { locale: ru })}</span>
-                            </div>
-                          </div>
-                          <div className="flex items-center shrink-0">
-                            <Button variant="ghost" size="icon" onClick={() => handleStartEdit(reminder)}>
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="icon" onClick={() => handleDeleteReminder(reminder.id, reminder.date)}>
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </ScrollArea>
-                </CardContent>
-              </Card>
-            ) : (
-              <p className="text-muted-foreground text-center pt-4">
-                Нет ближайших задач.
-              </p>
-            )}
+        <div className="space-y-4">
+          <h2 className="text-2xl font-bold text-center">Ближайшие задачи</h2>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Поиск задач..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
           </div>
+          {upcomingReminders.length > 0 ? (
+            <Card className="border-0 shadow-none">
+              <CardContent className="p-0">
+                <ScrollArea className="h-[780px]">
+                  <ul className="p-4 space-y-3">
+                    {upcomingReminders.map((reminder) => (
+                      <li key={reminder.id} className="flex items-center gap-4 p-3 bg-secondary rounded-lg">
+                        <Checkbox
+                          id={`cb-upc-${reminder.id}`}
+                          checked={reminder.completed}
+                          onCheckedChange={() => handleToggleComplete(reminder.id, reminder.date)}
+                        />
+                        <div className="flex flex-col items-center justify-center p-2 rounded-md bg-background w-20 h-16 shrink-0">
+                          <span className="text-xl font-bold text-primary">{format(new Date(reminder.date + "T00:00:00"), "d")}</span>
+                          <span className="text-sm text-muted-foreground capitalize">{format(new Date(reminder.date + "T00:00:00"), "MMM", { locale: ru })}</span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <label
+                            htmlFor={`cb-upc-${reminder.id}`}
+                            className={cn("font-semibold truncate", {
+                              "line-through text-muted-foreground": reminder.completed,
+                            })}
+                            title={reminder.text}
+                          >
+                            {reminder.text}
+                          </label>
+                          <div className="flex items-center text-sm text-muted-foreground gap-2 mt-1">
+                            <Clock className="h-4 w-4" />
+                            <span>{reminder.time}</span>
+                            <Badge className={cn("text-xs", getCategoryStyle(reminder.category))}>
+                              {reminder.category}
+                            </Badge>
+                          </div>
+                        </div>
+                        <div className="flex items-center shrink-0">
+                          <Button variant="ghost" size="icon" onClick={() => handleStartEdit(reminder)}>
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleDeleteReminder(reminder.id, reminder.date)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </ScrollArea>
+              </CardContent>
+            </Card>
+          ) : (
+            <p className="text-muted-foreground text-center pt-4">
+              {searchQuery ? "Задачи не найдены." : "Нет ближайших задач."}
+            </p>
+          )}
         </div>
       </div>
     </div>
