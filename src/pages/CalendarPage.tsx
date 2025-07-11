@@ -342,7 +342,7 @@ export default function CalendarPage() {
   const renderReminderItem = (reminder: ReminderWithDate, listId: string) => (
     <li key={reminder.id + reminder.date} className="flex items-center gap-4 p-3 bg-secondary rounded-lg">
       <Checkbox id={`cb-${listId}-${reminder.id}-${reminder.date}`} checked={reminder.completed} onCheckedChange={() => handleToggleComplete(reminder)} />
-      {listId === 'upcoming' && (
+      {(listId === 'upcoming' || listId === 'completed') && (
         <div className="flex flex-col items-center justify-center p-2 rounded-md bg-background w-20 h-16 shrink-0">
           <span className="text-xl font-bold text-primary">{format(new Date(reminder.date + "T00:00:00"), "d")}</span>
           <span className="text-sm text-muted-foreground capitalize">{format(new Date(reminder.date + "T00:00:00"), "MMM", { locale: ru })}</span>
