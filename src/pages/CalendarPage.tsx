@@ -122,14 +122,14 @@ export default function CalendarPage() {
             mode="single"
             selected={date}
             onSelect={setDate}
-            className="rounded-md border"
+            className="rounded-md"
             locale={ru}
             modifiers={modifiers}
             modifiersStyles={modifiersStyles}
           />
         </div>
         <div className="md:col-span-1">
-          <Card>
+          <Card className="border-0 shadow-none">
             <CardContent className="pt-6">
               <div className="space-y-4">
                 <div className="space-y-2">
