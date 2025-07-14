@@ -2,7 +2,7 @@ import { format } from "date-fns";
 import { ru } from "date-fns/locale";
 import { Clock, Pencil, Trash2, MoreHorizontal, Paperclip } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { TaskWithDate, Priority } from "@/types";
+import { TaskWithDate, Category, Priority } from "@/types";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { TAG_COLORS, PredefinedTagId } from "@/lib/tags";
+
+const getCategoryStyle = (category: Category) => {
+  switch (category) {
+    case "ВКС": return "bg-blue-500 hover:bg-blue-600 text-white border-transparent";
+    case "Сделать": return "bg-green-500 hover:bg-green-600 text-white border-transparent";
+    case "Напомнить": return "bg-yellow-500 hover:bg-yellow-600 text-white border-transparent";
+    default: return "";
+  }
+};
 
 const getPriorityStyle = (priority: Priority) => {
   switch (priority) {
@@ -66,17 +74,13 @@ export function TaskItem({ task, variant = 'compact', onEdit, onDelete }: TaskIt
         <div className="flex flex-col gap-1 mt-1 text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
             <Clock className="h-4 w-4" />
-            <span>{task.time.slice(0, 5)}</span>
+            <span>{task.time}</span>
             {variant === 'compact' && (
                 <span className="capitalize text-xs">, {format(new Date(task.date + "T00:00:00"), "d MMMM", { locale: ru })}</span>
             )}
           </div>
           <div className="flex items-center flex-wrap gap-2">
-            {task.tags?.map(tag => (
-              <Badge key={tag} className={cn("text-xs border-transparent", TAG_COLORS[tag as PredefinedTagId] || 'bg-gray-400 text-gray-50')}>
-                {tag}
-              </Badge>
-            ))}
+            <Badge className={cn("text-xs", getCategoryStyle(task.category))}>{task.category}</Badge>
             <Badge className={cn("text-xs", getPriorityStyle(task.priority))}>{priorityLabels[task.priority]}</Badge>
           </div>
         </div>
