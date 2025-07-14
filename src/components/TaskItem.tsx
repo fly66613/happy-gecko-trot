@@ -59,7 +59,7 @@ export function TaskItem({
             className="mt-1"
           />
           <div className="grid gap-1.5 flex-1">
-            <div className="md:flex md:items-start md:justify-between md:gap-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <label
                 htmlFor={`task-${task.id}-${task.date}`}
                 className={cn(
@@ -69,7 +69,7 @@ export function TaskItem({
               >
                 {task.text}
               </label>
-              <div className="mt-1.5 md:mt-0 flex-shrink-0 flex items-center gap-2 text-xs text-muted-foreground">
+              <div className="flex-shrink-0 flex items-center gap-2 text-xs text-muted-foreground">
                 <Badge variant="outline" className={cn("border-transparent", categoryStyles[task.category])}>{task.category}</Badge>
                 <Badge variant="outline" className={cn("border-transparent", priorityStyles[task.priority])}>{priorityDisplay[task.priority]}</Badge>
               </div>
