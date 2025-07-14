@@ -242,15 +242,39 @@ export default function CalendarPage() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <Textarea value={taskText} onChange={(e) => setTaskText(e.target.value)} placeholder={editingTask ? "Редактировать задачу..." : "Добавить новую задачу..."} />
-                <div className="flex flex-wrap gap-2">
-                  <Select value={taskCategory} onValueChange={(v) => setTaskCategory(v as Category)}><SelectTrigger className="w-full sm:w-[150px]"><SelectValue placeholder="Категория" /></SelectTrigger><SelectContent><SelectItem value="Сделать">Сделать</SelectItem><SelectItem value="ВКС">ВКС</SelectItem><SelectItem value="Напомнить">Напомнить</SelectItem></SelectContent></Select>
-                  <Select value={taskPriority} onValueChange={(v) => setTaskPriority(v as Priority)}><SelectTrigger className="w-full sm:w-[150px]"><SelectValue placeholder="Приоритет" /></SelectTrigger><SelectContent><SelectItem value="low">Низкий</SelectItem><SelectItem value="medium">Средний</SelectItem><SelectItem value="high">Высокий</SelectItem></SelectContent></Select>
-                  <div className="flex space-x-1">
+                <div className="grid grid-cols-2 gap-2">
+                  <Select value={taskCategory} onValueChange={(v) => setTaskCategory(v as Category)}>
+                    <SelectTrigger className="w-full"><SelectValue placeholder="Категория" /></SelectTrigger>
+                    <SelectContent><SelectItem value="Сделать">Сделать</SelectItem><SelectItem value="ВКС">ВКС</SelectItem><SelectItem value="Напомнить">Напомнить</SelectItem></SelectContent>
+                  </Select>
+                  <Select value={taskPriority} onValueChange={(v) => setTaskPriority(v as Priority)}>
+                    <SelectTrigger className="w-full"><SelectValue placeholder="Приоритет" /></SelectTrigger>
+                    <SelectContent><SelectItem value="low">Низкий</SelectItem><SelectItem value="medium">Средний</SelectItem><SelectItem value="high">Высокий</SelectItem></SelectContent>
+                  </Select>
+                  <Select value={recurrenceRule} onValueChange={(v) => setRecurrenceRule(v as RecurrenceRule)}>
+                    <SelectTrigger className="w-full"><SelectValue placeholder="Повторение" /></SelectTrigger>
+                    <SelectContent><SelectItem value="none">Не повторять</SelectItem><SelectItem value="daily">Ежедневно</SelectItem><SelectItem value="weekly">Еженедельно</SelectItem><SelectItem value="monthly">Ежемесячно</SelectItem></SelectContent>
+                  </Select>
+                  <div className="flex items-center space-x-1">
                     <Select value={taskHour} onValueChange={setTaskHour}><SelectTrigger className="w-[65px]"><SelectValue /></SelectTrigger><SelectContent>{hourSlots.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
+                    <span>:</span>
                     <Select value={taskMinute} onValueChange={setTaskMinute}><SelectTrigger className="w-[65px]"><SelectValue /></SelectTrigger><SelectContent>{minuteSlots.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
                   </div>
-                  <Select value={recurrenceRule} onValueChange={(v) => setRecurrenceRule(v as RecurrenceRule)}><SelectTrigger className="w-full sm:w-[150px]"><SelectValue placeholder="Повторение" /></SelectTrigger><SelectContent><SelectItem value="none">Не повторять</SelectItem><SelectItem value="daily">Ежедневно</SelectItem><SelectItem value="weekly">Еженедельно</SelectItem><SelectItem value="monthly">Ежемесячно</SelectItem></SelectContent></Select>
-                  {recurrenceRule !== 'none' && (<Popover><PopoverTrigger asChild><Button variant="outline" className={cn("w-full sm:w-auto justify-start text-left font-normal", !recurrenceEndDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{recurrenceEndDate ? format(recurrenceEndDate, "PPP", { locale: ru }) : <span>Дата окончания</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={recurrenceEndDate} onSelect={setRecurrenceEndDate} initialFocus locale={ru} disabled={{ before: date || new Date() }} /></PopoverContent></Popover>)}
+                  {recurrenceRule !== 'none' && (
+                    <div className="col-span-2">
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !recurrenceEndDate && "text-muted-foreground")}>
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {recurrenceEndDate ? format(recurrenceEndDate, "PPP", { locale: ru }) : <span>Дата окончания</span>}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                          <Calendar mode="single" selected={recurrenceEndDate} onSelect={setRecurrenceEndDate} initialFocus locale={ru} disabled={{ before: date || new Date() }} />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+                  )}
                 </div>
                 <div className="pt-2 space-y-2">
                   <Label>Файл</Label>
@@ -291,7 +315,7 @@ export default function CalendarPage() {
             <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
               <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="upcoming">Предстоящие</TabsTrigger><TabsTrigger value="completed">Выполненные</TabsTrigger></TabsList>
               <TabsContent value="upcoming">{isLoading ? renderLoadingSkeletons(5) : upcomingTasks.length > 0 ? (<Card className="border-0 shadow-none"><CardContent className="p-0"><ScrollArea className="h-[660px]" type="always"><ul className="p-4 space-y-3">{upcomingTasks.map(r => <TaskItem key={r.id+r.date} task={r} variant="full" onEdit={handleStartEdit} onDelete={(task) => setDeleteDialogState({ open: true, task })} />)}</ul></ScrollArea></CardContent></Card>) : (<p className="text-muted-foreground text-center pt-4">{searchQuery || categoryFilter !== 'all' ? "Задачи не найдены." : "Нет предстоящих задач."}</p>)}</TabsContent>
-              <TabsContent value="completed">{isLoading ? renderLoadingSkeletons(3) : completedTasks.length > 0 ? (<Card className="border-0 shadow-none"><CardContent className="p-0"><ScrollArea className="h-[660px]" type="always"><ul className="p-4 space-y-3">{completedTasks.map(r => <TaskItem key={r.id+r.date} task={r} variant="full" onEdit={handleStartEdit} onDelete={(task) => setDeleteDialogState({ open: true, task })} />)}</ul></ScrollArea></CardContent></Card>) : (<p className="text-muted-foreground text-center pt-4">{searchQuery || categoryFilter !== 'all' ? "Задачи не найдены." : "Нет выполненных задач."}</p>)}</TabsContent>
+              <TabsContent value="completed">{isLoading ? renderLoadingSkeletons(3) : completedTasks.length > 0 ? (<Card className="border-0 shadow-none"><CardContent className="p-0"><ul className="p-4 space-y-3">{completedTasks.map(r => <TaskItem key={r.id+r.date} task={r} variant="full" onEdit={handleStartEdit} onDelete={(task) => setDeleteDialogState({ open: true, task })} />)}</ul></ScrollArea></CardContent></Card>) : (<p className="text-muted-foreground text-center pt-4">{searchQuery || categoryFilter !== 'all' ? "Задачи не найдены." : "Нет выполненных задач."}</p>)}</TabsContent>
             </Tabs>
           </div>
         </div>
