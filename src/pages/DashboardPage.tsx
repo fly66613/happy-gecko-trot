@@ -1,51 +1,38 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/supabaseClient";
-import { generateTasksForDateRange } from "@/lib/taskUtils";
-import { Task, TaskWithDate } from "@/types";
+import { useTasks } from "@/hooks/useTasks";
+import { TaskWithDate } from "@/types";
 
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { TaskSection } from "@/components/TaskSection";
 import { TaskDialog } from "@/components/TaskDialog";
 import { DeleteConfirmationDialog } from "@/components/DeleteConfirmationDialog";
 
-import { addDays, startOfToday, endOfToday, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from 'date-fns';
+import { addDays, startOfToday, endOfWeek, isBefore, isSameDay, isAfter } from 'date-fns';
 
-export function DashboardPage() {
+export default function DashboardPage() {
   const [isTaskDialogOpen, setTaskDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<TaskWithDate | null>(null);
 
+  const { tasks: allTasks, isLoading } = useTasks();
+
   const today = startOfToday();
-  const startDate = addDays(today, -7); // one week back for overdue
-  const endDate = endOfMonth(addDays(today, 30)); // one month forward
 
-  const { data: tasks = [], isLoading, refetch } = useQuery({
-    queryKey: ['tasks'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('tasks')
-        .select('*');
-      if (error) throw new Error(error.message);
-      return data;
-    },
-  });
+  const activeTasks = allTasks.filter(t => !t.completed);
 
-  const allTasks = generateTasksForDateRange(tasks, startDate, endDate);
-
-  const overdueTasks = allTasks.filter(t => new Date(t.date) < today && !t.completed);
-  const todayTasks = allTasks.filter(t => new Date(t.date).toDateString() === today.toDateString());
-  const tomorrowTasks = allTasks.filter(t => new Date(t.date).toDateString() === addDays(today, 1).toDateString());
-  const thisWeekTasks = allTasks.filter(t => {
+  const overdueTasks = activeTasks.filter(t => isBefore(new Date(t.date), today));
+  const todayTasks = activeTasks.filter(t => isSameDay(new Date(t.date), today));
+  const tomorrowTasks = activeTasks.filter(t => isSameDay(new Date(t.date), addDays(today, 1)));
+  const thisWeekTasks = activeTasks.filter(t => {
     const taskDate = new Date(t.date);
     const tomorrow = addDays(today, 1);
     const endOfWeekDate = endOfWeek(today, { weekStartsOn: 1 });
-    return taskDate > tomorrow && taskDate <= endOfWeekDate;
+    return isAfter(taskDate, tomorrow) && !isAfter(taskDate, endOfWeekDate);
   });
-  const upcomingTasks = allTasks.filter(t => {
+  const upcomingTasks = activeTasks.filter(t => {
     const taskDate = new Date(t.date);
     const endOfWeekDate = endOfWeek(today, { weekStartsOn: 1 });
-    return taskDate > endOfWeekDate;
+    return isAfter(taskDate, endOfWeekDate);
   });
 
   const handleEdit = (task: TaskWithDate) => {
@@ -58,18 +45,18 @@ export function DashboardPage() {
     setDeleteDialogOpen(true);
   };
 
-  const handleDialogClose = (open: boolean) => {
-    if (!open) {
-      setSelectedTask(null);
-      setTaskDialogOpen(false);
-      setDeleteDialogOpen(false);
-      refetch();
-    }
+  const handleDialogClose = () => {
+    setSelectedTask(null);
+    setTaskDialogOpen(false);
+    setDeleteDialogOpen(false);
   };
 
   return (
     <div className="flex-1 space-y-4 p-4 sm:p-8 pt-6">
-      <DashboardHeader onAddTask={() => setTaskDialogOpen(true)} />
+      <DashboardHeader onAddTask={() => {
+        setSelectedTask(null);
+        setTaskDialogOpen(true);
+      }} />
       
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 items-start">
         <TaskSection title="Просроченные" tasks={overdueTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />
@@ -81,12 +68,14 @@ export function DashboardPage() {
 
       <TaskDialog
         isOpen={isTaskDialogOpen}
-        onOpenChange={handleDialogClose}
+        onOpenChange={setTaskDialogOpen}
+        onClose={handleDialogClose}
         task={selectedTask}
       />
       <DeleteConfirmationDialog
         isOpen={isDeleteDialogOpen}
-        onOpenChange={handleDialogClose}
+        onOpenChange={setDeleteDialogOpen}
+        onClose={handleDialogClose}
         task={selectedTask}
       />
     </div>
