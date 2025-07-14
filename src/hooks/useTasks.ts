@@ -15,7 +15,12 @@ export const useTasks = () => {
         showError(`Ошибка загрузки задач: ${error.message}`);
         throw new Error(error.message);
       }
-      return data || [];
+      // Sanitize data to prevent crashes if DB schema is incorrect
+      const sanitizedData = data?.map(task => ({
+        ...task,
+        tags: Array.isArray(task.tags) ? task.tags : [],
+      }));
+      return sanitizedData || [];
     },
   });
 
