@@ -13,6 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { TAG_COLORS, PredefinedTagId } from "@/lib/tags";
 
 const getPriorityStyle = (priority: Priority) => {
   switch (priority) {
@@ -21,16 +22,6 @@ const getPriorityStyle = (priority: Priority) => {
     case "low": return "bg-gray-500 hover:bg-gray-600 text-white border-transparent";
     default: return "";
   }
-};
-
-const tagToColor = (tag: string) => {
-  let hash = 0;
-  for (let i = 0; i < tag.length; i++) {
-    hash = tag.charCodeAt(i) + ((hash << 5) - hash);
-    hash = hash & hash; 
-  }
-  const h = hash % 360;
-  return `hsl(${h}, 60%, 45%)`;
 };
 
 const priorityLabels: Record<Priority, string> = {
@@ -75,14 +66,14 @@ export function TaskItem({ task, variant = 'compact', onEdit, onDelete }: TaskIt
         <div className="flex flex-col gap-1 mt-1 text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
             <Clock className="h-4 w-4" />
-            <span>{task.time}</span>
+            <span>{task.time.slice(0, 5)}</span>
             {variant === 'compact' && (
                 <span className="capitalize text-xs">, {format(new Date(task.date + "T00:00:00"), "d MMMM", { locale: ru })}</span>
             )}
           </div>
           <div className="flex items-center flex-wrap gap-2">
             {task.tags?.map(tag => (
-              <Badge key={tag} style={{ backgroundColor: tagToColor(tag) }} className="text-white border-transparent text-xs">
+              <Badge key={tag} className={cn("text-xs border-transparent", TAG_COLORS[tag as PredefinedTagId] || 'bg-gray-400 text-gray-50')}>
                 {tag}
               </Badge>
             ))}
