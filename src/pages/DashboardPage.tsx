@@ -6,6 +6,9 @@ import { DashboardHeader } from "@/components/DashboardHeader";
 import { TaskSection } from "@/components/TaskSection";
 import { TaskDialog } from "@/components/TaskDialog";
 import { DeleteConfirmationDialog } from "@/components/DeleteConfirmationDialog";
+import { StatsCards } from "@/components/dashboard/StatsCards";
+import { CategoryChart } from "@/components/dashboard/CategoryChart";
+import { UpcomingWeekChart } from "@/components/dashboard/UpcomingWeekChart";
 
 import { addDays, startOfToday, endOfWeek, isBefore, isSameDay, isAfter } from 'date-fns';
 
@@ -52,11 +55,23 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="flex-1 space-y-4 p-4 sm:p-8 pt-6">
+    <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
       <DashboardHeader onAddTask={() => {
         setSelectedTask(null);
         setTaskDialogOpen(true);
       }} />
+
+      <div className="space-y-4">
+        <StatsCards tasks={allTasks} isLoading={isLoading} />
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+          <div className="col-span-4">
+            <UpcomingWeekChart tasks={allTasks} isLoading={isLoading} />
+          </div>
+          <div className="col-span-4 lg:col-span-3">
+            <CategoryChart tasks={allTasks} isLoading={isLoading} />
+          </div>
+        </div>
+      </div>
       
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 items-start">
         <TaskSection title="Просроченные" tasks={overdueTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />
