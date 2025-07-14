@@ -74,13 +74,17 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="space-y-6">
             <TaskSection title="На сегодня" tasks={todayTasks} isLoading={isLoading} />
-            <TaskSection title="На завтра" tasks={tomorrowTasks} isLoading={isLoading} />
-            <TaskSection title="Послезавтра" tasks={dayAfterTomorrowTasks} isLoading={isLoading} />
           </div>
           <div className="space-y-6">
+            <TaskSection title="На завтра" tasks={tomorrowTasks} isLoading={isLoading} />
+          </div>
+          <div className="space-y-6">
+            <TaskSection title="Послезавтра" tasks={dayAfterTomorrowTasks} isLoading={isLoading} />
+          </div>
+          <div className="space-y-6 lg:col-span-2">
             <TaskSection title="Предстоящие" tasks={upcomingTasks} isLoading={isLoading} />
           </div>
           <div className="space-y-6">
