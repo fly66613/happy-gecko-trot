@@ -15,6 +15,12 @@ const priorityStyles: Record<string, string> = {
   high: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
 };
 
+const priorityDisplay: Record<string, string> = {
+  low: "Низкий",
+  medium: "Средний",
+  high: "Высокий",
+};
+
 const categoryStyles: Record<string, string> = {
   "Сделать": "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
   "ВКС": "bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200",
@@ -65,7 +71,7 @@ export function TaskItem({
             
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <Badge variant="outline" className={cn("border-transparent", categoryStyles[task.category])}>{task.category}</Badge>
-              <Badge variant="outline" className={cn("border-transparent", priorityStyles[task.priority])}>{task.priority}</Badge>
+              <Badge variant="outline" className={cn("border-transparent", priorityStyles[task.priority])}>{priorityDisplay[task.priority]}</Badge>
             </div>
 
             {!isCompact && (
