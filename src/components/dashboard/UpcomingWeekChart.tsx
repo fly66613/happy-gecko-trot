@@ -1,0 +1,70 @@
+"use client";
+
+import { useMemo } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TaskWithDate } from "@/types";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
+import { format, addDays, startOfToday, isSameDay, parseISO } from "date-fns";
+import { ru } from "date-fns/locale";
+
+interface UpcomingWeekChartProps {
+  tasks: TaskWithDate[];
+  isLoading: boolean;
+}
+
+export function UpcomingWeekChart({ tasks, isLoading }: UpcomingWeekChartProps) {
+  const data = useMemo(() => {
+    const today = startOfToday();
+    const weekData = Array.from({ length: 7 }).map((_, i) => {
+      const date = addDays(today, i);
+      const dayTasks = tasks.filter(t => !t.completed && isSameDay(parseISO(t.date), date));
+      return {
+        name: format(date, "E", { locale: ru }),
+        date: format(date, "dd.MM"),
+        Задачи: dayTasks.length,
+      };
+    });
+    return weekData;
+  }, [tasks]);
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader><CardTitle>Загрузка на неделю</CardTitle></CardHeader>
+        <CardContent className="h-[250px] pt-6">
+          <Skeleton className="h-full w-full" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Загрузка на неделю</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div style={{ width: '100%', height: 250 }}>
+          <ResponsiveContainer>
+            <BarChart data={data}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+              <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
+              <Tooltip
+                cursor={{ fill: "hsl(var(--accent))" }}
+                contentStyle={{
+                  background: "hsl(var(--background))",
+                  border: "1px solid hsl(var(--border))",
+                  borderRadius: "var(--radius)",
+                }}
+                labelFormatter={(value, payload) => `${value} (${payload[0]?.payload.date})`}
+              />
+              <Bar dataKey="Задачи" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

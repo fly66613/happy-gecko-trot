@@ -3,6 +3,9 @@ import { TaskItem } from "@/components/TaskItem";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isToday, isTomorrow, isPast, parseISO } from "date-fns";
+import { StatsCards } from "@/components/dashboard/StatsCards";
+import { CategoryChart } from "@/components/dashboard/CategoryChart";
+import { UpcomingWeekChart } from "@/components/dashboard/UpcomingWeekChart";
 
 const TaskSection = ({ title, tasks, isLoading }: { title: string; tasks: any[]; isLoading: boolean }) => {
   if (isLoading) {
@@ -49,16 +52,29 @@ export default function DashboardPage() {
   return (
     <div className="container mx-auto">
       <h1 className="text-3xl font-bold mb-6">Дашборд</h1>
-      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-        <div className="space-y-6">
-          <TaskSection title="Просроченные" tasks={overdueTasks} isLoading={isLoading} />
+      <div className="space-y-6">
+        <StatsCards tasks={tasks} isLoading={isLoading} />
+
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+          <div className="lg:col-span-2">
+            <CategoryChart tasks={tasks} isLoading={isLoading} />
+          </div>
+          <div className="lg:col-span-3">
+            <UpcomingWeekChart tasks={tasks} isLoading={isLoading} />
+          </div>
         </div>
-        <div className="space-y-6">
-          <TaskSection title="На сегодня" tasks={todayTasks} isLoading={isLoading} />
-          <TaskSection title="На завтра" tasks={tomorrowTasks} isLoading={isLoading} />
-        </div>
-        <div className="space-y-6 lg:col-span-2 xl:col-span-1">
-          <TaskSection title="Предстоящие" tasks={upcomingTasks} isLoading={isLoading} />
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+          <div className="space-y-6">
+            <TaskSection title="Просроченные" tasks={overdueTasks} isLoading={isLoading} />
+          </div>
+          <div className="space-y-6">
+            <TaskSection title="На сегодня" tasks={todayTasks} isLoading={isLoading} />
+            <TaskSection title="На завтра" tasks={tomorrowTasks} isLoading={isLoading} />
+          </div>
+          <div className="space-y-6 lg:col-span-2 xl:col-span-1">
+            <TaskSection title="Предстоящие" tasks={upcomingTasks} isLoading={isLoading} />
+          </div>
         </div>
       </div>
     </div>
