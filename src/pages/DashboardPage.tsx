@@ -20,19 +20,21 @@ const TaskSection = ({ title, tasks, isLoading }: { title: string; tasks: any[];
     );
   }
 
-  if (tasks.length === 0) {
-    return null;
-  }
-
   return (
-    <Card>
-      <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
-      <CardContent>
-        <ul className="space-y-3">
-          {tasks.map(task => (
-            <TaskItem key={task.id + task.date} task={task} variant="compact" />
-          ))}
-        </ul>
+    <Card className="flex flex-col h-full">
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="flex-grow flex items-center justify-center">
+        {tasks.length > 0 ? (
+          <ul className="space-y-3 w-full">
+            {tasks.map(task => (
+              <TaskItem key={task.id + task.date} task={task} variant="compact" />
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground text-center">Нет задач</p>
+        )}
       </CardContent>
     </Card>
   );
@@ -74,22 +76,12 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="space-y-6">
-            <TaskSection title="На сегодня" tasks={todayTasks} isLoading={isLoading} />
-          </div>
-          <div className="space-y-6">
-            <TaskSection title="На завтра" tasks={tomorrowTasks} isLoading={isLoading} />
-          </div>
-          <div className="space-y-6">
-            <TaskSection title="Послезавтра" tasks={dayAfterTomorrowTasks} isLoading={isLoading} />
-          </div>
-          <div className="space-y-6 lg:col-span-2">
-            <TaskSection title="Предстоящие" tasks={upcomingTasks} isLoading={isLoading} />
-          </div>
-          <div className="space-y-6">
-            <TaskSection title="Просроченные" tasks={overdueTasks} isLoading={isLoading} />
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+          <TaskSection title="Просроченные" tasks={overdueTasks} isLoading={isLoading} />
+          <TaskSection title="На сегодня" tasks={todayTasks} isLoading={isLoading} />
+          <TaskSection title="На завтра" tasks={tomorrowTasks} isLoading={isLoading} />
+          <TaskSection title="Послезавтра" tasks={dayAfterTomorrowTasks} isLoading={isLoading} />
+          <TaskSection title="Предстоящие" tasks={upcomingTasks} isLoading={isLoading} />
         </div>
       </div>
     </div>
