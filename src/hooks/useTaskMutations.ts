@@ -29,12 +29,12 @@ export const useTaskMutations = () => {
       if (file) {
         const fileName = `${uuidv4()}-${file.name}`;
         const { error: uploadError } = await supabase.storage
-          .from("task_attachments")
+          .from("task-attachments")
           .upload(fileName, file);
         if (uploadError) throw new Error(`Ошибка загрузки файла: ${uploadError.message}`);
 
         const { data: urlData } = supabase.storage
-          .from("task_attachments")
+          .from("task-attachments")
           .getPublicUrl(fileName);
         file_url = urlData.publicUrl;
         file_name = file.name;
@@ -76,7 +76,7 @@ export const useTaskMutations = () => {
       if ((removeFile || file) && currentTask.file_url) {
         const oldFileName = currentTask.file_url.split("/").pop();
         if (oldFileName) {
-          await supabase.storage.from("task_attachments").remove([oldFileName]);
+          await supabase.storage.from("task-attachments").remove([oldFileName]);
         }
         payload.file_url = null;
         payload.file_name = null;
@@ -85,12 +85,12 @@ export const useTaskMutations = () => {
       if (file) {
         const newFileName = `${uuidv4()}-${file.name}`;
         const { error: uploadError } = await supabase.storage
-          .from("task_attachments")
+          .from("task-attachments")
           .upload(newFileName, file);
         if (uploadError) throw new Error(`Ошибка загрузки файла: ${uploadError.message}`);
 
         const { data: urlData } = supabase.storage
-          .from("task_attachments")
+          .from("task-attachments")
           .getPublicUrl(newFileName);
         payload.file_url = urlData.publicUrl;
         payload.file_name = file.name;
@@ -122,7 +122,7 @@ export const useTaskMutations = () => {
       if (task.file_url) {
         const fileName = task.file_url.split("/").pop();
         if (fileName) {
-          await supabase.storage.from("task_attachments").remove([fileName]);
+          await supabase.storage.from("task-attachments").remove([fileName]);
         }
       }
 
