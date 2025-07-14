@@ -2,7 +2,7 @@ import { format } from "date-fns";
 import { ru } from "date-fns/locale";
 import { Clock, Pencil, Trash2, MoreHorizontal, Paperclip } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { TaskWithDate, Category, Priority } from "@/types";
+import { TaskWithDate, Priority } from "@/types";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,15 +14,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const getCategoryStyle = (category: Category) => {
-  switch (category) {
-    case "ВКС": return "bg-blue-500 hover:bg-blue-600 text-white border-transparent";
-    case "Сделать": return "bg-green-500 hover:bg-green-600 text-white border-transparent";
-    case "Напомнить": return "bg-yellow-500 hover:bg-yellow-600 text-white border-transparent";
-    default: return "";
-  }
-};
-
 const getPriorityStyle = (priority: Priority) => {
   switch (priority) {
     case "high": return "bg-red-500 hover:bg-red-600 text-white border-transparent";
@@ -30,6 +21,16 @@ const getPriorityStyle = (priority: Priority) => {
     case "low": return "bg-gray-500 hover:bg-gray-600 text-white border-transparent";
     default: return "";
   }
+};
+
+const tagToColor = (tag: string) => {
+  let hash = 0;
+  for (let i = 0; i < tag.length; i++) {
+    hash = tag.charCodeAt(i) + ((hash << 5) - hash);
+    hash = hash & hash; 
+  }
+  const h = hash % 360;
+  return `hsl(${h}, 60%, 45%)`;
 };
 
 const priorityLabels: Record<Priority, string> = {
@@ -80,7 +81,11 @@ export function TaskItem({ task, variant = 'compact', onEdit, onDelete }: TaskIt
             )}
           </div>
           <div className="flex items-center flex-wrap gap-2">
-            <Badge className={cn("text-xs", getCategoryStyle(task.category))}>{task.category}</Badge>
+            {task.tags?.map(tag => (
+              <Badge key={tag} style={{ backgroundColor: tagToColor(tag) }} className="text-white border-transparent text-xs">
+                {tag}
+              </Badge>
+            ))}
             <Badge className={cn("text-xs", getPriorityStyle(task.priority))}>{priorityLabels[task.priority]}</Badge>
           </div>
         </div>

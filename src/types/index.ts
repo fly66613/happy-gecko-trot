@@ -1,4 +1,3 @@
-export type Category = "ВКС" | "Сделать" | "Напомнить";
 export type RecurrenceRule = "none" | "daily" | "weekly" | "monthly";
 export type Priority = "low" | "medium" | "high";
 
@@ -8,7 +7,7 @@ export interface Task {
   text: string;
   time: string;
   completed: boolean;
-  category: Category;
+  tags: string[];
   priority: Priority;
   recurrence_rule: RecurrenceRule;
   start_date: string;
