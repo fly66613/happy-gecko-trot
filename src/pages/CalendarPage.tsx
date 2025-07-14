@@ -469,12 +469,12 @@ export default function CalendarPage() {
               <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="upcoming">Ближайшие</TabsTrigger><TabsTrigger value="completed">Выполненные</TabsTrigger></TabsList>
               <TabsContent value="upcoming">
                 {upcomingReminders.length > 0 ? (
-                  <Card className="border-0 shadow-none"><CardContent className="p-0"><ScrollArea className="h-[720px]"><ul className="p-4 space-y-3">{upcomingReminders.map(r => renderReminderItem(r, 'upcoming'))}</ul></ScrollArea></CardContent></Card>
+                  <Card className="border-0 shadow-none"><CardContent className="p-0"><ScrollArea className="h-[720px]" type="always"><ul className="p-4 space-y-3">{upcomingReminders.map(r => renderReminderItem(r, 'upcoming'))}</ul></ScrollArea></CardContent></Card>
                 ) : (<p className="text-muted-foreground text-center pt-4">{searchQuery ? "Задачи не найдены." : "Нет ближайших задач."}</p>)}
               </TabsContent>
               <TabsContent value="completed">
                 {completedReminders.length > 0 ? (
-                  <Card className="border-0 shadow-none"><CardContent className="p-0"><ScrollArea className="h-[720px]"><ul className="p-4 space-y-3">{completedReminders.map(r => renderReminderItem(r, 'completed'))}</ul></ScrollArea></CardContent></Card>
+                  <Card className="border-0 shadow-none"><CardContent className="p-0"><ScrollArea className="h-[720px]" type="always"><ul className="p-4 space-y-3">{completedReminders.map(r => renderReminderItem(r, 'completed'))}</ul></ScrollArea></CardContent></Card>
                 ) : (<p className="text-muted-foreground text-center pt-4">{searchQuery ? "Задачи не найдены." : "Нет выполненных задач."}</p>)}
               </TabsContent>
             </Tabs>
