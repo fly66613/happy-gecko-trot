@@ -402,11 +402,15 @@ export default function CalendarPage() {
         >
           {reminder.text}
         </label>
-        <div className="flex items-center flex-wrap text-sm text-muted-foreground gap-2 mt-1">
-          <Clock className="h-4 w-4" />
-          <span>{reminder.time}</span>
-          <Badge className={cn("text-xs", getCategoryStyle(reminder.category))}>{reminder.category}</Badge>
-          <Badge className={cn("text-xs", getPriorityStyle(reminder.priority))}>{priorityLabels[reminder.priority]}</Badge>
+        <div className="flex flex-col gap-1 mt-1 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <Clock className="h-4 w-4" />
+            <span>{reminder.time}</span>
+          </div>
+          <div className="flex items-center flex-wrap gap-2">
+            <Badge className={cn("text-xs", getCategoryStyle(reminder.category))}>{reminder.category}</Badge>
+            <Badge className={cn("text-xs", getPriorityStyle(reminder.priority))}>{priorityLabels[reminder.priority]}</Badge>
+          </div>
         </div>
       </div>
       
