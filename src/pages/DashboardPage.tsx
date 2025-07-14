@@ -29,7 +29,7 @@ const TaskSection = ({ title, tasks, isLoading }: { title: string; tasks: any[];
         {tasks.length > 0 ? (
           <ul className="space-y-3 w-full">
             {tasks.map(task => (
-              <TaskItem key={task.id + task.date} task={task} variant="compact" />
+              <TaskItem key={task.id + task.date} task={task} variant="compact" showControls={false} />
             ))}
           </ul>
         ) : (
