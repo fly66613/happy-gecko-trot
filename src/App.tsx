@@ -6,6 +6,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import CalendarPage from "./pages/CalendarPage";
 import NotFound from "./pages/NotFound";
 import { ThemeProvider } from "next-themes";
+import { Layout } from "./components/Layout";
+import DashboardPage from "./pages/DashboardPage";
 
 const queryClient = new QueryClient();
 
@@ -17,7 +19,10 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<CalendarPage />} />
+            <Route element={<Layout />}>
+              <Route index element={<DashboardPage />} />
+              <Route path="calendar" element={<CalendarPage />} />
+            </Route>
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
