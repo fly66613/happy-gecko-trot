@@ -451,7 +451,16 @@ export default function CalendarPage() {
                           {recurrenceEndDate ? format(recurrenceEndDate, "PPP", { locale: ru }) : <span>Дата окончания</span>}
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={recurrenceEndDate} onSelect={setRecurrenceEndDate} initialFocus /></PopoverContent>
+                      <PopoverContent className="w-auto p-0">
+                        <Calendar
+                          mode="single"
+                          selected={recurrenceEndDate}
+                          onSelect={setRecurrenceEndDate}
+                          initialFocus
+                          locale={ru}
+                          disabled={{ before: date || new Date() }}
+                        />
+                      </PopoverContent>
                     </Popover>
                   )}
                 </div>
