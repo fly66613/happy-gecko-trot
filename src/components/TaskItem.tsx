@@ -74,7 +74,7 @@ export function TaskItem({ task, variant = 'compact', onEdit, onDelete }: TaskIt
         <div className="flex flex-col gap-1 mt-1 text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
             <Clock className="h-4 w-4" />
-            <span>{task.time}</span>
+            <span>{task.time.substring(0, 5)}</span>
             {variant === 'compact' && (
                 <span className="capitalize text-xs">, {format(new Date(task.date + "T00:00:00"), "d MMMM", { locale: ru })}</span>
             )}
