@@ -2,7 +2,7 @@ import { useTasks } from "@/hooks/useTasks";
 import { TaskItem } from "@/components/TaskItem";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { isToday, isTomorrow, isPast, parseISO } from "date-fns";
+import { isToday, isTomorrow, parseISO, addDays, isSameDay, startOfToday } from "date-fns";
 import { StatsCards } from "@/components/dashboard/StatsCards";
 import { CategoryChart } from "@/components/dashboard/CategoryChart";
 import { UpcomingWeekChart } from "@/components/dashboard/UpcomingWeekChart";
@@ -42,12 +42,22 @@ export default function DashboardPage() {
   const { tasks, isLoading } = useTasks();
 
   const now = new Date();
+  const today = startOfToday();
   const todayStr = now.toISOString().split('T')[0];
+  const dayAfterTomorrow = addDays(today, 2);
 
   const overdueTasks = tasks.filter(t => !t.completed && new Date(`${t.date}T${t.time}`) < now && t.date !== todayStr);
   const todayTasks = tasks.filter(t => !t.completed && isToday(parseISO(t.date)));
   const tomorrowTasks = tasks.filter(t => !t.completed && isTomorrow(parseISO(t.date)));
-  const upcomingTasks = tasks.filter(t => !t.completed && !isToday(parseISO(t.date)) && !isTomorrow(parseISO(t.date)) && new Date(`${t.date}T${t.time}`) > now);
+  const dayAfterTomorrowTasks = tasks.filter(t => !t.completed && isSameDay(parseISO(t.date), dayAfterTomorrow));
+  
+  const upcomingTasks = tasks.filter(t => 
+    !t.completed && 
+    !isToday(parseISO(t.date)) && 
+    !isTomorrow(parseISO(t.date)) &&
+    !isSameDay(parseISO(t.date), dayAfterTomorrow) &&
+    new Date(`${t.date}T${t.time}`) > now
+  );
 
   return (
     <div className="container mx-auto">
@@ -68,6 +78,7 @@ export default function DashboardPage() {
           <div className="space-y-6">
             <TaskSection title="На сегодня" tasks={todayTasks} isLoading={isLoading} />
             <TaskSection title="На завтра" tasks={tomorrowTasks} isLoading={isLoading} />
+            <TaskSection title="Послезавтра" tasks={dayAfterTomorrowTasks} isLoading={isLoading} />
           </div>
           <div className="space-y-6">
             <TaskSection title="Предстоящие" tasks={upcomingTasks} isLoading={isLoading} />
