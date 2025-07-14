@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TaskItem } from "@/components/TaskItem";
-import { TagInput } from "@/components/TagInput";
+import { TagCombobox } from "@/components/TagCombobox";
 
 export default function CalendarPage() {
   const getRoundedTimeParts = () => {
@@ -235,8 +235,12 @@ export default function CalendarPage() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <Textarea value={taskText} onChange={(e) => setTaskText(e.target.value)} placeholder={editingTask ? "Редактировать задачу..." : "Добавить новую задачу..."} />
-                <TagInput value={taskTags} onChange={setTaskTags} placeholder="Добавить теги..."/>
-                <div className="flex flex-wrap gap-2">
+                <TagCombobox
+                  allTags={allTags}
+                  selectedTags={taskTags}
+                  onChange={setTaskTags}
+                />
+                <div className="flex flex-wrap gap-2 pt-2">
                   <Select value={taskPriority} onValueChange={(v) => setTaskPriority(v as Priority)}><SelectTrigger className="w-full sm:w-[150px]"><SelectValue placeholder="Приоритет" /></SelectTrigger><SelectContent><SelectItem value="low">Низкий</SelectItem><SelectItem value="medium">Средний</SelectItem><SelectItem value="high">Высокий</SelectItem></SelectContent></Select>
                   <div className="flex flex-1 space-x-1 min-w-[120px]"><Select value={taskHour} onValueChange={setTaskHour}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{hourSlots.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select><Select value={taskMinute} onValueChange={setTaskMinute}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{minuteSlots.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
                 </div>
