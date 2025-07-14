@@ -174,11 +174,19 @@ export default function CalendarPage() {
     return instances;
   }, [reminders]);
 
-  const upcomingReminders = useMemo(() => allInstances
-    .filter(r => !r.completed && isAfter(new Date(`${r.date}T${r.time}`), new Date()) && r.text.toLowerCase().includes(searchQuery.toLowerCase()))
-    .sort((a, b) => new Date(`${a.date}T${a.time}`).getTime() - new Date(`${b.date}T${b.time}`).getTime()),
-    [allInstances, searchQuery]
-  );
+  const upcomingReminders = useMemo(() => {
+    const now = new Date();
+    const limitDate = addDays(now, 30); // Show for the next 30 days
+    return allInstances
+      .filter(r => {
+        const reminderDateTime = new Date(`${r.date}T${r.time}`);
+        return !r.completed &&
+               isAfter(reminderDateTime, now) &&
+               isBefore(reminderDateTime, limitDate) &&
+               r.text.toLowerCase().includes(searchQuery.toLowerCase());
+      })
+      .sort((a, b) => new Date(`${a.date}T${a.time}`).getTime() - new Date(`${b.date}T${b.time}`).getTime());
+  }, [allInstances, searchQuery]);
 
   const completedReminders = useMemo(() => allInstances
     .filter(r => r.completed && r.text.toLowerCase().includes(searchQuery.toLowerCase()))
