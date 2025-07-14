@@ -8,6 +8,14 @@ export default {
     "./app/**/*.{ts,tsx}",
     "./src/**/*.{ts,tsx}",
   ],
+  safelist: [
+    'bg-blue-500',
+    'text-blue-50',
+    'bg-yellow-400',
+    'text-yellow-900',
+    'bg-green-500',
+    'text-green-50',
+  ],
   prefix: "",
   theme: {
     container: {
