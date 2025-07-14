@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { Task, TaskWithDate } from "@/types";
 import { showSuccess, showError } from "@/utils/toast";
 import { v4 as uuidv4 } from "uuid";
+import { useAuth } from "@/components/Auth";
 
 const getFileExtension = (filename: string) => {
   const lastDot = filename.lastIndexOf('.');
@@ -14,9 +15,10 @@ const getFileExtension = (filename: string) => {
 
 export const useTaskMutations = () => {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   const onSuccess = () => {
-    queryClient.invalidateQueries({ queryKey: ["reminders"] });
+    queryClient.invalidateQueries({ queryKey: ["reminders", user?.id] });
   };
 
   const onError = (error: Error) => {
@@ -28,15 +30,17 @@ export const useTaskMutations = () => {
       newTask,
       file,
     }: {
-      newTask: Omit<Task, "id" | "created_at">;
+      newTask: Omit<Task, "id" | "created_at" | "user_id">;
       file?: File | null;
     }) => {
+      if (!user) throw new Error("Пользователь не авторизован");
+
       let file_url: string | null = null;
       let file_name: string | null = null;
 
       if (file) {
         const extension = getFileExtension(file.name);
-        const storageKey = `${uuidv4()}${extension}`;
+        const storageKey = `${user.id}/${uuidv4()}${extension}`;
         const { error: uploadError } = await supabase.storage
           .from("task-attachments")
           .upload(storageKey, file);
@@ -51,7 +55,7 @@ export const useTaskMutations = () => {
 
       const { data, error } = await supabase
         .from("reminders")
-        .insert([{ ...newTask, file_url, file_name }])
+        .insert([{ ...newTask, file_url, file_name, user_id: user.id }])
         .select();
       if (error) throw new Error(error.message);
       return data?.[0];
@@ -73,6 +77,8 @@ export const useTaskMutations = () => {
       file?: File | null;
       removeFile?: boolean;
     }) => {
+      if (!user) throw new Error("Пользователь не авторизован");
+
       const { data: currentTask, error: fetchError } = await supabase
         .from("reminders")
         .select("file_url")
@@ -85,7 +91,7 @@ export const useTaskMutations = () => {
       if ((removeFile || file) && currentTask.file_url) {
         const oldStorageKey = currentTask.file_url.split("/").pop();
         if (oldStorageKey) {
-          await supabase.storage.from("task-attachments").remove([oldStorageKey]);
+          await supabase.storage.from("task-attachments").remove([`${user.id}/${oldStorageKey}`]);
         }
         payload.file_url = null;
         payload.file_name = null;
@@ -93,7 +99,7 @@ export const useTaskMutations = () => {
 
       if (file) {
         const extension = getFileExtension(file.name);
-        const newStorageKey = `${uuidv4()}${extension}`;
+        const newStorageKey = `${user.id}/${uuidv4()}${extension}`;
         const { error: uploadError } = await supabase.storage
           .from("task-attachments")
           .upload(newStorageKey, file);
@@ -129,10 +135,12 @@ export const useTaskMutations = () => {
       task: TaskWithDate;
       deleteSeries: boolean;
     }) => {
+      if (!user) throw new Error("Пользователь не авторизован");
+
       if (task.file_url) {
         const storageKey = task.file_url.split("/").pop();
         if (storageKey) {
-          await supabase.storage.from("task-attachments").remove([storageKey]);
+          await supabase.storage.from("task-attachments").remove([`${user.id}/${storageKey}`]);
         }
       }
 

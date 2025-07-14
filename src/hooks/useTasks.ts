@@ -4,12 +4,19 @@ import { supabase } from "@/lib/supabase";
 import { Task, TaskWithDate } from "@/types";
 import { format, startOfDay, addDays, addWeeks, addMonths, isBefore, isEqual, isAfter, addYears, subDays } from "date-fns";
 import { showError } from "@/utils/toast";
+import { useAuth } from "@/components/Auth";
 
 export const useTasks = () => {
+  const { user } = useAuth();
+
   const { data: masterTasks = [], isLoading, error: fetchError } = useQuery<Task[]>({
-    queryKey: ['reminders'],
+    queryKey: ['reminders', user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from('reminders').select('*');
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from('reminders')
+        .select('*')
+        .eq('user_id', user.id);
       if (error) {
         console.error("Error fetching tasks:", error);
         showError(`Ошибка загрузки задач: ${error.message}`);
@@ -17,6 +24,7 @@ export const useTasks = () => {
       }
       return data || [];
     },
+    enabled: !!user,
   });
 
   const allTaskInstances = useMemo((): TaskWithDate[] => {
