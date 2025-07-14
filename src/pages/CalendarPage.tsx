@@ -382,7 +382,7 @@ export default function CalendarPage() {
   const renderReminderItem = (reminder: ReminderWithDate, listId: string) => (
     <li key={reminder.id + reminder.date} className={cn(
       "flex items-center gap-4 p-3 bg-secondary rounded-lg",
-      listId !== 'day' && 'group h-24'
+      listId !== 'day' && 'group min-h-[6rem]'
     )}>
       <Checkbox id={`cb-${listId}-${reminder.id}-${reminder.date}`} checked={reminder.completed} onCheckedChange={() => handleToggleComplete(reminder)} />
       {listId !== 'day' && (
@@ -395,8 +395,7 @@ export default function CalendarPage() {
         <label 
           htmlFor={`cb-${listId}-${reminder.id}-${reminder.date}`} 
           className={cn(
-            "font-semibold",
-            listId !== 'day' ? 'truncate' : 'break-words',
+            "font-semibold break-words",
             { "line-through text-muted-foreground": reminder.completed }
           )} 
           title={reminder.text}
