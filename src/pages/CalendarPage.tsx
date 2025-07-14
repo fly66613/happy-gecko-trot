@@ -94,13 +94,6 @@ export default function CalendarPage() {
     [filteredInstances]
   );
 
-  const selectedDateKey = date ? format(date, "yyyy-MM-dd") : "";
-  const selectedDateTasks = useMemo(() => allTaskInstances
-    .filter(r => r.date === selectedDateKey && !r.completed)
-    .sort((a, b) => a.time.localeCompare(b.time)),
-    [allTaskInstances, selectedDateKey]
-  );
-
   useEffect(() => {
     timeoutIds.current.forEach(clearTimeout);
     timeoutIds.current.clear();
@@ -287,7 +280,6 @@ export default function CalendarPage() {
                 </div>
                 <div className="flex space-x-2 pt-2"><Button onClick={handleSaveTask} className="flex-1" disabled={isCreating || isUpdating}>{editingTask ? "Сохранить" : "Добавить"}</Button>{editingTask && <Button onClick={resetForm} variant="secondary" className="flex-1">Отмена</Button>}</div>
               </div>
-              {selectedDateTasks.length > 0 ? (<ScrollArea className="h-72 w-full rounded-md border"><div className="p-4"><ul className="space-y-2">{selectedDateTasks.map(r => <TaskItem key={r.id+r.date} task={r} variant="compact" onEdit={handleStartEdit} onDelete={(task) => setDeleteDialogState({ open: true, task })} />)}</ul></div></ScrollArea>) : (<div className="h-72 w-full rounded-md border flex items-center justify-center"><p className="text-muted-foreground text-center">На этот день задач нет.</p></div>)}
             </div>
           </div>
           <div className="space-y-4">
