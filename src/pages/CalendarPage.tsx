@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { format, startOfDay, isAfter, isEqual } from "date-fns";
+import { format, startOfDay, isAfter } from "date-fns";
 import { ru } from "date-fns/locale";
-import { Calendar as CalendarIcon, Search } from "lucide-react";
+import { Calendar as CalendarIcon, Search, Paperclip, X } from "lucide-react";
 import { useTasks } from "@/hooks/useTasks";
 import { useTaskMutations } from "@/hooks/useTaskMutations";
 import { TaskWithDate, Category, Priority, RecurrenceRule } from "@/types";
@@ -19,6 +19,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -56,6 +57,8 @@ export default function CalendarPage() {
   const [taskMinute, setTaskMinute] = useState(defaultMinute);
   const [recurrenceRule, setRecurrenceRule] = useState<RecurrenceRule>("none");
   const [recurrenceEndDate, setRecurrenceEndDate] = useState<Date | undefined>();
+  const [file, setFile] = useState<File | null>(null);
+  const [removeExistingFile, setRemoveExistingFile] = useState(false);
 
   const [editingTask, setEditingTask] = useState<TaskWithDate | null>(null);
   const [deleteDialogState, setDeleteDialogState] = useState<{ open: boolean; task?: TaskWithDate }>({ open: false });
@@ -116,6 +119,12 @@ export default function CalendarPage() {
     return () => timeoutIds.current.forEach(clearTimeout);
   }, [upcomingTasks]);
 
+  const clearFile = () => {
+    setFile(null);
+    const fileInput = document.getElementById('file-input') as HTMLInputElement;
+    if (fileInput) fileInput.value = "";
+  };
+
   const resetForm = () => {
     setEditingTask(null);
     setTaskText("");
@@ -127,6 +136,8 @@ export default function CalendarPage() {
     setRecurrenceRule("none");
     setRecurrenceEndDate(undefined);
     setDate(new Date());
+    clearFile();
+    setRemoveExistingFile(false);
   };
 
   const handleSaveTask = () => {
@@ -146,13 +157,20 @@ export default function CalendarPage() {
     };
 
     if (editingTask) {
-      updateTask({ id: editingTask.id, ...taskData }, { onSuccess: resetForm });
+      updateTask({ 
+        updatedTask: { id: editingTask.id, ...taskData },
+        file: file,
+        removeFile: removeExistingFile
+      }, { onSuccess: resetForm });
     } else {
       createTask({
-        ...taskData,
-        completed: false,
-        completed_instances: {},
-        deleted_instances: {},
+        newTask: {
+          ...taskData,
+          completed: false,
+          completed_instances: {},
+          deleted_instances: {},
+        },
+        file: file,
       }, { onSuccess: resetForm });
     }
   };
@@ -168,6 +186,8 @@ export default function CalendarPage() {
     setTaskPriority(task.priority);
     setRecurrenceRule(task.recurrence_rule);
     setRecurrenceEndDate(task.recurrence_end_date ? new Date(task.recurrence_end_date + "T00:00:00") : undefined);
+    clearFile();
+    setRemoveExistingFile(false);
   };
 
   const handleDelete = (task: TaskWithDate, deleteSeries: boolean) => {
@@ -238,7 +258,33 @@ export default function CalendarPage() {
                   <Select value={recurrenceRule} onValueChange={(v) => setRecurrenceRule(v as RecurrenceRule)}><SelectTrigger className="w-full sm:w-[150px]"><SelectValue placeholder="Повторение" /></SelectTrigger><SelectContent><SelectItem value="none">Не повторять</SelectItem><SelectItem value="daily">Ежедневно</SelectItem><SelectItem value="weekly">Еженедельно</SelectItem><SelectItem value="monthly">Ежемесячно</SelectItem></SelectContent></Select>
                   {recurrenceRule !== 'none' && (<Popover><PopoverTrigger asChild><Button variant="outline" className={cn("w-full sm:w-auto justify-start text-left font-normal", !recurrenceEndDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{recurrenceEndDate ? format(recurrenceEndDate, "PPP", { locale: ru }) : <span>Дата окончания</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={recurrenceEndDate} onSelect={setRecurrenceEndDate} initialFocus locale={ru} disabled={{ before: date || new Date() }} /></PopoverContent></Popover>)}
                 </div>
-                <div className="flex space-x-2"><Button onClick={handleSaveTask} className="flex-1" disabled={isCreating || isUpdating}>{editingTask ? "Сохранить" : "Добавить"}</Button>{editingTask && <Button onClick={resetForm} variant="secondary" className="flex-1">Отмена</Button>}</div>
+                <div className="pt-2 space-y-2">
+                  <Label>Файл</Label>
+                  {editingTask?.file_name && !removeExistingFile && !file ? (
+                    <div className="flex items-center justify-between text-sm p-2 bg-muted rounded-md">
+                      <a href={editingTask.file_url!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 truncate">
+                        <Paperclip className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{editingTask.file_name}</span>
+                      </a>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setRemoveExistingFile(true)}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ) : file ? (
+                    <div className="flex items-center justify-between text-sm p-2 bg-muted rounded-md">
+                      <div className="flex items-center gap-2 truncate">
+                        <Paperclip className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{file.name}</span>
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={clearFile}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <Input id="file-input" type="file" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+                  )}
+                </div>
+                <div className="flex space-x-2 pt-2"><Button onClick={handleSaveTask} className="flex-1" disabled={isCreating || isUpdating}>{editingTask ? "Сохранить" : "Добавить"}</Button>{editingTask && <Button onClick={resetForm} variant="secondary" className="flex-1">Отмена</Button>}</div>
               </div>
               {selectedDateTasks.length > 0 ? (<ScrollArea className="h-72 w-full rounded-md border"><div className="p-4"><ul className="space-y-2">{selectedDateTasks.map(r => <TaskItem key={r.id+r.date} task={r} variant="compact" onEdit={handleStartEdit} onDelete={(task) => setDeleteDialogState({ open: true, task })} />)}</ul></div></ScrollArea>) : (<div className="h-72 w-full rounded-md border flex items-center justify-center"><p className="text-muted-foreground text-center">На этот день задач нет.</p></div>)}
             </div>

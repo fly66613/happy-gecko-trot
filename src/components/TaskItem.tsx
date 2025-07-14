@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 import { ru } from "date-fns/locale";
-import { Clock, Pencil, Trash2, MoreHorizontal } from "lucide-react";
+import { Clock, Pencil, Trash2, MoreHorizontal, Paperclip } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TaskWithDate, Category, Priority } from "@/types";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -50,11 +50,11 @@ export function TaskItem({ task, variant = 'compact', onEdit, onDelete }: TaskIt
   const uniqueId = `task-${variant}-${task.id}-${task.date}`;
 
   return (
-    <li className="flex items-center gap-4 p-3 bg-card rounded-lg group min-h-[5rem] border">
-      <Checkbox id={uniqueId} checked={task.completed} onCheckedChange={() => toggleComplete(task)} />
+    <li className="flex items-start gap-4 p-3 bg-card rounded-lg group min-h-[5rem] border">
+      <Checkbox id={uniqueId} checked={task.completed} onCheckedChange={() => toggleComplete(task)} className="mt-1" />
       
       {variant === 'full' && (
-        <div className="flex flex-col items-center justify-center p-2 rounded-md bg-background w-20 h-16 shrink-0 border">
+        <div className="flex flex-col items-center justify-center p-2 rounded-md bg-background w-20 h-16 shrink-0 border mt-1">
           <span className="text-xl font-bold text-primary">{format(new Date(task.date + "T00:00:00"), "d")}</span>
           <span className="text-sm text-muted-foreground capitalize">{format(new Date(task.date + "T00:00:00"), "MMM", { locale: ru })}</span>
         </div>
@@ -84,6 +84,18 @@ export function TaskItem({ task, variant = 'compact', onEdit, onDelete }: TaskIt
             <Badge className={cn("text-xs", getPriorityStyle(task.priority))}>{priorityLabels[task.priority]}</Badge>
           </div>
         </div>
+        {task.file_name && task.file_url && (
+          <a
+            href={task.file_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-flex items-center gap-2 text-sm text-primary hover:underline"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Paperclip className="h-4 w-4" />
+            <span className="truncate max-w-[200px]">{task.file_name}</span>
+          </a>
+        )}
       </div>
       
       {variant === 'full' && onEdit && onDelete && (

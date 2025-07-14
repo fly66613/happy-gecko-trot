@@ -15,6 +15,8 @@ export interface Task {
   recurrence_end_date?: string | null;
   completed_instances: Record<string, boolean>;
   deleted_instances: Record<string, boolean>;
+  file_url?: string | null;
+  file_name?: string | null;
 }
 
 export interface TaskWithDate extends Task {
