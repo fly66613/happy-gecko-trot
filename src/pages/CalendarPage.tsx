@@ -28,6 +28,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,23 +42,24 @@ import {
 
 type Category = "ВКС" | "Сделать" | "Напомнить";
 type RecurrenceRule = "none" | "daily" | "weekly" | "monthly";
+type Priority = "low" | "medium" | "high";
 
 interface Reminder {
   id: string;
   text: string;
   time: string;
-  completed: boolean; // Used for non-recurring tasks
+  completed: boolean;
   category: Category;
-  // Recurrence info
+  priority: Priority;
   recurrenceRule: RecurrenceRule;
-  startDate: string; // The 'yyyy-MM-dd' key where the master reminder is stored
+  startDate: string;
   recurrenceEndDate?: string | null;
-  completedInstances: Record<string, boolean>; // key: 'yyyy-MM-dd'
-  deletedInstances: Record<string, boolean>; // key: 'yyyy-MM-dd'
+  completedInstances: Record<string, boolean>;
+  deletedInstances: Record<string, boolean>;
 }
 
 interface ReminderWithDate extends Reminder {
-  date: string; // The specific date of this instance
+  date: string;
 }
 
 const LOCAL_STORAGE_KEY = "calendar-reminders";
@@ -69,6 +71,21 @@ const getCategoryStyle = (category: Category) => {
     case "Напомнить": return "bg-yellow-500 hover:bg-yellow-600 text-white border-transparent";
     default: return "";
   }
+};
+
+const getPriorityStyle = (priority: Priority) => {
+  switch (priority) {
+    case "high": return "bg-red-500 hover:bg-red-600 text-white border-transparent";
+    case "medium": return "bg-orange-500 hover:bg-orange-600 text-white border-transparent";
+    case "low": return "bg-gray-500 hover:bg-gray-600 text-white border-transparent";
+    default: return "";
+  }
+};
+
+const priorityLabels: Record<Priority, string> = {
+  low: "Низкий",
+  medium: "Средний",
+  high: "Высокий"
 };
 
 export default function CalendarPage() {
@@ -85,12 +102,12 @@ export default function CalendarPage() {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
       const initial = saved ? JSON.parse(saved) : {};
-      // Data migration for older versions
       Object.keys(initial).forEach(dateKey => {
         initial[dateKey] = initial[dateKey].map((r: any) => ({
           ...r,
           completed: r.completed ?? false,
           category: r.category ?? "Сделать",
+          priority: r.priority ?? "medium",
           recurrenceRule: r.recurrenceRule ?? "none",
           startDate: r.startDate ?? dateKey,
           recurrenceEndDate: r.recurrenceEndDate ?? null,
@@ -107,7 +124,9 @@ export default function CalendarPage() {
 
   const [reminderText, setReminderText] = useState("");
   const [reminderCategory, setReminderCategory] = useState<Category>("Сделать");
+  const [reminderPriority, setReminderPriority] = useState<Priority>("medium");
   const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<Category | 'all'>('all');
   const [activeTab, setActiveTab] = useState<'upcoming' | 'completed'>('upcoming');
   const { hour: defaultHour, minute: defaultMinute } = getRoundedTimeParts();
   const [reminderHour, setReminderHour] = useState(defaultHour);
@@ -133,8 +152,8 @@ export default function CalendarPage() {
   const allInstances = useMemo((): ReminderWithDate[] => {
     const instances: ReminderWithDate[] = [];
     const today = startOfDay(new Date());
-    const rangeStart = subDays(today, 30); // Show past 30 days for completed tasks
-    const rangeEnd = addYears(today, 1);   // Show next 1 year
+    const rangeStart = subDays(today, 30);
+    const rangeEnd = addYears(today, 1);
 
     Object.values(reminders).flat().forEach(master => {
       const masterStartDate = startOfDay(new Date(master.startDate));
@@ -174,24 +193,29 @@ export default function CalendarPage() {
     return instances;
   }, [reminders]);
 
+  const filteredInstances = useMemo(() => {
+    return allInstances.filter(r => {
+      const categoryMatch = categoryFilter === 'all' || r.category === categoryFilter;
+      const searchMatch = r.text.toLowerCase().includes(searchQuery.toLowerCase());
+      return categoryMatch && searchMatch;
+    });
+  }, [allInstances, categoryFilter, searchQuery]);
+
   const upcomingReminders = useMemo(() => {
     const now = new Date();
-    const limitDate = addDays(now, 30); // Show for the next 30 days
-    return allInstances
+    const limitDate = addDays(now, 30);
+    return filteredInstances
       .filter(r => {
         const reminderDateTime = new Date(`${r.date}T${r.time}`);
-        return !r.completed &&
-               isAfter(reminderDateTime, now) &&
-               isBefore(reminderDateTime, limitDate) &&
-               r.text.toLowerCase().includes(searchQuery.toLowerCase());
+        return !r.completed && isAfter(reminderDateTime, now) && isBefore(reminderDateTime, limitDate);
       })
       .sort((a, b) => new Date(`${a.date}T${a.time}`).getTime() - new Date(`${b.date}T${b.time}`).getTime());
-  }, [allInstances, searchQuery]);
+  }, [filteredInstances]);
 
-  const completedReminders = useMemo(() => allInstances
-    .filter(r => r.completed && r.text.toLowerCase().includes(searchQuery.toLowerCase()))
+  const completedReminders = useMemo(() => filteredInstances
+    .filter(r => r.completed)
     .sort((a, b) => new Date(`${b.date}T${b.time}`).getTime() - new Date(`${a.date}T${a.time}`).getTime()),
-    [allInstances, searchQuery]
+    [filteredInstances]
   );
 
   const selectedDateKey = date ? format(date, "yyyy-MM-dd") : "";
@@ -226,6 +250,7 @@ export default function CalendarPage() {
     setReminderHour(hour);
     setReminderMinute(minute);
     setReminderCategory("Сделать");
+    setReminderPriority("medium");
     setRecurrenceRule("none");
     setRecurrenceEndDate(undefined);
     setDate(new Date());
@@ -237,7 +262,7 @@ export default function CalendarPage() {
     const reminderTime = `${reminderHour}:${reminderMinute}`;
     const newDateKey = format(date, "yyyy-MM-dd");
 
-    if (editingReminder) { // Update
+    if (editingReminder) {
       setReminders(prev => {
         const newReminders = { ...prev };
         const oldMaster = newReminders[editingReminder.startDate]?.find(r => r.id === editingReminder.id);
@@ -248,27 +273,27 @@ export default function CalendarPage() {
           text: reminderText.trim(),
           time: reminderTime,
           category: reminderCategory,
+          priority: reminderPriority,
           recurrenceRule,
           recurrenceEndDate: recurrenceEndDate ? format(recurrenceEndDate, "yyyy-MM-dd") : null,
           startDate: newDateKey,
         };
 
-        // Remove old master
         newReminders[editingReminder.startDate] = (newReminders[editingReminder.startDate] || []).filter(r => r.id !== editingReminder.id);
         if (newReminders[editingReminder.startDate].length === 0) delete newReminders[editingReminder.startDate];
         
-        // Add new/updated master
         newReminders[newDateKey] = [...(newReminders[newDateKey] || []), updatedMaster];
         return newReminders;
       });
       showSuccess("Задача обновлена.");
-    } else { // Add new
+    } else {
       const newReminder: Reminder = {
         id: new Date().toISOString(),
         text: reminderText.trim(),
         time: reminderTime,
         completed: false,
         category: reminderCategory,
+        priority: reminderPriority,
         recurrenceRule,
         startDate: newDateKey,
         recurrenceEndDate: recurrenceEndDate ? format(recurrenceEndDate, "yyyy-MM-dd") : null,
@@ -289,6 +314,7 @@ export default function CalendarPage() {
     setReminderHour(hour);
     setReminderMinute(minute);
     setReminderCategory(reminder.category);
+    setReminderPriority(reminder.priority);
     setRecurrenceRule(reminder.recurrenceRule);
     setRecurrenceEndDate(reminder.recurrenceEndDate ? new Date(reminder.recurrenceEndDate + "T00:00:00") : undefined);
   };
@@ -313,7 +339,7 @@ export default function CalendarPage() {
 
   const handleToggleComplete = (reminder: ReminderWithDate) => {
     setReminders(prev => {
-      const newReminders = JSON.parse(JSON.stringify(prev)); // Deep copy
+      const newReminders = JSON.parse(JSON.stringify(prev));
       const master = newReminders[reminder.startDate]?.find(r => r.id === reminder.id);
       if (!master) return prev;
 
@@ -377,10 +403,11 @@ export default function CalendarPage() {
         >
           {reminder.text}
         </label>
-        <div className="flex items-center text-sm text-muted-foreground gap-2 mt-1">
+        <div className="flex items-center flex-wrap text-sm text-muted-foreground gap-2 mt-1">
           <Clock className="h-4 w-4" />
           <span>{reminder.time}</span>
           <Badge className={cn("text-xs", getCategoryStyle(reminder.category))}>{reminder.category}</Badge>
+          <Badge className={cn("text-xs", getPriorityStyle(reminder.priority))}>{priorityLabels[reminder.priority]}</Badge>
         </div>
       </div>
       
@@ -431,6 +458,10 @@ export default function CalendarPage() {
                     <SelectTrigger className="w-full sm:w-[150px]"><SelectValue placeholder="Категория" /></SelectTrigger>
                     <SelectContent><SelectItem value="Сделать">Сделать</SelectItem><SelectItem value="ВКС">ВКС</SelectItem><SelectItem value="Напомнить">Напомнить</SelectItem></SelectContent>
                   </Select>
+                  <Select value={reminderPriority} onValueChange={(v) => setReminderPriority(v as Priority)}>
+                    <SelectTrigger className="w-full sm:w-[150px]"><SelectValue placeholder="Приоритет" /></SelectTrigger>
+                    <SelectContent><SelectItem value="low">Низкий</SelectItem><SelectItem value="medium">Средний</SelectItem><SelectItem value="high">Высокий</SelectItem></SelectContent>
+                  </Select>
                   <div className="flex flex-1 space-x-1 min-w-[120px]">
                     <Select value={reminderHour} onValueChange={setReminderHour}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{hourSlots.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
                     <Select value={reminderMinute} onValueChange={setReminderMinute}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{minuteSlots.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
@@ -452,14 +483,7 @@ export default function CalendarPage() {
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0">
-                        <Calendar
-                          mode="single"
-                          selected={recurrenceEndDate}
-                          onSelect={setRecurrenceEndDate}
-                          initialFocus
-                          locale={ru}
-                          disabled={{ before: date || new Date() }}
-                        />
+                        <Calendar mode="single" selected={recurrenceEndDate} onSelect={setRecurrenceEndDate} initialFocus locale={ru} disabled={{ before: date || new Date() }} />
                       </PopoverContent>
                     </Popover>
                   )}
@@ -478,21 +502,29 @@ export default function CalendarPage() {
           </div>
           <div className="space-y-4">
             <h2 className="text-2xl font-bold text-center">Задачи</h2>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Поиск задач..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10" />
+            <div className="space-y-4">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input placeholder="Поиск задач..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10" />
+              </div>
+              <ToggleGroup type="single" value={categoryFilter} onValueChange={(value) => { if (value) setCategoryFilter(value as Category | 'all'); }} className="justify-start flex-wrap">
+                <ToggleGroupItem value="all">Все</ToggleGroupItem>
+                <ToggleGroupItem value="ВКС">ВКС</ToggleGroupItem>
+                <ToggleGroupItem value="Сделать">Сделать</ToggleGroupItem>
+                <ToggleGroupItem value="Напомнить">Напомнить</ToggleGroupItem>
+              </ToggleGroup>
             </div>
             <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
               <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="upcoming">Ближайшие</TabsTrigger><TabsTrigger value="completed">Выполненные</TabsTrigger></TabsList>
               <TabsContent value="upcoming">
                 {upcomingReminders.length > 0 ? (
-                  <Card className="border-0 shadow-none"><CardContent className="p-0"><ScrollArea className="h-[720px]" type="always"><ul className="p-4 space-y-3">{upcomingReminders.map(r => renderReminderItem(r, 'upcoming'))}</ul></ScrollArea></CardContent></Card>
-                ) : (<p className="text-muted-foreground text-center pt-4">{searchQuery ? "Задачи не найдены." : "Нет ближайших задач."}</p>)}
+                  <Card className="border-0 shadow-none"><CardContent className="p-0"><ScrollArea className="h-[660px]" type="always"><ul className="p-4 space-y-3">{upcomingReminders.map(r => renderReminderItem(r, 'upcoming'))}</ul></ScrollArea></CardContent></Card>
+                ) : (<p className="text-muted-foreground text-center pt-4">{searchQuery || categoryFilter !== 'all' ? "Задачи не найдены." : "Нет ближайших задач."}</p>)}
               </TabsContent>
               <TabsContent value="completed">
                 {completedReminders.length > 0 ? (
-                  <Card className="border-0 shadow-none"><CardContent className="p-0"><ScrollArea className="h-[720px]" type="always"><ul className="p-4 space-y-3">{completedReminders.map(r => renderReminderItem(r, 'completed'))}</ul></ScrollArea></CardContent></Card>
-                ) : (<p className="text-muted-foreground text-center pt-4">{searchQuery ? "Задачи не найдены." : "Нет выполненных задач."}</p>)}
+                  <Card className="border-0 shadow-none"><CardContent className="p-0"><ScrollArea className="h-[660px]" type="always"><ul className="p-4 space-y-3">{completedReminders.map(r => renderReminderItem(r, 'completed'))}</ul></ScrollArea></CardContent></Card>
+                ) : (<p className="text-muted-foreground text-center pt-4">{searchQuery || categoryFilter !== 'all' ? "Задачи не найдены." : "Нет выполненных задач."}</p>)}
               </TabsContent>
             </Tabs>
           </div>
