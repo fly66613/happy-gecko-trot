@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TaskItem } from "@/components/TaskItem";
-import { TagCombobox } from "@/components/TagCombobox";
+import { TagInput } from "@/components/TagInput";
 
 export default function CalendarPage() {
   const getRoundedTimeParts = () => {
@@ -235,9 +235,8 @@ export default function CalendarPage() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <Textarea value={taskText} onChange={(e) => setTaskText(e.target.value)} placeholder={editingTask ? "Редактировать задачу..." : "Добавить новую задачу..."} />
-                <TagCombobox
-                  allTags={allTags}
-                  selectedTags={taskTags}
+                <TagInput
+                  value={taskTags}
                   onChange={setTaskTags}
                 />
                 <div className="flex flex-wrap gap-2 pt-2">
