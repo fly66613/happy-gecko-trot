@@ -346,7 +346,10 @@ export default function CalendarPage() {
   const minuteSlots = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
 
   const renderReminderItem = (reminder: ReminderWithDate, listId: string) => (
-    <li key={reminder.id + reminder.date} className={cn("flex items-center gap-4 p-3 bg-secondary rounded-lg", listId !== 'day' && 'group')}>
+    <li key={reminder.id + reminder.date} className={cn(
+      "flex items-center gap-4 p-3 bg-secondary rounded-lg",
+      listId !== 'day' && 'group h-24'
+    )}>
       <Checkbox id={`cb-${listId}-${reminder.id}-${reminder.date}`} checked={reminder.completed} onCheckedChange={() => handleToggleComplete(reminder)} />
       {listId !== 'day' && (
         <div className="flex flex-col items-center justify-center p-2 rounded-md bg-background w-20 h-16 shrink-0">
@@ -355,7 +358,15 @@ export default function CalendarPage() {
         </div>
       )}
       <div className="flex-1 min-w-0">
-        <label htmlFor={`cb-${listId}-${reminder.id}-${reminder.date}`} className={cn("font-semibold break-words", { "line-through text-muted-foreground": reminder.completed })} title={reminder.text}>
+        <label 
+          htmlFor={`cb-${listId}-${reminder.id}-${reminder.date}`} 
+          className={cn(
+            "font-semibold",
+            listId !== 'day' ? 'truncate' : 'break-words',
+            { "line-through text-muted-foreground": reminder.completed }
+          )} 
+          title={reminder.text}
+        >
           {reminder.text}
         </label>
         <div className="flex items-center text-sm text-muted-foreground gap-2 mt-1">
@@ -368,7 +379,7 @@ export default function CalendarPage() {
       {listId !== 'day' ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className={cn("h-8 w-8 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity")}>
+            <Button variant="ghost" size="icon" className={cn("h-8 w-8 shrink-0 transition-opacity opacity-25 group-hover:opacity-100")}>
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
