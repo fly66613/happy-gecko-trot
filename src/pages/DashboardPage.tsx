@@ -21,11 +21,11 @@ const TaskSection = ({ title, tasks, isLoading }: { title: string; tasks: any[];
   }
 
   return (
-    <Card className="flex flex-col h-full">
+    <Card className="flex flex-col">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
-      <CardContent className="flex-grow flex items-center justify-center">
+      <CardContent className="flex-grow">
         {tasks.length > 0 ? (
           <ul className="space-y-3 w-full">
             {tasks.map(task => (
@@ -76,7 +76,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 items-start">
           <TaskSection title="Просроченные" tasks={overdueTasks} isLoading={isLoading} />
           <TaskSection title="На сегодня" tasks={todayTasks} isLoading={isLoading} />
           <TaskSection title="На завтра" tasks={tomorrowTasks} isLoading={isLoading} />
