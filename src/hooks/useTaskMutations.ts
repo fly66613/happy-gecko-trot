@@ -4,6 +4,14 @@ import { Task, TaskWithDate } from "@/types";
 import { showSuccess, showError } from "@/utils/toast";
 import { v4 as uuidv4 } from "uuid";
 
+const getFileExtension = (filename: string) => {
+  const lastDot = filename.lastIndexOf('.');
+  if (lastDot === -1) {
+    return '';
+  }
+  return filename.substring(lastDot);
+};
+
 export const useTaskMutations = () => {
   const queryClient = useQueryClient();
 
@@ -27,8 +35,8 @@ export const useTaskMutations = () => {
       let file_name: string | null = null;
 
       if (file) {
-        const safeFileName = encodeURIComponent(file.name);
-        const storageKey = `${uuidv4()}-${safeFileName}`;
+        const extension = getFileExtension(file.name);
+        const storageKey = `${uuidv4()}${extension}`;
         const { error: uploadError } = await supabase.storage
           .from("task-attachments")
           .upload(storageKey, file);
@@ -38,7 +46,7 @@ export const useTaskMutations = () => {
           .from("task-attachments")
           .getPublicUrl(storageKey);
         file_url = urlData.publicUrl;
-        file_name = file.name; // Сохраняем оригинальное имя для отображения
+        file_name = file.name;
       }
 
       const { data, error } = await supabase
@@ -84,8 +92,8 @@ export const useTaskMutations = () => {
       }
 
       if (file) {
-        const safeFileName = encodeURIComponent(file.name);
-        const newStorageKey = `${uuidv4()}-${safeFileName}`;
+        const extension = getFileExtension(file.name);
+        const newStorageKey = `${uuidv4()}${extension}`;
         const { error: uploadError } = await supabase.storage
           .from("task-attachments")
           .upload(newStorageKey, file);
@@ -95,7 +103,7 @@ export const useTaskMutations = () => {
           .from("task-attachments")
           .getPublicUrl(newStorageKey);
         payload.file_url = urlData.publicUrl;
-        payload.file_name = file.name; // Сохраняем оригинальное имя для отображения
+        payload.file_name = file.name;
       }
 
       const { data, error } = await supabase
