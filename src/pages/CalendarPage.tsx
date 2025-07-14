@@ -2,6 +2,8 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { format, addDays, addWeeks, addMonths, startOfDay, isBefore, isEqual, isAfter, addYears, subDays } from "date-fns";
 import { ru } from "date-fns/locale";
 import { Calendar as CalendarIcon, Clock, Trash2, Pencil, Search, MoreHorizontal } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/lib/supabase";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,7 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { showSuccess } from "@/utils/toast";
+import { showSuccess, showError } from "@/utils/toast";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
@@ -39,6 +41,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Category = "ВКС" | "Сделать" | "Напомнить";
 type RecurrenceRule = "none" | "daily" | "weekly" | "monthly";
@@ -46,23 +49,22 @@ type Priority = "low" | "medium" | "high";
 
 interface Reminder {
   id: string;
+  created_at: string;
   text: string;
   time: string;
   completed: boolean;
   category: Category;
   priority: Priority;
-  recurrenceRule: RecurrenceRule;
-  startDate: string;
-  recurrenceEndDate?: string | null;
-  completedInstances: Record<string, boolean>;
-  deletedInstances: Record<string, boolean>;
+  recurrence_rule: RecurrenceRule;
+  start_date: string;
+  recurrence_end_date?: string | null;
+  completed_instances: Record<string, boolean>;
+  deleted_instances: Record<string, boolean>;
 }
 
 interface ReminderWithDate extends Reminder {
   date: string;
 }
-
-const LOCAL_STORAGE_KEY = "calendar-reminders";
 
 const getCategoryStyle = (category: Category) => {
   switch (category) {
@@ -98,30 +100,6 @@ export default function CalendarPage() {
   };
 
   const [date, setDate] = useState<Date | undefined>(new Date());
-  const [reminders, setReminders] = useState<Record<string, Reminder[]>>(() => {
-    try {
-      const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
-      const initial = saved ? JSON.parse(saved) : {};
-      Object.keys(initial).forEach(dateKey => {
-        initial[dateKey] = initial[dateKey].map((r: any) => ({
-          ...r,
-          completed: r.completed ?? false,
-          category: r.category ?? "Сделать",
-          priority: r.priority ?? "medium",
-          recurrenceRule: r.recurrenceRule ?? "none",
-          startDate: r.startDate ?? dateKey,
-          recurrenceEndDate: r.recurrenceEndDate ?? null,
-          completedInstances: r.completedInstances ?? {},
-          deletedInstances: r.deletedInstances ?? {},
-        }));
-      });
-      return initial;
-    } catch (error) {
-      console.error("Failed to parse reminders from localStorage", error);
-      return {};
-    }
-  });
-
   const [reminderText, setReminderText] = useState("");
   const [reminderCategory, setReminderCategory] = useState<Category>("Сделать");
   const [reminderPriority, setReminderPriority] = useState<Priority>("medium");
@@ -138,10 +116,25 @@ export default function CalendarPage() {
   const [deleteDialogState, setDeleteDialogState] = useState<{ open: boolean; reminder?: ReminderWithDate }>({ open: false });
 
   const timeoutIds = useRef(new Map<string, NodeJS.Timeout>());
+  const queryClient = useQueryClient();
+
+  const { data: masterReminders = [], isLoading, error: fetchError } = useQuery<Reminder[]>({
+    queryKey: ['reminders'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('reminders').select('*');
+      if (error) {
+        console.error("Error fetching reminders:", error);
+        throw new Error(error.message);
+      }
+      return data || [];
+    },
+  });
 
   useEffect(() => {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(reminders));
-  }, [reminders]);
+    if (fetchError) {
+      showError(`Ошибка загрузки задач: ${fetchError.message}`);
+    }
+  }, [fetchError]);
 
   useEffect(() => {
     if ("Notification" in window && Notification.permission === "default") {
@@ -155,17 +148,17 @@ export default function CalendarPage() {
     const rangeStart = subDays(today, 30);
     const rangeEnd = addYears(today, 1);
 
-    Object.values(reminders).flat().forEach(master => {
-      const masterStartDate = startOfDay(new Date(master.startDate));
+    (masterReminders || []).forEach(master => {
+      const masterStartDate = startOfDay(new Date(master.start_date));
       
-      if (master.recurrenceRule === 'none') {
+      if (master.recurrence_rule === 'none') {
         if (isAfter(masterStartDate, rangeEnd) || isBefore(masterStartDate, rangeStart)) return;
-        if (master.deletedInstances[master.startDate]) return;
-        instances.push({ ...master, date: master.startDate });
+        if (master.deleted_instances[master.start_date]) return;
+        instances.push({ ...master, date: master.start_date });
         return;
       }
 
-      const recurrenceStopDate = master.recurrenceEndDate ? startOfDay(new Date(master.recurrenceEndDate)) : rangeEnd;
+      const recurrenceStopDate = master.recurrence_end_date ? startOfDay(new Date(master.recurrence_end_date)) : rangeEnd;
       let currentDate = masterStartDate;
 
       while (isBefore(currentDate, recurrenceStopDate) || isEqual(currentDate, recurrenceStopDate)) {
@@ -173,16 +166,16 @@ export default function CalendarPage() {
 
         if (isAfter(currentDate, rangeStart) || isEqual(currentDate, rangeStart)) {
           const dateKey = format(currentDate, 'yyyy-MM-dd');
-          if (!master.deletedInstances[dateKey]) {
+          if (!master.deleted_instances[dateKey]) {
             instances.push({
               ...master,
               date: dateKey,
-              completed: !!master.completedInstances[dateKey],
+              completed: !!master.completed_instances[dateKey],
             });
           }
         }
 
-        switch (master.recurrenceRule) {
+        switch (master.recurrence_rule) {
           case 'daily': currentDate = addDays(currentDate, 1); break;
           case 'weekly': currentDate = addWeeks(currentDate, 1); break;
           case 'monthly': currentDate = addMonths(currentDate, 1); break;
@@ -191,7 +184,7 @@ export default function CalendarPage() {
       }
     });
     return instances;
-  }, [reminders]);
+  }, [masterReminders]);
 
   const filteredInstances = useMemo(() => {
     return allInstances.filter(r => {
@@ -256,6 +249,34 @@ export default function CalendarPage() {
     setDate(new Date());
   };
 
+  const createReminderMutation = useMutation({
+    mutationFn: async (newReminder: Omit<Reminder, 'id' | 'created_at'>) => {
+      const { data, error } = await supabase.from('reminders').insert([newReminder]).select();
+      if (error) throw new Error(error.message);
+      return data?.[0];
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['reminders'] });
+      showSuccess('Задача добавлена.');
+      resetForm();
+    },
+    onError: (error) => showError(error.message),
+  });
+
+  const updateReminderMutation = useMutation({
+    mutationFn: async (updatedReminder: Partial<Reminder> & { id: string }) => {
+      const { data, error } = await supabase.from('reminders').update(updatedReminder).eq('id', updatedReminder.id).select();
+      if (error) throw new Error(error.message);
+      return data?.[0];
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['reminders'] });
+      showSuccess('Задача обновлена.');
+      resetForm();
+    },
+    onError: (error) => showError(error.message),
+  });
+
   const handleSaveReminder = () => {
     if (!reminderText.trim() || !date) return;
 
@@ -263,47 +284,30 @@ export default function CalendarPage() {
     const newDateKey = format(date, "yyyy-MM-dd");
 
     if (editingReminder) {
-      setReminders(prev => {
-        const newReminders = { ...prev };
-        const oldMaster = newReminders[editingReminder.startDate]?.find(r => r.id === editingReminder.id);
-        if (!oldMaster) return prev;
-
-        const updatedMaster = {
-          ...oldMaster,
-          text: reminderText.trim(),
-          time: reminderTime,
-          category: reminderCategory,
-          priority: reminderPriority,
-          recurrenceRule,
-          recurrenceEndDate: recurrenceEndDate ? format(recurrenceEndDate, "yyyy-MM-dd") : null,
-          startDate: newDateKey,
-        };
-
-        newReminders[editingReminder.startDate] = (newReminders[editingReminder.startDate] || []).filter(r => r.id !== editingReminder.id);
-        if (newReminders[editingReminder.startDate].length === 0) delete newReminders[editingReminder.startDate];
-        
-        newReminders[newDateKey] = [...(newReminders[newDateKey] || []), updatedMaster];
-        return newReminders;
+      updateReminderMutation.mutate({
+        id: editingReminder.id,
+        text: reminderText.trim(),
+        time: reminderTime,
+        category: reminderCategory,
+        priority: reminderPriority,
+        recurrence_rule: recurrenceRule,
+        recurrence_end_date: recurrenceEndDate ? format(recurrenceEndDate, "yyyy-MM-dd") : null,
+        start_date: newDateKey,
       });
-      showSuccess("Задача обновлена.");
     } else {
-      const newReminder: Reminder = {
-        id: new Date().toISOString(),
+      createReminderMutation.mutate({
         text: reminderText.trim(),
         time: reminderTime,
         completed: false,
         category: reminderCategory,
         priority: reminderPriority,
-        recurrenceRule,
-        startDate: newDateKey,
-        recurrenceEndDate: recurrenceEndDate ? format(recurrenceEndDate, "yyyy-MM-dd") : null,
-        completedInstances: {},
-        deletedInstances: {},
-      };
-      setReminders(prev => ({ ...prev, [newDateKey]: [...(prev[newDateKey] || []), newReminder] }));
-      showSuccess(`Задача добавлена на ${format(date, "PPP", { locale: ru })}`);
+        recurrence_rule: recurrenceRule,
+        start_date: newDateKey,
+        recurrence_end_date: recurrenceEndDate ? format(recurrenceEndDate, "yyyy-MM-dd") : null,
+        completed_instances: {},
+        deleted_instances: {},
+      });
     }
-    resetForm();
   };
 
   const handleStartEdit = (reminder: ReminderWithDate) => {
@@ -315,41 +319,53 @@ export default function CalendarPage() {
     setReminderMinute(minute);
     setReminderCategory(reminder.category);
     setReminderPriority(reminder.priority);
-    setRecurrenceRule(reminder.recurrenceRule);
-    setRecurrenceEndDate(reminder.recurrenceEndDate ? new Date(reminder.recurrenceEndDate + "T00:00:00") : undefined);
+    setRecurrenceRule(reminder.recurrence_rule);
+    setRecurrenceEndDate(reminder.recurrence_end_date ? new Date(reminder.recurrence_end_date + "T00:00:00") : undefined);
   };
+
+  const deleteReminderMutation = useMutation({
+    mutationFn: async ({ reminder, deleteSeries }: { reminder: ReminderWithDate, deleteSeries: boolean }) => {
+      if (deleteSeries) {
+        const { error } = await supabase.from('reminders').delete().eq('id', reminder.id);
+        if (error) throw new Error(error.message);
+      } else {
+        const newDeletedInstances = { ...reminder.deleted_instances, [reminder.date]: true };
+        const { error } = await supabase.from('reminders').update({ deleted_instances: newDeletedInstances }).eq('id', reminder.id);
+        if (error) throw new Error(error.message);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['reminders'] });
+      showSuccess('Задача удалена.');
+      setDeleteDialogState({ open: false });
+    },
+    onError: (error) => showError(error.message),
+  });
 
   const handleDelete = (reminder: ReminderWithDate, deleteSeries: boolean) => {
-    setReminders(prev => {
-      const newReminders = { ...prev };
-      const master = newReminders[reminder.startDate]?.find(r => r.id === reminder.id);
-      if (!master) return prev;
-
-      if (deleteSeries) {
-        newReminders[reminder.startDate] = newReminders[reminder.startDate].filter(r => r.id !== reminder.id);
-        if (newReminders[reminder.startDate].length === 0) delete newReminders[reminder.startDate];
-      } else {
-        master.deletedInstances[reminder.date] = true;
-      }
-      return newReminders;
-    });
-    showSuccess("Задача удалена.");
-    setDeleteDialogState({ open: false });
+    deleteReminderMutation.mutate({ reminder, deleteSeries });
   };
 
-  const handleToggleComplete = (reminder: ReminderWithDate) => {
-    setReminders(prev => {
-      const newReminders = JSON.parse(JSON.stringify(prev));
-      const master = newReminders[reminder.startDate]?.find(r => r.id === reminder.id);
-      if (!master) return prev;
-
-      if (master.recurrenceRule === 'none') {
-        master.completed = !master.completed;
+  const toggleCompleteMutation = useMutation({
+    mutationFn: async (reminder: ReminderWithDate) => {
+      let payload: Partial<Reminder>;
+      if (reminder.recurrence_rule === 'none') {
+        payload = { completed: !reminder.completed };
       } else {
-        master.completedInstances[reminder.date] = !master.completedInstances[reminder.date];
+        const newCompletedInstances = { ...reminder.completed_instances, [reminder.date]: !reminder.completed_instances[reminder.date] };
+        payload = { completed_instances: newCompletedInstances };
       }
-      return newReminders;
-    });
+      const { error } = await supabase.from('reminders').update(payload).eq('id', reminder.id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['reminders'] });
+    },
+    onError: (error) => showError(error.message),
+  });
+
+  const handleToggleComplete = (reminder: ReminderWithDate) => {
+    toggleCompleteMutation.mutate(reminder);
   };
 
   const datesByVKS: Date[] = [], datesBySdelat: Date[] = [], datesByNapomnit: Date[] = [];
@@ -441,6 +457,26 @@ export default function CalendarPage() {
     </li>
   );
 
+  const renderLoadingSkeletons = (count: number) => (
+    <div className="p-4 space-y-3">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="flex items-center gap-4 p-3 bg-secondary rounded-lg min-h-[6rem]">
+          <Skeleton className="h-5 w-5 rounded" />
+          <Skeleton className="h-16 w-20 rounded-md" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+            <div className="flex gap-2">
+              <Skeleton className="h-5 w-16" />
+              <Skeleton className="h-5 w-20" />
+            </div>
+          </div>
+          <Skeleton className="h-8 w-8" />
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <>
       <div className="container mx-auto p-4 md:p-8">
@@ -492,7 +528,7 @@ export default function CalendarPage() {
                   )}
                 </div>
                 <div className="flex space-x-2">
-                  <Button onClick={handleSaveReminder} className="flex-1">{editingReminder ? "Сохранить" : "Добавить"}</Button>
+                  <Button onClick={handleSaveReminder} className="flex-1" disabled={createReminderMutation.isPending || updateReminderMutation.isPending}>{editingReminder ? "Сохранить" : "Добавить"}</Button>
                   {editingReminder && <Button onClick={resetForm} variant="secondary" className="flex-1">Отмена</Button>}
                 </div>
               </div>
@@ -520,12 +556,12 @@ export default function CalendarPage() {
             <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
               <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="upcoming">Ближайшие</TabsTrigger><TabsTrigger value="completed">Выполненные</TabsTrigger></TabsList>
               <TabsContent value="upcoming">
-                {upcomingReminders.length > 0 ? (
+                {isLoading ? renderLoadingSkeletons(5) : upcomingReminders.length > 0 ? (
                   <Card className="border-0 shadow-none"><CardContent className="p-0"><ScrollArea className="h-[660px]" type="always"><ul className="p-4 space-y-3">{upcomingReminders.map(r => renderReminderItem(r, 'upcoming'))}</ul></ScrollArea></CardContent></Card>
                 ) : (<p className="text-muted-foreground text-center pt-4">{searchQuery || categoryFilter !== 'all' ? "Задачи не найдены." : "Нет ближайших задач."}</p>)}
               </TabsContent>
               <TabsContent value="completed">
-                {completedReminders.length > 0 ? (
+                {isLoading ? renderLoadingSkeletons(3) : completedReminders.length > 0 ? (
                   <Card className="border-0 shadow-none"><CardContent className="p-0"><ScrollArea className="h-[660px]" type="always"><ul className="p-4 space-y-3">{completedReminders.map(r => renderReminderItem(r, 'completed'))}</ul></ScrollArea></CardContent></Card>
                 ) : (<p className="text-muted-foreground text-center pt-4">{searchQuery || categoryFilter !== 'all' ? "Задачи не найдены." : "Нет выполненных задач."}</p>)}
               </TabsContent>
@@ -537,18 +573,18 @@ export default function CalendarPage() {
         <AlertDialogContent>
           <AlertDialogHeader><AlertDialogTitle>Подтвердите удаление</AlertDialogTitle>
             <AlertDialogDescription>
-              {deleteDialogState.reminder?.recurrenceRule !== 'none'
+              {deleteDialogState.reminder?.recurrence_rule !== 'none'
                 ? "Это повторяющаяся задача. Вы хотите удалить только этот экземпляр или всю серию?"
                 : "Вы уверены, что хотите удалить эту задачу?"}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Отмена</AlertDialogCancel>
-            {deleteDialogState.reminder?.recurrenceRule !== 'none' && (
+            {deleteDialogState.reminder?.recurrence_rule !== 'none' && (
               <AlertDialogAction onClick={() => deleteDialogState.reminder && handleDelete(deleteDialogState.reminder, false)}>Удалить только эту</AlertDialogAction>
             )}
             <AlertDialogAction onClick={() => deleteDialogState.reminder && handleDelete(deleteDialogState.reminder, true)}>
-              {deleteDialogState.reminder?.recurrenceRule !== 'none' ? "Удалить всю серию" : "Удалить"}
+              {deleteDialogState.reminder?.recurrence_rule !== 'none' ? "Удалить всю серию" : "Удалить"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
