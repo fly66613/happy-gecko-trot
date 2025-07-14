@@ -60,7 +60,9 @@ export function TagCombobox({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      handleCreate();
+      if (isNewTag) {
+        handleCreate();
+      }
     }
   };
 
@@ -90,36 +92,23 @@ export function TagCombobox({
               onKeyDown={handleKeyDown}
             />
             <CommandList>
-              <CommandEmpty>
+              <CommandEmpty>Теги не найдены.</CommandEmpty>
+              <CommandGroup>
                 {isNewTag ? (
                    <CommandItem onSelect={handleCreate}>
                      <PlusCircle className="mr-2 h-4 w-4" />
                      Создать тег: "{inputValue.trim()}"
                    </CommandItem>
-                ) : "Теги не найдены."}
-              </CommandEmpty>
-              <CommandGroup>
+                ) : null}
                 {filteredTags.map((tag) => (
                   <CommandItem
                     key={tag}
                     value={tag}
                     onSelect={() => handleSelect(tag)}
                   >
-                    <Check
-                      className={cn(
-                        "mr-2 h-4 w-4",
-                        selectedTags.includes(tag) ? "opacity-100" : "opacity-0"
-                      )}
-                    />
                     {tag}
                   </CommandItem>
                 ))}
-                 {isNewTag && (
-                   <CommandItem onSelect={handleCreate}>
-                     <PlusCircle className="mr-2 h-4 w-4" />
-                     Создать тег: "{inputValue.trim()}"
-                   </CommandItem>
-                )}
               </CommandGroup>
             </CommandList>
           </Command>
