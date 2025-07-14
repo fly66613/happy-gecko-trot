@@ -27,17 +27,18 @@ export const useTaskMutations = () => {
       let file_name: string | null = null;
 
       if (file) {
-        const fileName = `${uuidv4()}-${file.name}`;
+        const safeFileName = encodeURIComponent(file.name);
+        const storageKey = `${uuidv4()}-${safeFileName}`;
         const { error: uploadError } = await supabase.storage
           .from("task-attachments")
-          .upload(fileName, file);
+          .upload(storageKey, file);
         if (uploadError) throw new Error(`Ошибка загрузки файла: ${uploadError.message}`);
 
         const { data: urlData } = supabase.storage
           .from("task-attachments")
-          .getPublicUrl(fileName);
+          .getPublicUrl(storageKey);
         file_url = urlData.publicUrl;
-        file_name = file.name;
+        file_name = file.name; // Сохраняем оригинальное имя для отображения
       }
 
       const { data, error } = await supabase
@@ -74,26 +75,27 @@ export const useTaskMutations = () => {
       const payload: Partial<Task> & { id: string } = { ...updatedTask };
 
       if ((removeFile || file) && currentTask.file_url) {
-        const oldFileName = currentTask.file_url.split("/").pop();
-        if (oldFileName) {
-          await supabase.storage.from("task-attachments").remove([oldFileName]);
+        const oldStorageKey = currentTask.file_url.split("/").pop();
+        if (oldStorageKey) {
+          await supabase.storage.from("task-attachments").remove([oldStorageKey]);
         }
         payload.file_url = null;
         payload.file_name = null;
       }
 
       if (file) {
-        const newFileName = `${uuidv4()}-${file.name}`;
+        const safeFileName = encodeURIComponent(file.name);
+        const newStorageKey = `${uuidv4()}-${safeFileName}`;
         const { error: uploadError } = await supabase.storage
           .from("task-attachments")
-          .upload(newFileName, file);
+          .upload(newStorageKey, file);
         if (uploadError) throw new Error(`Ошибка загрузки файла: ${uploadError.message}`);
 
         const { data: urlData } = supabase.storage
           .from("task-attachments")
-          .getPublicUrl(newFileName);
+          .getPublicUrl(newStorageKey);
         payload.file_url = urlData.publicUrl;
-        payload.file_name = file.name;
+        payload.file_name = file.name; // Сохраняем оригинальное имя для отображения
       }
 
       const { data, error } = await supabase
@@ -120,9 +122,9 @@ export const useTaskMutations = () => {
       deleteSeries: boolean;
     }) => {
       if (task.file_url) {
-        const fileName = task.file_url.split("/").pop();
-        if (fileName) {
-          await supabase.storage.from("task-attachments").remove([fileName]);
+        const storageKey = task.file_url.split("/").pop();
+        if (storageKey) {
+          await supabase.storage.from("task-attachments").remove([storageKey]);
         }
       }
 
