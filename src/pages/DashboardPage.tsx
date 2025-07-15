@@ -80,8 +80,8 @@ export default function DashboardPage() {
     upcoming: upcomingTasks.length
   };
 
-  // Извлекаем только первое имя из полного имени
-  const displayUserName = profile?.full_name?.split(' ')[0] || user?.email || "Пользователь";
+  // Используем first_name для отображения
+  const displayUserName = profile?.first_name || user?.email || "Пользователь";
 
   return (
     <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">

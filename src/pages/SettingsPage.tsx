@@ -14,13 +14,17 @@ export default function SettingsPage() {
   const { updateProfile, isUpdatingProfile } = useProfileMutations();
   const navigate = useNavigate();
 
-  const [fullName, setFullName] = useState(profile?.full_name || "");
+  const [firstName, setFirstName] = useState(profile?.first_name || "");
+  const [lastName, setLastName] = useState(profile?.last_name || "");
+  const [patronymic, setPatronymic] = useState(profile?.patronymic || "");
   const [position, setPosition] = useState(profile?.position || "");
   const [phone, setPhone] = useState(profile?.phone || "");
 
   useEffect(() => {
     if (profile) {
-      setFullName(profile.full_name || "");
+      setFirstName(profile.first_name || "");
+      setLastName(profile.last_name || "");
+      setPatronymic(profile.patronymic || "");
       setPosition(profile.position || "");
       setPhone(profile.phone || "");
     }
@@ -33,7 +37,9 @@ export default function SettingsPage() {
 
   const handleSaveProfile = () => {
     updateProfile({
-      full_name: fullName.trim() || null,
+      first_name: firstName.trim() || null,
+      last_name: lastName.trim() || null,
+      patronymic: patronymic.trim() || null,
       position: position.trim() || null,
       phone: phone.trim() || null,
     });
@@ -56,12 +62,30 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="fullName">ФИО</Label>
+                <Label htmlFor="lastName">Фамилия</Label>
                 <Input
-                  id="fullName"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Ваше полное имя"
+                  id="lastName"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  placeholder="Ваша фамилия"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="firstName">Имя</Label>
+                <Input
+                  id="firstName"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  placeholder="Ваше имя"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="patronymic">Отчество (необязательно)</Label>
+                <Input
+                  id="patronymic"
+                  value={patronymic}
+                  onChange={(e) => setPatronymic(e.target.value)}
+                  placeholder="Ваше отчество"
                 />
               </div>
               <div className="space-y-2">

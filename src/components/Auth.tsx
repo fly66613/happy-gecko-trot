@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect, useContext, ReactNode } from 'react';
+import { createContext, useState, useEffect, useContext, ReactNode } => 'react';
 import { supabase } from '@/lib/supabase';
 import { Session, User } from '@supabase/supabase-js';
 import { Profile } from '@/types';
@@ -27,7 +27,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!user) return null;
       const { data, error } = await supabase
         .from('profiles')
-        .select('full_name, position, phone')
+        .select('first_name, last_name, patronymic, position, phone') // Обновлено: выбираем новые поля
         .eq('id', user.id)
         .single();
       if (error && error.code !== 'PGRST116') { // PGRST116 означает, что строки не найдены, что нормально для новых пользователей

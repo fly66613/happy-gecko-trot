@@ -33,7 +33,9 @@ export interface TaskWithDate extends Task {
 
 export interface Profile {
   id: string;
-  full_name: string | null;
+  first_name: string | null; // Новое поле
+  last_name: string | null;  // Новое поле
+  patronymic: string | null; // Новое поле
   position: string | null;
   phone: string | null;
 }
