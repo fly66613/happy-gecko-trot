@@ -24,7 +24,7 @@ export function ThemeToggle() {
           <span className="sr-only">Переключить тему</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" side="right"> {/* Добавлено side="right" */}
         <DropdownMenuItem onClick={() => setTheme("light")}>
           Светлая
         </DropdownMenuItem>
