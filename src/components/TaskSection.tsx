@@ -1,7 +1,12 @@
 import { TaskWithDate } from "@/types";
 import { TaskItem } from "@/components/TaskItem";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 
 interface TaskSectionProps {
   title: string;
@@ -13,10 +18,12 @@ interface TaskSectionProps {
 
 export function TaskSection({ title, tasks, isLoading, onEdit, onDelete }: TaskSectionProps) {
   return (
-    <div className="space-y-4">
-      <h3 className="font-semibold text-lg">{title} ({tasks.length})</h3>
-      <Card className="h-full min-h-48">
-        <CardContent className="p-2">
+    <Accordion type="single" collapsible defaultValue={title} className="w-full">
+      <AccordionItem value={title}>
+        <AccordionTrigger className="font-semibold text-lg px-4 py-2">
+          {title} ({tasks.length})
+        </AccordionTrigger>
+        <AccordionContent className="p-2">
           {isLoading ? (
             <div className="space-y-2">
               <Skeleton className="h-20 w-full" />
@@ -33,8 +40,8 @@ export function TaskSection({ title, tasks, isLoading, onEdit, onDelete }: TaskS
                 <p className="text-sm text-muted-foreground p-4 text-center">Нет задач</p>
             </div>
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
   );
 }
