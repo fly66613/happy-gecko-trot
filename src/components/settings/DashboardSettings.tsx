@@ -14,6 +14,7 @@ const defaultDashboardSettings = {
   showTodayTasks: true,
   showTomorrowTasks: true,
   showUpcomingTasks: true,
+  showCompletedTasks: true, // Добавлено новое свойство
 };
 
 export function DashboardSettings() {
@@ -119,6 +120,15 @@ export function DashboardSettings() {
             id="showUpcomingTasks"
             checked={settings.showUpcomingTasks}
             onCheckedChange={(checked) => handleSettingChange("showUpcomingTasks", checked)}
+            disabled={isUpdatingProfile}
+          />
+        </div>
+        <div className="flex items-center justify-between">
+          <Label htmlFor="showCompletedTasks">Секция "Выполненные задачи"</Label>
+          <Switch
+            id="showCompletedTasks"
+            checked={settings.showCompletedTasks}
+            onCheckedChange={(checked) => handleSettingChange("showCompletedTasks", checked)}
             disabled={isUpdatingProfile}
           />
         </div>

@@ -5,12 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCategories } from "@/components/CategoryProvider";
 import { Priority } from "@/types";
-import { ArrowDownWideNarrow, ArrowUpWideNarrow, Filter, Search, XCircle } from "lucide-react"; // Добавлен Search
-import { Input } from "@/components/ui/input"; // Импорт Input
+import { ArrowDownWideNarrow, ArrowUpWideNarrow, Filter, Search, XCircle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox"; // Импорт Checkbox
+import { Label } from "@/components/ui/label"; // Импорт Label
 
 interface TaskFilterBarProps {
-  searchQuery: string; // Новое свойство
-  setSearchQuery: (query: string) => void; // Новое свойство
+  searchQuery: string;
+  setSearchQuery: (query: string) => void;
   selectedCategory: string;
   setSelectedCategory: (category: string) => void;
   selectedPriority: Priority | "all";
@@ -20,6 +22,8 @@ interface TaskFilterBarProps {
   sortOrder: "asc" | "desc";
   setSortOrder: (order: "asc" | "desc") => void;
   onClearFilters: () => void;
+  showCompleted: boolean; // Новое свойство
+  setShowCompleted: (show: boolean) => void; // Новое свойство
 }
 
 export function TaskFilterBar({
@@ -34,6 +38,8 @@ export function TaskFilterBar({
   sortOrder,
   setSortOrder,
   onClearFilters,
+  showCompleted, // Принимаем
+  setShowCompleted, // Принимаем
 }: TaskFilterBarProps) {
   const { categories } = useCategories();
 
@@ -103,6 +109,15 @@ export function TaskFilterBar({
           ))}
         </SelectContent>
       </Select>
+
+      <div className="flex items-center space-x-2"> {/* Новый блок для чекбокса */}
+        <Checkbox
+          id="show-completed"
+          checked={showCompleted}
+          onCheckedChange={(checked) => setShowCompleted(checked as boolean)}
+        />
+        <Label htmlFor="show-completed">Показать выполненные</Label>
+      </div>
 
       <span className="font-medium text-sm text-muted-foreground ml-auto">Сортировка:</span>
       <Select value={sortBy} onValueChange={setSortBy}>
