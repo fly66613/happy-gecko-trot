@@ -30,7 +30,11 @@ export const useTaskMutations = () => {
       newTask,
       file,
     }: {
-      newTask: Omit<Task, "id" | "created_at" | "user_id">;
+      newTask: Omit<Task, "id" | "created_at" | "user_id" | "completed" | "completed_instances" | "deleted_instances"> & {
+        completed: boolean;
+        completed_instances: Record<string, boolean>;
+        deleted_instances: Record<string, boolean>;
+      };
       file?: File | null;
     }) => {
       if (!user) throw new Error("Пользователь не авторизован");

@@ -6,7 +6,7 @@ export interface Category {
 }
 
 export type Priority = "low" | "medium" | "high";
-export type RecurrenceRule = "none" | "daily" | "weekly" | "monthly";
+export type RecurrenceRule = "none" | "daily" | "weekly" | "monthly" | "annually" | "custom_interval" | "custom_weekly_days";
 
 export interface Task {
   id: string;
@@ -25,6 +25,10 @@ export interface Task {
   file_url?: string | null;
   file_name?: string | null;
   notes?: string | null; // Добавлено новое поле для заметок
+  repeat_interval?: number | null; // Для 'custom_interval' (каждые X дней)
+  repeat_days_of_week?: number[] | null; // Для 'custom_weekly_days' (дни недели, 0=Вс, 1=Пн...)
+  repeat_month_day?: number | null; // Для 'annually' (день месяца)
+  repeat_month?: number | null; // Для 'annually' (месяц, 1=Янв, 2=Фев...)
 }
 
 export interface TaskWithDate extends Task {
