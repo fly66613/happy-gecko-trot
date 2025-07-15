@@ -85,22 +85,20 @@ export default function DashboardPage() {
 
   return (
     <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
-      <Card className="mb-6">
-        <CardContent className="p-6">
-          {authLoading ? (
-            <div className="space-y-2">
-              <Skeleton className="h-8 w-3/4" />
-              <Skeleton className="h-5 w-1/2" />
-            </div>
-          ) : (
-            <>
-              <h2 className="text-2xl font-bold">
-                Привет, {displayUserName}!
-              </h2>
-            </>
-          )}
-        </CardContent>
-      </Card>
+      <div className="mb-6 p-6"> {/* Убрал Card и CardContent, оставил только div с padding и margin */}
+        {authLoading ? (
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-3/4" />
+            <Skeleton className="h-5 w-1/2" />
+          </div>
+        ) : (
+          <>
+            <h2 className="text-2xl font-bold">
+              Привет, {displayUserName}!
+            </h2>
+          </>
+        )}
+      </div>
 
       <DashboardHeader onAddTask={() => {
         setSelectedTask(null);
