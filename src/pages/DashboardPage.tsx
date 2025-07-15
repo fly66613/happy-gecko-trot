@@ -9,9 +9,9 @@ import { DeleteConfirmationDialog } from "@/components/DeleteConfirmationDialog"
 import { StatsCards } from "@/components/dashboard/StatsCards";
 import { CategoryChart } from "@/components/dashboard/CategoryChart";
 import { UpcomingWeekChart } from "@/components/dashboard/UpcomingWeekChart";
-import { useAuth } from "@/components/Auth"; // Импортируем useAuth
-import { Card, CardContent } from "@/components/ui/card"; // Импортируем Card и CardContent
-import { Skeleton } from "@/components/ui/skeleton"; // Импортируем Skeleton
+import { useAuth } from "@/components/Auth";
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { addDays, startOfToday, isBefore, isSameDay, isAfter } from 'date-fns';
 
@@ -21,12 +21,12 @@ export default function DashboardPage() {
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<TaskWithDate | null>(null);
 
-  const { user, profile, loading: authLoading } = useAuth(); // Получаем данные пользователя и профиля
+  const { user, profile, loading: authLoading } = useAuth();
 
   useEffect(() => {
     const timerId = setInterval(() => {
       setCurrentTime(new Date());
-    }, 10000); // Обновляем время каждые 10 секунд
+    }, 10000);
     return () => clearInterval(timerId);
   }, []);
 
@@ -37,19 +37,15 @@ export default function DashboardPage() {
   const today = startOfToday();
   const tomorrow = addDays(today, 1);
 
-  // Просроченные задачи: время задачи раньше текущего времени
   const overdueTasks = activeTasks.filter(t => isBefore(new Date(`${t.date}T${t.time}`), currentTime));
   
-  // Задачи на сегодня: дата задачи совпадает с сегодняшней, и время задачи позже текущего времени
   const todayTasks = activeTasks.filter(t => 
     isSameDay(new Date(t.date), currentTime) && 
     isAfter(new Date(`${t.date}T${t.time}`), currentTime)
   );
 
-  // Задачи на завтра: дата задачи совпадает с завтрашней
   const tomorrowTasks = activeTasks.filter(t => isSameDay(new Date(t.date), tomorrow));
   
-  // Предстоящие задачи: все активные задачи, которые не являются просроченными, не на сегодня и не на завтра
   const upcomingTasks = activeTasks.filter(t => {
     const taskDate = new Date(t.date);
     const taskTime = new Date(`${t.date}T${t.time}`);
@@ -81,7 +77,7 @@ export default function DashboardPage() {
     totalActive: activeTasks.length,
     today: todayTasks.length,
     overdue: overdueTasks.length,
-    upcoming: upcomingTasks.length // Обновлено для отражения новой логики
+    upcoming: upcomingTasks.length
   };
 
   return (
@@ -98,9 +94,6 @@ export default function DashboardPage() {
               <h2 className="text-2xl font-bold">
                 Привет, {profile?.full_name || user?.email || "Пользователь"}!
               </h2>
-              {profile?.position && (
-                <p className="text-muted-foreground text-lg">{profile.position}</p>
-              )}
             </>
           )}
         </CardContent>
