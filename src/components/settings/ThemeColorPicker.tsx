@@ -83,7 +83,7 @@ export function ThemeColorPicker() {
 
   if (authLoading) {
     return (
-      <div className="border rounded-lg p-4 bg-transparent shadow-none border-none">
+      <div className="border rounded-lg p-4">
         <div className="pb-2">
           <h2 className="text-lg font-semibold">Внешний вид</h2>
           <p className="text-sm text-muted-foreground">Настройте внешний вид приложения.</p>
@@ -104,7 +104,7 @@ export function ThemeColorPicker() {
   }
 
   return (
-    <div className="border rounded-lg p-4 bg-transparent shadow-none border-none">
+    <div className="border rounded-lg p-4">
       <div className="pb-2">
         <h2 className="text-lg font-semibold">Внешний вид</h2>
         <p className="text-sm text-muted-foreground">Настройте тему и цвет акцента приложения.</p>

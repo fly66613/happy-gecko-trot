@@ -98,7 +98,7 @@ export default function SettingsPage() {
       <div className="grid gap-6 lg:grid-cols-4 items-start"> {/* Добавлен items-start для выравнивания по верхнему краю */}
         {/* Первый столбец: Профиль (1/4 ширины) */}
         <div className="space-y-6 lg:col-span-1">
-          <Card className="bg-transparent shadow-none border-none">
+          <Card className="bg-transparent shadow-none">
             <CardHeader>
               <CardTitle>Профиль</CardTitle>
               <CardDescription>Ваша информация о профиле.</CardDescription>

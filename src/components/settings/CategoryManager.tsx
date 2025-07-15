@@ -61,7 +61,7 @@ export function CategoryManager() {
 
   return (
     <>
-      <Card className="bg-transparent shadow-none border-none">
+      <Card className="bg-transparent shadow-none">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
