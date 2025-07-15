@@ -36,6 +36,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { TaskItem } from "@/components/TaskItem";
 import { useCategories } from "@/components/CategoryProvider";
+import { showSuccess } from "@/utils/toast"; // Импортируем showSuccess
 
 export default function CalendarPage() {
   const { categories, isLoading: isLoadingCategories } = useCategories();
@@ -78,11 +79,12 @@ export default function CalendarPage() {
     }
   }, [categories, taskCategory]);
 
-  useEffect(() => {
-    if ("Notification" in window && Notification.permission === "default") {
-      Notification.requestPermission();
-    }
-  }, []);
+  // Удаляем запрос на нативные уведомления, так как используем sonner
+  // useEffect(() => {
+  //   if ("Notification" in window && Notification.permission === "default") {
+  //     Notification.requestPermission();
+  //   }
+  // }, []);
 
   const filteredInstances = useMemo(() => {
     return allTaskInstances.filter(r => {
@@ -108,18 +110,20 @@ export default function CalendarPage() {
   useEffect(() => {
     timeoutIds.current.forEach(clearTimeout);
     timeoutIds.current.clear();
-    if ("Notification" in window && Notification.permission === "granted") {
-      upcomingTasks.forEach(task => {
-        const msUntil = new Date(`${task.date}T${task.time}`).getTime() - new Date().getTime();
-        if (msUntil > 0) {
-          const timeoutId = setTimeout(() => {
-            new Notification("Напоминание о задаче", { body: task.text });
-            timeoutIds.current.delete(task.id + task.date);
-          }, msUntil);
-          timeoutIds.current.set(task.id + task.date, timeoutId);
-        }
-      });
-    }
+    // Используем sonner для уведомлений
+    upcomingTasks.forEach(task => {
+      const msUntil = new Date(`${task.date}T${task.time}`).getTime() - new Date().getTime();
+      if (msUntil > 0) {
+        const timeoutId = setTimeout(() => {
+          showSuccess(`Напоминание: ${task.text}`, {
+            description: `Время: ${task.time}, Категория: ${task.category}`,
+            duration: 0, // Делаем тост липким
+          });
+          timeoutIds.current.delete(task.id + task.date);
+        }, msUntil);
+        timeoutIds.current.set(task.id + task.date, timeoutId);
+      }
+    });
     return () => timeoutIds.current.forEach(clearTimeout);
   }, [upcomingTasks]);
 
