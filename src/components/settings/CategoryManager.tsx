@@ -23,7 +23,6 @@ const predefinedColors = [
   "#ec4899", // Pink
   "#10b981", // Emerald
   "#6366f1", // Indigo
-  "#a855f7", // Violet
 ];
 
 export function CategoryManager() {
