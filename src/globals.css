@@ -2,9 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Импорт базовых стилей react-day-picker */
-@import 'react-day-picker/dist/style.css';
-
 @layer base {
   :root {
     --background: 0 0% 100%;
