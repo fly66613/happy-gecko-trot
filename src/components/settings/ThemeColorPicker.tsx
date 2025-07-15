@@ -96,12 +96,12 @@ export function ThemeColorPicker() {
 
   if (authLoading) {
     return (
-      <div className="border rounded-lg p-4"> {/* Заменено на div */}
-        <div className="pb-2"> {/* Заменено на div */}
-          <h2 className="text-lg font-semibold">Внешний вид</h2> {/* Заменено на h2 */}
-          <p className="text-sm text-muted-foreground">Настройте внешний вид приложения.</p> {/* Заменено на p */}
+      <div className="border rounded-lg p-4">
+        <div className="pb-2">
+          <h2 className="text-lg font-semibold">Внешний вид</h2>
+          <p className="text-sm text-muted-foreground">Настройте внешний вид приложения.</p>
         </div>
-        <div className="space-y-4 pt-6"> {/* Заменено на div */}
+        <div className="space-y-4 pt-6">
           <div className="flex items-center justify-between">
             <Skeleton className="h-6 w-32" />
             <Skeleton className="h-8 w-8 rounded-full" />
@@ -117,26 +117,26 @@ export function ThemeColorPicker() {
   }
 
   return (
-    <div className="border rounded-lg p-4"> {/* Заменено на div */}
-      <div className="pb-2"> {/* Заменено на div */}
-        <h2 className="text-lg font-semibold">Внешний вид</h2> {/* Заменено на h2 */}
-        <p className="text-sm text-muted-foreground">Настройте тему и цвет акцента приложения.</p> {/* Заменено на p */}
+    <div className="border rounded-lg p-4">
+      <div className="pb-2">
+        <h2 className="text-lg font-semibold">Внешний вид</h2>
+        <p className="text-sm text-muted-foreground">Настройте тему и цвет акцента приложения.</p>
       </div>
-      <div className="space-y-4 pt-6"> {/* Заменено на div */}
+      <div className="space-y-4 pt-6">
         <div className="flex items-center gap-4">
           <span className="font-medium">Тема приложения</span>
           <ThemeToggle />
         </div>
         <div className="space-y-2">
           <p className="font-medium">Цвет акцента</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex gap-2 overflow-x-auto pb-2"> {/* Изменено: удален flex-wrap, добавлен overflow-x-auto и pb-2 */}
             {themes.map((theme) => (
               <Button
                 key={theme.name}
                 variant="outline"
                 size="icon"
                 className={cn(
-                  "h-8 w-8 rounded-full border-2",
+                  "h-8 w-8 rounded-full border-2 flex-shrink-0", // Добавлен flex-shrink-0
                   currentThemeColor === theme.name && "border-primary"
                 )}
                 style={{ backgroundColor: `hsl(${theme.light.primary.split(' ')[0]} 50% 50%)` }}
