@@ -4,9 +4,9 @@ import { format, parseISO, subMinutes, isAfter, startOfDay } from 'date-fns';
 import { showError } from './toast';
 
 // Уникальный идентификатор для каждой задачи-уведомления
-const getNotificationId = (taskId: string, taskDate: string) => {
-  // Используем комбинацию ID задачи и даты, чтобы различать экземпляры повторяющихся задач
-  return `${taskId}-${format(parseISO(taskDate), 'yyyyMMdd')}`;
+const getNotificationId = (taskId: string, taskDate: string, type: 'pre' | 'on-time') => {
+  // Используем комбинацию ID задачи, даты и типа, чтобы различать экземпляры повторяющихся задач и типы уведомлений
+  return `${taskId}-${format(parseISO(taskDate), 'yyyyMMdd')}-${type}`;
 };
 
 export const requestNotificationPermissions = async () => {
@@ -35,48 +35,83 @@ export const scheduleTaskNotification = async (task: TaskWithDate) => {
   }
 
   const taskDateTime = parseISO(`${task.date}T${task.time}`);
-  const notificationTime = subMinutes(taskDateTime, 15); // Уведомление за 15 минут до начала
+  const preNotificationTime = subMinutes(taskDateTime, 15); // Уведомление за 15 минут до начала
 
-  // Не планируем уведомления для задач, которые уже прошли
-  if (isAfter(new Date(), notificationTime)) {
-    console.log(`Задача ${task.text} уже прошла или слишком близко, уведомление не будет запланировано.`);
-    return;
+  const notificationsToSchedule = [];
+
+  // Уведомление за 15 минут
+  if (isAfter(preNotificationTime, new Date())) {
+    const preId = getNotificationId(task.id, task.date, 'pre');
+    notificationsToSchedule.push({
+      id: parseInt(preId.replace(/[^0-9]/g, '').substring(0, 9)),
+      title: 'Напоминание о задаче',
+      body: `${task.text} начнется через 15 минут. Категория: ${task.category}.`,
+      schedule: { at: preNotificationTime },
+      sound: 'default',
+      attachments: [],
+      actionTypeId: '',
+      extra: {
+        taskId: task.id,
+        taskDate: task.date,
+        type: 'pre',
+      },
+    });
+    console.log(`Уведомление для задачи "${task.text}" (за 15 мин) запланировано на ${format(preNotificationTime, 'HH:mm dd.MM.yyyy')}`);
+  } else {
+    // Если время для предварительного уведомления уже прошло, отменяем его, если оно было запланировано
+    await cancelTaskNotification(task.id, task.date, 'pre');
   }
 
-  const id = getNotificationId(task.id, task.date);
+  // Уведомление в момент начала задачи
+  if (isAfter(taskDateTime, new Date())) {
+    const onTimeId = getNotificationId(task.id, task.date, 'on-time');
+    notificationsToSchedule.push({
+      id: parseInt(onTimeId.replace(/[^0-9]/g, '').substring(0, 9)),
+      title: 'Задача начинается сейчас!',
+      body: `${task.text} начинается прямо сейчас. Категория: ${task.category}.`,
+      schedule: { at: taskDateTime },
+      sound: 'default',
+      attachments: [],
+      actionTypeId: '',
+      extra: {
+        taskId: task.id,
+        taskDate: task.date,
+        type: 'on-time',
+      },
+    });
+    console.log(`Уведомление для задачи "${task.text}" (в момент начала) запланировано на ${format(taskDateTime, 'HH:mm dd.MM.yyyy')}`);
+  } else {
+    // Если время для уведомления в момент начала уже прошло, отменяем его
+    await cancelTaskNotification(task.id, task.date, 'on-time');
+  }
 
   try {
-    await LocalNotifications.schedule({
-      notifications: [
-        {
-          id: parseInt(id.replace(/[^0-9]/g, '').substring(0, 9)), // Преобразуем в числовой ID
-          title: 'Напоминание о задаче',
-          body: `${task.text} начнется через 15 минут. Категория: ${task.category}.`,
-          schedule: { at: notificationTime },
-          sound: 'default',
-          attachments: [],
-          actionTypeId: '',
-          extra: {
-            taskId: task.id,
-            taskDate: task.date,
-          },
-        },
-      ],
-    });
-    console.log(`Уведомление для задачи "${task.text}" запланировано на ${format(notificationTime, 'HH:mm dd.MM.yyyy')}`);
+    if (notificationsToSchedule.length > 0) {
+      await LocalNotifications.schedule({ notifications: notificationsToSchedule });
+    }
   } catch (error) {
     console.error('Ошибка при планировании уведомления:', error);
     showError('Не удалось запланировать уведомление для задачи.');
   }
 };
 
-export const cancelTaskNotification = async (taskId: string, taskDate: string) => {
-  const id = getNotificationId(taskId, taskDate);
+export const cancelTaskNotification = async (taskId: string, taskDate: string, type?: 'pre' | 'on-time') => {
+  const notificationsToCancel = [];
+
+  if (type === 'pre' || type === undefined) {
+    const preId = getNotificationId(taskId, taskDate, 'pre');
+    notificationsToCancel.push({ id: parseInt(preId.replace(/[^0-9]/g, '').substring(0, 9)) });
+  }
+  if (type === 'on-time' || type === undefined) {
+    const onTimeId = getNotificationId(taskId, taskDate, 'on-time');
+    notificationsToCancel.push({ id: parseInt(onTimeId.replace(/[^0-9]/g, '').substring(0, 9)) });
+  }
+
   try {
-    await LocalNotifications.cancel({
-      notifications: [{ id: parseInt(id.replace(/[^0-9]/g, '').substring(0, 9)) }],
-    });
-    console.log(`Уведомление для задачи ${taskId} на дату ${taskDate} отменено.`);
+    if (notificationsToCancel.length > 0) {
+      await LocalNotifications.cancel({ notifications: notificationsToCancel });
+      console.log(`Уведомления для задачи ${taskId} на дату ${taskDate} (тип: ${type || 'все'}) отменены.`);
+    }
   } catch (error) {
     console.error('Ошибка при отмене уведомления:', error);
   }
