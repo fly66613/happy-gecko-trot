@@ -6,8 +6,23 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PlusCircle, Edit, Trash2 } from "lucide-react";
+import { PlusCircle, Edit, Trash2, Check } from "lucide-react"; // Добавлен Check
 import { Skeleton } from "../ui/skeleton";
+import { cn, getContrastColor } from "@/lib/utils"; // Импорт getContrastColor
+
+// Предопределенные цвета для быстрого выбора
+const predefinedColors = [
+  "#22c55e", // Green
+  "#3b82f6", // Blue
+  "#eab308", // Yellow
+  "#ef4444", // Red
+  "#8b5cf6", // Purple
+  "#f97316", // Orange
+  "#06b6d4", // Cyan
+  "#6b7280", // Gray
+  "#ec4899", // Pink
+  "#10b981", // Emerald
+];
 
 export function CategoryManager() {
   const { categories, isLoading, createCategory, updateCategory, deleteCategory } = useCategories();
@@ -25,7 +40,8 @@ export function CategoryManager() {
       setOriginalName(category.name);
     } else {
       setName("");
-      setColor(`#${Math.floor(Math.random()*16777215).toString(16).padStart(6, '0')}`);
+      // Устанавливаем случайный цвет из предопределенных, если нет категорий, или просто случайный
+      setColor(predefinedColors[Math.floor(Math.random() * predefinedColors.length)]);
       setOriginalName("");
     }
     setDialogOpen(true);
@@ -101,8 +117,30 @@ export function CategoryManager() {
             <div className="space-y-2">
               <Label htmlFor="color">Цвет</Label>
               <div className="flex items-center gap-2">
+                {/* Стандартный выбор цвета */}
                 <Input id="color" type="color" value={color} onChange={(e) => setColor(e.target.value)} className="p-1 h-10 w-14" />
-                <Input type="text" value={color} onChange={(e) => setColor(e.target.value)} />
+                {/* Поле для отображения HEX-кода и ручного ввода */}
+                <Input type="text" value={color} onChange={(e) => setColor(e.target.value)} className="flex-1" />
+              </div>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {predefinedColors.map((predefinedColor) => (
+                  <Button
+                    key={predefinedColor}
+                    variant="outline"
+                    size="icon"
+                    className={cn(
+                      "h-8 w-8 rounded-full border-2",
+                      color === predefinedColor && "border-primary"
+                    )}
+                    style={{ backgroundColor: predefinedColor }}
+                    onClick={() => setColor(predefinedColor)}
+                  >
+                    {color === predefinedColor && (
+                      <Check className="h-4 w-4" style={{ color: getContrastColor(predefinedColor) }} />
+                    )}
+                    <span className="sr-only">{predefinedColor}</span>
+                  </Button>
+                ))}
               </div>
             </div>
           </div>
