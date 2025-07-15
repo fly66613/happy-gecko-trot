@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TaskWithDate } from "@/types";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
-import { format, addDays, startOfToday, isSameDay, parseISO } from "date-fns";
+import { format, addDays, startOfToday, isSameDay, parseISO, getDay } from "date-fns"; // Добавлен getDay
 import { ru } from "date-fns/locale";
 
 interface UpcomingWeekChartProps {
@@ -16,11 +16,14 @@ interface UpcomingWeekChartProps {
 export function UpcomingWeekChart({ tasks, isLoading }: UpcomingWeekChartProps) {
   const data = useMemo(() => {
     const today = startOfToday();
+    // Массив с точными сокращениями дней недели (0 = Воскресенье, 1 = Понедельник и т.д.)
+    const dayNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+
     const weekData = Array.from({ length: 7 }).map((_, i) => {
       const date = addDays(today, i);
       const dayTasks = tasks.filter(t => !t.completed && isSameDay(parseISO(t.date), date));
       return {
-        name: format(date, "EEE", { locale: ru }), // Изменено на 'EEE' для формата 'Пн, Вт, Ср'
+        name: dayNames[getDay(date)], // Используем наш собственный массив для получения имени дня
         date: format(date, "dd.MM"),
         Задачи: dayTasks.length,
       };
