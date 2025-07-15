@@ -5,17 +5,84 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import CalendarPage from "./pages/CalendarPage";
 import NotFound from "./pages/NotFound";
-import { ThemeProvider } from "next-themes";
+import { ThemeProvider, useTheme } from "next-themes"; // Импортируем useTheme
 import { Layout } from "./components/Layout";
 import DashboardPage from "./pages/DashboardPage";
-import { AuthProvider } from "./components/Auth";
+import { AuthProvider, useAuth } from "./components/Auth"; // Импортируем useAuth
 import LoginPage from "./pages/LoginPage";
 import SignUpPage from "./pages/SignUpPage";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import SettingsPage from "./pages/SettingsPage";
 import { CategoryProvider } from "./components/CategoryProvider";
+import { useEffect } from "react"; // Импортируем useEffect
 
 const queryClient = new QueryClient();
+
+// Определение доступных цветовых тем
+const themeColors = {
+  blue: {
+    light: { primary: "222.2 47.4% 11.2%", foreground: "210 40% 98%" },
+    dark: { primary: "210 40% 98%", foreground: "222.2 47.4% 11.2%" },
+  },
+  green: {
+    light: { primary: "142.1 76.3% 36.8%", foreground: "355.7 100% 97.3%" },
+    dark: { primary: "142.1 76.3% 36.8%", foreground: "355.7 100% 97.3%" },
+  },
+  purple: {
+    light: { primary: "270 70% 40%", foreground: "0 0% 100%" },
+    dark: { primary: "270 70% 60%", foreground: "0 0% 100%" },
+  },
+  orange: {
+    light: { primary: "30 80% 50%", foreground: "0 0% 100%" },
+    dark: { primary: "30 80% 60%", foreground: "0 0% 100%" },
+  },
+  red: {
+    light: { primary: "0 84.2% 60.2%", foreground: "210 40% 98%" },
+    dark: { primary: "0 62.8% 30.6%", foreground: "210 40% 98%" },
+  },
+};
+
+const AppContent = () => {
+  const { profile } = useAuth();
+  const { theme } = useTheme();
+
+  useEffect(() => {
+    const selectedThemeName = profile?.theme_color || 'blue'; // По умолчанию 'blue'
+    const currentMode = theme === 'dark' ? 'dark' : 'light';
+    const colors = themeColors[selectedThemeName]?.[currentMode] || themeColors.blue[currentMode];
+
+    document.documentElement.style.setProperty('--theme-primary-light', colors.primary);
+    document.documentElement.style.setProperty('--theme-primary-foreground-light', colors.foreground);
+    document.documentElement.style.setProperty('--theme-primary-dark', colors.primary);
+    document.documentElement.style.setProperty('--theme-primary-foreground-dark', colors.foreground);
+  }, [profile?.theme_color, theme]);
+
+  return (
+    <>
+      <Toaster />
+      <Sonner />
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignUpPage />} />
+        
+        <Route element={<ProtectedRoute />}>
+          <Route element={
+            <CategoryProvider>
+              <Layout />
+            </CategoryProvider>
+          }>
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="calendar" element={<CalendarPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+          </Route>
+        </Route>
+
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </>
+  );
+};
 
 const App = () => (
   <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
@@ -23,27 +90,7 @@ const App = () => (
       <TooltipProvider>
         <BrowserRouter>
           <AuthProvider>
-            <Toaster />
-            <Sonner />
-            <Routes>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/signup" element={<SignUpPage />} />
-              
-              <Route element={<ProtectedRoute />}>
-                <Route element={
-                  <CategoryProvider>
-                    <Layout />
-                  </CategoryProvider>
-                }>
-                  <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                  <Route path="dashboard" element={<DashboardPage />} />
-                  <Route path="calendar" element={<CalendarPage />} />
-                  <Route path="settings" element={<SettingsPage />} />
-                </Route>
-              </Route>
-
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+            <AppContent />
           </AuthProvider>
         </BrowserRouter>
       </TooltipProvider>

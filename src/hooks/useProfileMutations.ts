@@ -47,10 +47,8 @@ export const useProfileMutations = () => {
       if (currentProfile?.avatar_url && (removeAvatar || avatarFile)) {
         const oldStorageKey = currentProfile.avatar_url.split("/").pop();
         if (oldStorageKey) {
-          const { error: deleteError } = await supabase.storage
-            .from("avatars")
+          await supabase.storage.from("avatars")
             .remove([`${user.id}/${oldStorageKey}`]);
-          if (deleteError) console.error("Ошибка удаления старого аватара:", deleteError.message);
         }
       }
 

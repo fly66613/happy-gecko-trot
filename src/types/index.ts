@@ -40,4 +40,5 @@ export interface Profile {
   phone: string | null;
   avatar_url: string | null; // Добавлено новое поле для URL аватара
   dashboard_settings?: Record<string, boolean> | null; // Новое поле для настроек дашборда
+  theme_color?: string | null; // Новое поле для выбора цветовой темы
 }

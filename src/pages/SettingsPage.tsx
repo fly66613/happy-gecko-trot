@@ -10,8 +10,9 @@ import { useNavigate } from "react-router-dom";
 import { useProfileMutations } from "@/hooks/useProfileMutations";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { User, X } from "lucide-react";
-import { ImageCropperDialog } from "@/components/ImageCropperDialog"; // Импорт нового компонента
-import { DashboardSettings } from "@/components/settings/DashboardSettings"; // Импорт нового компонента
+import { ImageCropperDialog } from "@/components/ImageCropperDialog";
+import { DashboardSettings } from "@/components/settings/DashboardSettings";
+import { ThemeColorPicker } from "@/components/settings/ThemeColorPicker"; // Импорт нового компонента
 
 export default function SettingsPage() {
   const { user, signOut, profile, loading: authLoading } = useAuth();
@@ -23,7 +24,7 @@ export default function SettingsPage() {
   const [patronymic, setPatronymic] = useState(profile?.patronymic || "");
   const [position, setPosition] = useState(profile?.position || "");
   const [phone, setPhone] = useState(profile?.phone || "");
-  const [avatarFile, setAvatarFile] = useState<File | Blob | null>(null); // Может быть File или Blob
+  const [avatarFile, setAvatarFile] = useState<File | Blob | null>(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
 
   // Состояния для диалога обрезки
@@ -216,8 +217,9 @@ export default function SettingsPage() {
               <ThemeToggle />
             </CardContent>
           </Card>
+          <ThemeColorPicker /> {/* Добавлен новый компонент для выбора цвета */}
           <CategoryManager />
-          <DashboardSettings /> {/* Добавлен новый компонент */}
+          <DashboardSettings />
         </div>
       </div>
 

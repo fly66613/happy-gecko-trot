@@ -13,8 +13,9 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    /* Динамические основные цвета */
+    --primary: var(--theme-primary-light, 222.2 47.4% 11.2%); /* Default blue */
+    --primary-foreground: var(--theme-primary-foreground-light, 210 40% 98%); /* Default blue foreground */
 
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
@@ -61,8 +62,9 @@
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    /* Динамические основные цвета для темного режима */
+    --primary: var(--theme-primary-dark, 210 40% 98%); /* Default blue for dark */
+    --primary-foreground: var(--theme-primary-foreground-dark, 222.2 47.4% 11.2%); /* Default blue foreground for dark */
 
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
