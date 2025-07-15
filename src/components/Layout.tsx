@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { LayoutDashboard, LogOut, Settings, User as UserIcon } from "lucide-react"; // Удален Calendar
+import { LayoutDashboard, LogOut, Settings, User as UserIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "./Auth";
 import { Button } from "./ui/button";
@@ -22,7 +22,13 @@ export function Layout() {
     navigate('/login');
   };
 
-  const displayUserName = profile?.first_name || user?.email || "Пользователь";
+  // Имя для отображения в заголовке "Привет, ..."
+  const displayGreetingName = profile?.first_name || user?.email || "Пользователь";
+
+  // Имя для отображения в выпадающем меню (Фамилия Имя, если есть, иначе Имя, иначе email)
+  const displayFullName = profile?.last_name && profile?.first_name
+    ? `${profile.last_name} ${profile.first_name}`
+    : profile?.first_name || user?.email || "Пользователь";
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -36,14 +42,13 @@ export function Layout() {
             <LayoutDashboard className="h-5 w-5" />
             <span>Дашборд</span>
           </NavLink>
-          {/* Удалена ссылка на Календарь */}
         </nav>
         <div className="ml-auto flex items-center gap-2">
           {authLoading ? (
             <Skeleton className="h-6 w-32" />
           ) : (
             <h2 className="text-lg font-semibold text-foreground">
-              Привет, {displayUserName}!
+              Привет, {displayGreetingName}!
             </h2>
           )}
           <DropdownMenu>
@@ -51,7 +56,7 @@ export function Layout() {
               <Button variant="ghost" className="relative h-8 w-8 rounded-full">
                 <Avatar className="h-8 w-8">
                   {profile?.avatar_url && (
-                    <AvatarImage src={profile.avatar_url} alt={displayUserName} />
+                    <AvatarImage src={profile.avatar_url} alt={displayGreetingName} />
                   )}
                   <AvatarFallback>
                     <UserIcon className="h-4 w-4" />
@@ -61,7 +66,7 @@ export function Layout() {
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56" align="end" forceMount>
               <DropdownMenuItem className="flex flex-col items-start space-y-1">
-                <p className="text-sm font-medium leading-none">{displayUserName}</p>
+                <p className="text-sm font-medium leading-none">{displayFullName}</p>
                 <p className="text-xs leading-none text-muted-foreground">
                   {user?.email}
                 </p>
