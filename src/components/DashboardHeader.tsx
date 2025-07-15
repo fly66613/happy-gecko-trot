@@ -2,13 +2,13 @@
 
 import { Button } from "@/components/ui/button";
 import { PlusCircle } from "lucide-react";
-import { TaskFilterBar } from "@/components/TaskFilterBar";
+import { TaskFilterBar } from "@/components/TaskFilterBar"; // Импорт TaskFilterBar
 import { Priority } from "@/types";
 
 interface DashboardHeaderProps {
   onAddTask: () => void;
-  searchQuery: string;
-  setSearchQuery: (query: string) => void;
+  searchQuery: string; // Новое свойство
+  setSearchQuery: (query: string) => void; // Новое свойство
   selectedCategory: string;
   setSelectedCategory: (category: string) => void;
   selectedPriority: Priority | "all";
@@ -18,14 +18,12 @@ interface DashboardHeaderProps {
   sortOrder: "asc" | "desc";
   setSortOrder: (order: "asc" | "desc") => void;
   onClearFilters: () => void;
-  showCompletedTasks: boolean; // Новое свойство
-  setShowCompletedTasks: (show: boolean) => void; // Новое свойство
 }
 
 export function DashboardHeader({
   onAddTask,
-  searchQuery,
-  setSearchQuery,
+  searchQuery, // Принимаем поисковый запрос
+  setSearchQuery, // Принимаем функцию для его изменения
   selectedCategory,
   setSelectedCategory,
   selectedPriority,
@@ -35,8 +33,6 @@ export function DashboardHeader({
   sortOrder,
   setSortOrder,
   onClearFilters,
-  showCompletedTasks, // Принимаем
-  setShowCompletedTasks, // Принимаем
 }: DashboardHeaderProps) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-4 sm:space-y-0 sm:space-x-4">
@@ -48,8 +44,8 @@ export function DashboardHeader({
       </div>
       <div className="flex-1 flex flex-wrap items-center justify-end gap-3">
         <TaskFilterBar
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
+          searchQuery={searchQuery} // Передаем поисковый запрос
+          setSearchQuery={setSearchQuery} // Передаем функцию для его изменения
           selectedCategory={selectedCategory}
           setSelectedCategory={setSelectedCategory}
           selectedPriority={selectedPriority}
@@ -59,8 +55,6 @@ export function DashboardHeader({
           sortOrder={sortOrder}
           setSortOrder={setSortOrder}
           onClearFilters={onClearFilters}
-          showCompleted={showCompletedTasks} // Передаем
-          setShowCompleted={setShowCompletedTasks} // Передаем
         />
       </div>
     </div>
