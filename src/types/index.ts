@@ -24,6 +24,7 @@ export interface Task {
   deleted_instances: Record<string, boolean>;
   file_url?: string | null;
   file_name?: string | null;
+  notes?: string | null; // Добавлено новое поле для заметок
 }
 
 export interface TaskWithDate extends Task {

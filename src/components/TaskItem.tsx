@@ -67,6 +67,9 @@ export function TaskItem({
             >
               {task.text}
             </label>
+            {task.notes && ( // Отображаем заметки, если они есть
+              <p className="text-sm text-muted-foreground mt-1">{task.notes}</p>
+            )}
             
             <div className="flex items-center gap-4 text-sm text-muted-foreground">
               <div className="flex items-center gap-1">

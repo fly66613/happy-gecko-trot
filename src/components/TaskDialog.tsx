@@ -29,6 +29,7 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
   const [time, setTime] = useState("09:00");
   const [category, setCategory] = useState<string>("");
   const [priority, setPriority] = useState<Priority>("medium");
+  const [notes, setNotes] = useState<string>(""); // Новое состояние для заметок
 
   const { createTask, updateTask, isCreating, isUpdating } = useTaskMutations();
 
@@ -40,12 +41,14 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
         setTime(task.time);
         setCategory(task.category);
         setPriority(task.priority);
+        setNotes(task.notes || ""); // Устанавливаем заметки из задачи
       } else {
         setText("");
         setDate(new Date());
         setTime("09:00");
         setCategory(categories.length > 0 ? categories[0].name : "");
         setPriority("medium");
+        setNotes(""); // Очищаем заметки для новой задачи
       }
     }
   }, [task, isOpen, categories]);
@@ -61,6 +64,7 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
       start_date: format(date, "yyyy-MM-dd"),
       recurrence_rule: 'none',
       recurrence_end_date: null,
+      notes: notes.trim() || null, // Добавляем заметки в данные задачи
     };
 
     const onSettled = () => {
@@ -121,6 +125,10 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
                     <SelectContent><SelectItem value="low">Низкий</SelectItem><SelectItem value="medium">Средний</SelectItem><SelectItem value="high">Высокий</SelectItem></SelectContent>
                 </Select>
             </div>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="notes">Заметки</Label>
+            <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Добавьте заметки к задаче (необязательно)..." />
           </div>
         </div>
         <DialogFooter>
