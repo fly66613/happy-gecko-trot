@@ -26,14 +26,25 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
   const { categories } = useCategories();
   const [text, setText] = useState("");
   const [date, setDate] = useState<Date | undefined>(new Date());
-  const [time, setTime] = useState("09:00");
+  const [taskHour, setTaskHour] = useState("09"); // Изменено на отдельные состояния для часа и минуты
+  const [taskMinute, setTaskMinute] = useState("00"); // Изменено на отдельные состояния для часа и минуты
   const [category, setCategory] = useState<string>("");
   const [priority, setPriority] = useState<Priority>("medium");
   const [notes, setNotes] = useState<string>("");
-  const [file, setFile] = useState<File | null>(null); // Новое состояние для файла
-  const [removeExistingFile, setRemoveExistingFile] = useState(false); // Новое состояние для удаления существующего файла
+  const [file, setFile] = useState<File | null>(null);
+  const [removeExistingFile, setRemoveExistingFile] = useState(false);
 
   const { createTask, updateTask, isCreating, isUpdating } = useTaskMutations();
+
+  const getRoundedTimeParts = () => {
+    const now = new Date();
+    const roundedMinutes = Math.ceil(now.getMinutes() / 10) * 10;
+    const newDate = new Date(now.setMinutes(roundedMinutes));
+    return {
+      hour: String(newDate.getHours()).padStart(2, "0"),
+      minute: String(newDate.getMinutes()).padStart(2, "0"),
+    };
+  };
 
   const clearFile = () => {
     setFile(null);
@@ -46,21 +57,25 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
       if (task) {
         setText(task.text);
         setDate(new Date(task.date + "T00:00:00"));
-        setTime(task.time);
+        const [hour, minute] = task.time.split(":");
+        setTaskHour(hour);
+        setTaskMinute(minute);
         setCategory(task.category);
         setPriority(task.priority);
         setNotes(task.notes || "");
-        clearFile(); // Очищаем выбранный файл при открытии для редактирования
-        setRemoveExistingFile(false); // Сбрасываем флаг удаления
+        clearFile();
+        setRemoveExistingFile(false);
       } else {
         setText("");
         setDate(new Date());
-        setTime("09:00");
+        const { hour, minute } = getRoundedTimeParts();
+        setTaskHour(hour);
+        setTaskMinute(minute);
         setCategory(categories.length > 0 ? categories[0].name : "");
         setPriority("medium");
         setNotes("");
-        clearFile(); // Очищаем выбранный файл для новой задачи
-        setRemoveExistingFile(false); // Сбрасываем флаг удаления
+        clearFile();
+        setRemoveExistingFile(false);
       }
     }
   }, [task, isOpen, categories]);
@@ -70,7 +85,7 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
 
     const taskData = {
       text: text.trim(),
-      time: time,
+      time: `${taskHour}:${taskMinute}`, // Объединяем час и минуту
       category: category,
       priority: priority,
       start_date: format(date, "yyyy-MM-dd"),
@@ -90,6 +105,9 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
       createTask({ newTask: { ...taskData, completed: false, completed_instances: {}, deleted_instances: {} }, file }, { onSettled });
     }
   };
+
+  const hourSlots = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
+  const minuteSlots = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -116,8 +134,18 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
                 </Popover>
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="time">Время</Label>
-                <Input id="time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+                <Label>Время</Label>
+                <div className="flex items-center gap-2">
+                    <Select value={taskHour} onValueChange={setTaskHour}>
+                      <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                      <SelectContent>{hourSlots.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <span>:</span>
+                    <Select value={taskMinute} onValueChange={setTaskMinute}>
+                      <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                      <SelectContent>{minuteSlots.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                    </Select>
+                </div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
