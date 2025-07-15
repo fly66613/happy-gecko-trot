@@ -40,6 +40,34 @@ const themeColors = {
     light: { primary: "0 84.2% 60.2%", foreground: "210 40% 98%" },
     dark: { primary: "0 62.8% 30.6%", foreground: "210 40% 98%" },
   },
+  yellow: {
+    light: { primary: "42 94% 48%", foreground: "222.2 47.4% 11.2%" },
+    dark: { primary: "42 94% 60%", foreground: "222.2 47.4% 11.2%" },
+  },
+  cyan: {
+    light: { primary: "188 92% 43%", foreground: "0 0% 100%" },
+    dark: { primary: "188 92% 60%", foreground: "222.2 47.4% 11.2%" },
+  },
+  gray: {
+    light: { primary: "217 9% 46%", foreground: "0 0% 100%" },
+    dark: { primary: "217 9% 60%", foreground: "210 40% 98%" },
+  },
+  pink: {
+    light: { primary: "329 82% 60%", foreground: "0 0% 100%" },
+    dark: { primary: "329 82% 70%", foreground: "222.2 47.4% 11.2%" },
+  },
+  emerald: {
+    light: { primary: "158 82% 39%", foreground: "0 0% 100%" },
+    dark: { primary: "158 82% 55%", foreground: "222.2 47.4% 11.2%" },
+  },
+  indigo: {
+    light: { primary: "239 82% 66%", foreground: "0 0% 100%" },
+    dark: { primary: "239 82% 75%", foreground: "222.2 47.4% 11.2%" },
+  },
+  "sky-blue": {
+    light: { primary: "203 92% 48%", foreground: "0 0% 100%" },
+    dark: { primary: "203 92% 60%", foreground: "222.2 47.4% 11.2%" },
+  },
 };
 
 const AppContent = () => {
