@@ -48,7 +48,7 @@ export function UpcomingWeekChart({ tasks, isLoading }: UpcomingWeekChartProps) 
         <div style={{ width: '100%', height: 250 }}>
           <ResponsiveContainer>
             <BarChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
               <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
               <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
               <Tooltip
@@ -62,8 +62,8 @@ export function UpcomingWeekChart({ tasks, isLoading }: UpcomingWeekChartProps) 
               />
               <defs>
                 <linearGradient id="colorTasks" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
-                  <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                  <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.9}/>
+                  <stop offset="95%" stopColor="hsl(var(--secondary))" stopOpacity={0.6}/>
                 </linearGradient>
               </defs>
               <Bar dataKey="Задачи" fill="url(#colorTasks)" radius={[4, 4, 0, 0]} />
