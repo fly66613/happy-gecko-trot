@@ -64,10 +64,6 @@ const themeColors = {
     light: { primary: "239 82% 66%", foreground: "0 0% 100%" },
     dark: { primary: "239 82% 75%", foreground: "222.2 47.4% 11.2%" },
   },
-  "sky-blue": {
-    light: { primary: "203 92% 48%", foreground: "0 0% 100%" },
-    dark: { primary: "203 92% 60%", foreground: "222.2 47.4% 11.2%" },
-  },
 };
 
 const AppContent = () => {
