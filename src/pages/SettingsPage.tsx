@@ -95,7 +95,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Настройки</h1>
-      <div className="grid gap-6 lg:grid-cols-4"> {/* Основная сетка теперь на 4 колонки */}
+      <div className="grid gap-6 lg:grid-cols-4 items-start"> {/* Добавлен items-start для выравнивания по верхнему краю */}
         {/* Первый столбец: Профиль (1/4 ширины) */}
         <div className="space-y-6 lg:col-span-1">
           <Card>
@@ -204,17 +204,15 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         </div>
-        {/* Остальные настройки, разделенные на три колонки (3/4 ширины) */}
-        <div className="space-y-6 lg:col-span-3 grid lg:grid-cols-3 gap-6"> {/* Изменено на grid-cols-3 */}
-          <div className="space-y-6">
-            <ThemeColorPicker />
-          </div>
-          <div className="space-y-6">
-            <CategoryManager />
-          </div>
-          <div className="space-y-6">
-            <DashboardSettings />
-          </div>
+        {/* Остальные настройки, теперь каждая в своей колонке */}
+        <div className="space-y-6 lg:col-span-1">
+          <ThemeColorPicker />
+        </div>
+        <div className="space-y-6 lg:col-span-1">
+          <CategoryManager />
+        </div>
+        <div className="space-y-6 lg:col-span-1">
+          <DashboardSettings />
         </div>
       </div>
 
