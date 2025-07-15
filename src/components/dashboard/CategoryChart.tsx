@@ -62,7 +62,6 @@ export function CategoryChart({ tasks, isLoading: isLoadingTasks }: CategoryChar
                   cy="50%"
                   labelLine={false}
                   outerRadius={80}
-                  innerRadius={60} // Делаем кольцевую диаграмму
                   fill="#8884d8"
                   dataKey="value"
                   nameKey="name"
@@ -72,20 +71,8 @@ export function CategoryChart({ tasks, isLoading: isLoadingTasks }: CategoryChar
                     <Cell key={`cell-${index}`} fill={colorMap[entry.name] || '#cccccc'} />
                   ))}
                 </Pie>
-                <Tooltip
-                  cursor={{ fill: "transparent" }}
-                  contentStyle={{
-                    background: "hsl(var(--background))",
-                    border: "1px solid hsl(var(--border))",
-                    borderRadius: "var(--radius)",
-                  }}
-                />
-                <Legend
-                  layout="horizontal" // Горизонтальное расположение
-                  align="center"      // Выравнивание по центру
-                  verticalAlign="bottom" // Размещение внизу
-                  wrapperStyle={{ paddingTop: '20px' }} // Добавляем отступ сверху
-                />
+                <Tooltip />
+                <Legend />
               </PieChart>
             </ResponsiveContainer>
           </div>
