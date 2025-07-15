@@ -1,3 +1,4 @@
+import React from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/Auth";
@@ -5,7 +6,7 @@ import { useProfileMutations } from "@/hooks/useProfileMutations";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "../ui/skeleton";
-import { ThemeToggle } from "@/components/ThemeToggle"; // Импортируем ThemeToggle
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 // Определение доступных цветовых тем
 const themes = [
@@ -122,7 +123,7 @@ export function ThemeColorPicker() {
         <CardDescription>Настройте тему и цвет акцента приложения.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 pt-6">
-        <div className="flex items-center gap-4"> {/* Изменено с justify-between на gap-4 */}
+        <div className="flex items-center gap-4">
           <span className="font-medium">Тема приложения</span>
           <ThemeToggle />
         </div>
