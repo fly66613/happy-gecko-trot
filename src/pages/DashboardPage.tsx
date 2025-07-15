@@ -10,7 +10,6 @@ import { StatsCards } from "@/components/dashboard/StatsCards";
 import { CategoryChart } from "@/components/dashboard/CategoryChart";
 import { UpcomingWeekChart } from "@/components/dashboard/UpcomingWeekChart";
 import { useAuth } from "@/components/Auth";
-// import { TaskFilterBar } from "@/components/TaskFilterBar"; // Удален импорт
 
 import { addDays, startOfToday, isBefore, isSameDay, isAfter, parseISO } from 'date-fns';
 
@@ -21,6 +20,7 @@ export default function DashboardPage() {
   const [selectedTask, setSelectedTask] = useState<TaskWithDate | null>(null);
 
   // Состояния для фильтров и сортировки
+  const [searchQuery, setSearchQuery] = useState<string>(""); // Новое состояние для поискового запроса
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [selectedPriority, setSelectedPriority] = useState<Priority | "all">("all");
   const [sortBy, setSortBy] = useState<"date" | "priority" | "category" | "text">("date");
@@ -58,6 +58,16 @@ export default function DashboardPage() {
       filtered = filtered.filter(task => task.priority === selectedPriority);
     }
 
+    // Применение поиска
+    if (searchQuery.trim() !== "") {
+      const lowerCaseQuery = searchQuery.toLowerCase();
+      filtered = filtered.filter(task =>
+        task.text.toLowerCase().includes(lowerCaseQuery) ||
+        task.category.toLowerCase().includes(lowerCaseQuery) ||
+        task.notes?.toLowerCase().includes(lowerCaseQuery) // Поиск также по заметкам
+      );
+    }
+
     // Применение сортировки
     return filtered.sort((a, b) => {
       let compareValue = 0;
@@ -78,7 +88,7 @@ export default function DashboardPage() {
       }
       return sortOrder === "asc" ? compareValue : -compareValue;
     });
-  }, [allTasks, selectedCategory, selectedPriority, sortBy, sortOrder]);
+  }, [allTasks, selectedCategory, selectedPriority, searchQuery, sortBy, sortOrder]);
 
   const today = startOfToday();
   const tomorrow = addDays(today, 1);
@@ -120,6 +130,7 @@ export default function DashboardPage() {
   };
 
   const handleClearFilters = () => {
+    setSearchQuery(""); // Очищаем поисковый запрос
     setSelectedCategory("all");
     setSelectedPriority("all");
     setSortBy("date");
@@ -141,6 +152,8 @@ export default function DashboardPage() {
           setSelectedTask(null);
           setTaskDialogOpen(true);
         }}
+        searchQuery={searchQuery} // Передаем поисковый запрос
+        setSearchQuery={setSearchQuery} // Передаем функцию для его изменения
         selectedCategory={selectedCategory}
         setSelectedCategory={setSelectedCategory}
         selectedPriority={selectedPriority}
@@ -151,8 +164,6 @@ export default function DashboardPage() {
         setSortOrder={setSortOrder}
         onClearFilters={handleClearFilters}
       />
-
-      {/* <TaskFilterBar ... /> - Этот компонент теперь внутри DashboardHeader */}
 
       <div className="space-y-4">
         {dashboardSettings.showStatsCards && <StatsCards stats={stats} isLoading={isLoading} />}

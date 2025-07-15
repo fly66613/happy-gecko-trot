@@ -7,6 +7,8 @@ import { Priority } from "@/types";
 
 interface DashboardHeaderProps {
   onAddTask: () => void;
+  searchQuery: string; // Новое свойство
+  setSearchQuery: (query: string) => void; // Новое свойство
   selectedCategory: string;
   setSelectedCategory: (category: string) => void;
   selectedPriority: Priority | "all";
@@ -20,6 +22,8 @@ interface DashboardHeaderProps {
 
 export function DashboardHeader({
   onAddTask,
+  searchQuery, // Принимаем поисковый запрос
+  setSearchQuery, // Принимаем функцию для его изменения
   selectedCategory,
   setSelectedCategory,
   selectedPriority,
@@ -40,6 +44,8 @@ export function DashboardHeader({
       </div>
       <div className="flex-1 flex flex-wrap items-center justify-end gap-3">
         <TaskFilterBar
+          searchQuery={searchQuery} // Передаем поисковый запрос
+          setSearchQuery={setSearchQuery} // Передаем функцию для его изменения
           selectedCategory={selectedCategory}
           setSelectedCategory={setSelectedCategory}
           selectedPriority={selectedPriority}

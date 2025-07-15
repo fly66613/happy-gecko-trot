@@ -5,9 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCategories } from "@/components/CategoryProvider";
 import { Priority } from "@/types";
-import { ArrowDownWideNarrow, ArrowUpWideNarrow, Filter, XCircle } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpWideNarrow, Filter, Search, XCircle } from "lucide-react"; // Добавлен Search
+import { Input } from "@/components/ui/input"; // Импорт Input
 
 interface TaskFilterBarProps {
+  searchQuery: string; // Новое свойство
+  setSearchQuery: (query: string) => void; // Новое свойство
   selectedCategory: string;
   setSelectedCategory: (category: string) => void;
   selectedPriority: Priority | "all";
@@ -20,6 +23,8 @@ interface TaskFilterBarProps {
 }
 
 export function TaskFilterBar({
+  searchQuery,
+  setSearchQuery,
   selectedCategory,
   setSelectedCategory,
   selectedPriority,
@@ -48,6 +53,27 @@ export function TaskFilterBar({
 
   return (
     <div className="flex flex-wrap items-center gap-3 py-2 rounded-lg">
+      <div className="relative flex-1 min-w-[180px] max-w-xs">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="Поиск задач..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="pl-9"
+        />
+        {searchQuery && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7"
+            onClick={() => setSearchQuery("")}
+          >
+            <XCircle className="h-4 w-4" />
+            <span className="sr-only">Очистить поиск</span>
+          </Button>
+        )}
+      </div>
+
       <Filter className="h-5 w-5 text-muted-foreground" />
       <span className="font-medium text-sm text-muted-foreground">Фильтры:</span>
 
