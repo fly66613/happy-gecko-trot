@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useTasks } from "@/hooks/useTasks";
-import { TaskWithDate } from "@/types";
+import { TaskWithDate, Priority } from "@/types";
 
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { TaskSection } from "@/components/TaskSection";
@@ -10,10 +10,9 @@ import { StatsCards } from "@/components/dashboard/StatsCards";
 import { CategoryChart } from "@/components/dashboard/CategoryChart";
 import { UpcomingWeekChart } from "@/components/dashboard/UpcomingWeekChart";
 import { useAuth } from "@/components/Auth";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TaskFilterBar } from "@/components/TaskFilterBar"; // Импорт нового компонента
 
-import { addDays, startOfToday, isBefore, isSameDay, isAfter } from 'date-fns';
+import { addDays, startOfToday, isBefore, isSameDay, isAfter, parseISO } from 'date-fns';
 
 export default function DashboardPage() {
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -21,7 +20,14 @@ export default function DashboardPage() {
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<TaskWithDate | null>(null);
 
+  // Состояния для фильтров и сортировки
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [selectedPriority, setSelectedPriority] = useState<Priority | "all">("all");
+  const [sortBy, setSortBy] = useState<"date" | "priority" | "category" | "text">("date");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+
   const { user, profile, loading: authLoading } = useAuth();
+  const { tasks: allTasks, isLoading } = useTasks();
 
   // Определяем настройки дашборда, используя значения по умолчанию, если они не заданы
   const dashboardSettings = profile?.dashboard_settings || {
@@ -41,24 +47,53 @@ export default function DashboardPage() {
     return () => clearInterval(timerId);
   }, []);
 
-  const { tasks: allTasks, isLoading } = useTasks();
+  const filteredAndSortedTasks = useMemo(() => {
+    let filtered = allTasks.filter(t => !t.completed); // Всегда работаем с активными задачами для секций
 
-  const activeTasks = allTasks.filter(t => !t.completed);
+    // Применение фильтров
+    if (selectedCategory !== "all") {
+      filtered = filtered.filter(task => task.category === selectedCategory);
+    }
+    if (selectedPriority !== "all") {
+      filtered = filtered.filter(task => task.priority === selectedPriority);
+    }
+
+    // Применение сортировки
+    return filtered.sort((a, b) => {
+      let compareValue = 0;
+      switch (sortBy) {
+        case "date":
+          compareValue = new Date(`${a.date}T${a.time}`).getTime() - new Date(`${b.date}T${b.time}`).getTime();
+          break;
+        case "priority":
+          const priorityOrder: Record<Priority, number> = { high: 3, medium: 2, low: 1 };
+          compareValue = priorityOrder[b.priority] - priorityOrder[a.priority]; // High first
+          break;
+        case "category":
+          compareValue = a.category.localeCompare(b.category);
+          break;
+        case "text":
+          compareValue = a.text.localeCompare(b.text);
+          break;
+      }
+      return sortOrder === "asc" ? compareValue : -compareValue;
+    });
+  }, [allTasks, selectedCategory, selectedPriority, sortBy, sortOrder]);
 
   const today = startOfToday();
   const tomorrow = addDays(today, 1);
 
-  const overdueTasks = activeTasks.filter(t => isBefore(new Date(`${t.date}T${t.time}`), currentTime));
+  const overdueTasks = filteredAndSortedTasks.filter(t => isBefore(new Date(`${t.date}T${t.time}`), currentTime));
   
-  const todayTasks = activeTasks.filter(t => 
-    isSameDay(new Date(t.date), currentTime) && 
+  const todayTasks = filteredAndSortedTasks.filter(t => 
+    isSameDay(parseISO(t.date), today) && 
     isAfter(new Date(`${t.date}T${t.time}`), currentTime)
   );
 
-  const tomorrowTasks = activeTasks.filter(t => isSameDay(new Date(t.date), tomorrow));
+  const tomorrowTasks = filteredAndSortedTasks.filter(t => isSameDay(parseISO(t.date), tomorrow));
   
-  const upcomingTasks = activeTasks.filter(t => {
-    const taskDate = new Date(t.date);
+  const upcomingTasks = filteredAndSortedTasks.filter(t => {
+    const taskDate = parseISO(t.date);
     const taskTime = new Date(`${t.date}T${t.time}`);
     
     const isTaskOverdue = isBefore(taskTime, currentTime);
@@ -84,10 +119,17 @@ export default function DashboardPage() {
     setDeleteDialogOpen(false);
   };
 
+  const handleClearFilters = () => {
+    setSelectedCategory("all");
+    setSelectedPriority("all");
+    setSortBy("date");
+    setSortOrder("asc");
+  };
+
   const stats = {
-    totalActive: activeTasks.length,
+    totalActive: filteredAndSortedTasks.length, // Статистика теперь отражает отфильтрованные задачи
     today: todayTasks.length,
-    tomorrow: tomorrowTasks.length, // Добавлено количество задач на завтра
+    tomorrow: tomorrowTasks.length,
     overdue: overdueTasks.length,
     upcoming: upcomingTasks.length
   };
@@ -99,17 +141,29 @@ export default function DashboardPage() {
         setTaskDialogOpen(true);
       }} />
 
+      <TaskFilterBar
+        selectedCategory={selectedCategory}
+        setSelectedCategory={setSelectedCategory}
+        selectedPriority={selectedPriority}
+        setSelectedPriority={setSelectedPriority}
+        sortBy={sortBy}
+        setSortBy={setSortBy}
+        sortOrder={sortOrder}
+        setSortOrder={setSortOrder}
+        onClearFilters={handleClearFilters}
+      />
+
       <div className="space-y-4">
         {dashboardSettings.showStatsCards && <StatsCards stats={stats} isLoading={isLoading} />}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
           {dashboardSettings.showUpcomingWeekChart && (
             <div className="col-span-4">
-              <UpcomingWeekChart tasks={allTasks} isLoading={isLoading} />
+              <UpcomingWeekChart tasks={allTasks} isLoading={isLoading} /> {/* График использует все задачи */}
             </div>
           )}
           {dashboardSettings.showCategoryChart && (
             <div className="col-span-4 lg:col-span-3">
-              <CategoryChart tasks={allTasks} isLoading={isLoading} />
+              <CategoryChart tasks={allTasks} isLoading={isLoading} /> {/* График использует все задачи */}
             </div>
           )}
         </div>
