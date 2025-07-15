@@ -39,7 +39,8 @@ export const useTasks = () => {
       if (master.recurrence_rule === 'none') {
         if (isAfter(masterStartDate, rangeEnd) || isBefore(masterStartDate, rangeStart)) return;
         if (master.deleted_instances[master.start_date]) return;
-        instances.push({ ...master, date: master.start_date });
+        // Corrected: Ensure 'completed' status is passed for non-recurring tasks
+        instances.push({ ...master, date: master.start_date, completed: master.completed });
         return;
       }
 
