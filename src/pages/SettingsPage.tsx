@@ -204,14 +204,14 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         </div>
-        {/* Остальные настройки, разделенные на две колонки (3/4 ширины) */}
-        <div className="space-y-6 lg:col-span-3 grid lg:grid-cols-2 gap-6"> {/* Вложенная сетка на 2 колонки */}
-          {/* Левая часть (Внешний вид и Категории, стеком) */}
+        {/* Остальные настройки, разделенные на три колонки (3/4 ширины) */}
+        <div className="space-y-6 lg:col-span-3 grid lg:grid-cols-3 gap-6"> {/* Изменено на grid-cols-3 */}
           <div className="space-y-6">
             <ThemeColorPicker />
+          </div>
+          <div className="space-y-6">
             <CategoryManager />
           </div>
-          {/* Правая часть (Настройки дашборда) */}
           <div className="space-y-6">
             <DashboardSettings />
           </div>
