@@ -40,7 +40,6 @@ export function TaskItem({
   const { toggleComplete, isToggling } = useTaskMutations();
   const { categories } = useCategories();
 
-  const isCompact = variant === "compact";
   const isCompleted = task.recurrence_rule === 'none' ? task.completed : !!task.completed_instances[task.date];
 
   const category = categories.find(c => c.name === task.category);
@@ -69,24 +68,22 @@ export function TaskItem({
               {task.text}
             </label>
             
-            {!isCompact && (
-              <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                <div className="flex items-center gap-1">
-                  <Calendar className="h-3.5 w-3.5" />
-                  <span>{format(parseISO(task.date), "d MMMM yyyy", { locale: ru })}</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5" />
-                  <span>{task.time}</span>
-                </div>
-                {task.file_url && (
-                   <a href={task.file_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:underline">
-                     <Paperclip className="h-3.5 w-3.5" />
-                     <span>Вложение</span>
-                   </a>
-                )}
+            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              <div className="flex items-center gap-1">
+                <Calendar className="h-3.5 w-3.5" />
+                <span>{format(parseISO(task.date), "d MMMM yyyy", { locale: ru })}</span>
               </div>
-            )}
+              <div className="flex items-center gap-1">
+                <Clock className="h-3.5 w-3.5" />
+                <span>{task.time}</span>
+              </div>
+              {task.file_url && (
+                  <a href={task.file_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:underline">
+                    <Paperclip className="h-3.5 w-3.5" />
+                    <span>Вложение</span>
+                  </a>
+              )}
+            </div>
 
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Badge
