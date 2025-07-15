@@ -136,7 +136,7 @@ export default function SettingsPage() {
                         </Button>
                       </div>
                     ) : (
-                      <Input id="avatar-input" type="file" accept="image/*" onChange={handleFileChange} />
+                      <Input id="avatar-input" type="file" accept="image/*" onChange={handleFileChange} className="bg-transparent" />
                     )}
                     {profile?.avatar_url && !removeAvatar && !avatarFile && (
                       <Button variant="outline" size="sm" onClick={handleRemoveExistingAvatar}>
@@ -154,6 +154,7 @@ export default function SettingsPage() {
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   placeholder="Ваша фамилия"
+                  className="bg-transparent"
                 />
               </div>
               <div className="space-y-2">
@@ -163,6 +164,7 @@ export default function SettingsPage() {
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   placeholder="Ваше имя"
+                  className="bg-transparent"
                 />
               </div>
               <div className="space-y-2">
@@ -172,6 +174,7 @@ export default function SettingsPage() {
                   value={patronymic}
                   onChange={(e) => setPatronymic(e.target.value)}
                   placeholder="Ваше отчество"
+                  className="bg-transparent"
                 />
               </div>
               <div className="space-y-2">
@@ -181,6 +184,7 @@ export default function SettingsPage() {
                   value={position}
                   onChange={(e) => setPosition(e.target.value)}
                   placeholder="Ваша должность"
+                  className="bg-transparent"
                 />
               </div>
               <div className="space-y-2">
@@ -190,6 +194,7 @@ export default function SettingsPage() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="Ваш номер телефона"
+                  className="bg-transparent"
                 />
               </div>
 
