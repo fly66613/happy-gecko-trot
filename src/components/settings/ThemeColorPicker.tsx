@@ -1,5 +1,4 @@
 import React from "react";
-// Временно удаляем импорты Card, CardContent, CardDescription, CardHeader, CardTitle
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/Auth";
 import { useProfileMutations } from "@/hooks/useProfileMutations";
@@ -84,7 +83,7 @@ export function ThemeColorPicker() {
 
   if (authLoading) {
     return (
-      <div className="border rounded-lg p-4">
+      <div className="border rounded-lg p-4 bg-transparent shadow-none border-none">
         <div className="pb-2">
           <h2 className="text-lg font-semibold">Внешний вид</h2>
           <p className="text-sm text-muted-foreground">Настройте внешний вид приложения.</p>
@@ -105,7 +104,7 @@ export function ThemeColorPicker() {
   }
 
   return (
-    <div className="border rounded-lg p-4">
+    <div className="border rounded-lg p-4 bg-transparent shadow-none border-none">
       <div className="pb-2">
         <h2 className="text-lg font-semibold">Внешний вид</h2>
         <p className="text-sm text-muted-foreground">Настройте тему и цвет акцента приложения.</p>

@@ -37,7 +37,7 @@ export function DashboardSettings() {
 
   if (authLoading) {
     return (
-      <Card>
+      <Card className="bg-transparent shadow-none border-none">
         <CardHeader>
           <CardTitle>Настройки дашборда</CardTitle>
           <CardDescription>Выберите, какие секции отображать на дашборде.</CardDescription>
@@ -53,7 +53,7 @@ export function DashboardSettings() {
   }
 
   return (
-    <Card>
+    <Card className="bg-transparent shadow-none border-none">
       <CardHeader>
         <CardTitle>Настройки дашборда</CardTitle>
         <CardDescription>Выберите, какие секции отображать на дашборде.</CardDescription>
