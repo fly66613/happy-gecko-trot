@@ -63,6 +63,7 @@ export default function CalendarPage() {
   const [recurrenceEndDate, setRecurrenceEndDate] = useState<Date | undefined>();
   const [file, setFile] = useState<File | null>(null);
   const [removeExistingFile, setRemoveExistingFile] = useState(false);
+  const [taskNotes, setTaskNotes] = useState<string>(""); // Новое состояние для заметок
 
   const [editingTask, setEditingTask] = useState<TaskWithDate | null>(null);
   const [deleteDialogState, setDeleteDialogState] = useState<{ open: boolean; task?: TaskWithDate }>({ open: false });
@@ -78,13 +79,6 @@ export default function CalendarPage() {
       setTaskCategory(categories[0].name);
     }
   }, [categories, taskCategory]);
-
-  // Удаляем запрос на нативные уведомления, так как используем sonner
-  // useEffect(() => {
-  //   if ("Notification" in window && Notification.permission === "default") {
-  //     Notification.requestPermission();
-  //   }
-  // }, []);
 
   const filteredInstances = useMemo(() => {
     return allTaskInstances.filter(r => {
@@ -146,6 +140,7 @@ export default function CalendarPage() {
     setDate(new Date());
     clearFile();
     setRemoveExistingFile(false);
+    setTaskNotes(""); // Очищаем заметки
   };
 
   const handleSaveTask = () => {
@@ -162,6 +157,7 @@ export default function CalendarPage() {
       recurrence_rule: recurrenceRule,
       recurrence_end_date: recurrenceEndDate ? format(recurrenceEndDate, "yyyy-MM-dd") : null,
       start_date: newDateKey,
+      notes: taskNotes.trim() || null, // Добавляем заметки
     };
 
     if (editingTask) {
@@ -196,6 +192,7 @@ export default function CalendarPage() {
     setRecurrenceEndDate(task.recurrence_end_date ? new Date(task.recurrence_end_date + "T00:00:00") : undefined);
     clearFile();
     setRemoveExistingFile(false);
+    setTaskNotes(task.notes || ""); // Устанавливаем заметки из задачи
   };
 
   const handleDelete = (task: TaskWithDate, deleteSeries: boolean) => {
@@ -302,6 +299,10 @@ export default function CalendarPage() {
                       <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={recurrenceEndDate} onSelect={setRecurrenceEndDate} initialFocus locale={ru} disabled={{ before: date || new Date() }} /></PopoverContent>
                     </Popover>
                   )}
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="taskNotes">Заметки</Label>
+                  <Textarea id="taskNotes" value={taskNotes} onChange={(e) => setTaskNotes(e.target.value)} placeholder="Добавьте заметки к задаче (необязательно)..." />
                 </div>
                 <div className="pt-2 space-y-2">
                   <Label>Файл</Label>
