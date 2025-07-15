@@ -14,8 +14,7 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import SettingsPage from "./pages/SettingsPage";
 import { CategoryProvider } from "./components/CategoryProvider";
 import { useEffect } from "react";
-import { requestNotificationPermissions } from "./utils/notifications";
-import CalendarPage from "./pages/CalendarPage"; // Импорт новой страницы
+import { requestNotificationPermissions } from "./utils/notifications"; // Импорт функции запроса разрешений
 
 const queryClient = new QueryClient();
 
@@ -79,7 +78,7 @@ const AppContent = () => {
           }>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<DashboardPage />} />
-            <Route path="calendar" element={<CalendarPage />} /> {/* Новый маршрут */}
+            {/* <Route path="calendar" element={<CalendarPage />} /> */}
             <Route path="settings" element={<SettingsPage />} />
           </Route>
         </Route>
