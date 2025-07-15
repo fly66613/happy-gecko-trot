@@ -72,7 +72,14 @@ export function CategoryChart({ tasks, isLoading: isLoadingTasks }: CategoryChar
                     <Cell key={`cell-${index}`} fill={colorMap[entry.name] || '#cccccc'} />
                   ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip
+                  cursor={{ fill: "transparent" }}
+                  contentStyle={{
+                    background: "hsl(var(--background))",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: "var(--radius)",
+                  }}
+                />
                 <Legend
                   layout="horizontal" // Горизонтальное расположение
                   align="center"      // Выравнивание по центру
