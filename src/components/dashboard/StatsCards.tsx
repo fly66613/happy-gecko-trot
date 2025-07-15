@@ -33,7 +33,7 @@ const StatCard = ({ title, value, icon, isLoading }: { title: string; value: num
 
 export function StatsCards({ stats, isLoading }: StatsCardsProps) {
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
       <StatCard title="Всего активных задач" value={stats.totalActive} icon={<ListTodo className="h-4 w-4 text-muted-foreground" />} isLoading={isLoading} />
       <StatCard title="Задачи на сегодня" value={stats.today} icon={<CalendarCheck className="h-4 w-4 text-muted-foreground" />} isLoading={isLoading} />
       <StatCard title="Задачи на завтра" value={stats.tomorrow} icon={<CalendarDays className="h-4 w-4 text-muted-foreground" />} isLoading={isLoading} /> {/* Новая карточка */}
