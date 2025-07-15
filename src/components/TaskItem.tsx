@@ -59,26 +59,25 @@ export function TaskItem({
             className="mt-1"
           />
           <div className="grid gap-1.5 flex-1">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <label
-                htmlFor={`task-${task.id}-${task.date}`}
-                className={cn(
-                  "font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
-                  isCompleted && "line-through"
-                )}
+            <label
+              htmlFor={`task-${task.id}-${task.date}`}
+              className={cn(
+                "font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
+                isCompleted && "line-through"
+              )}
+            >
+              {task.text}
+            </label>
+            
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Badge
+                variant="outline"
+                className="border-transparent"
+                style={{ backgroundColor: categoryColor, color: categoryTextColor }}
               >
-                {task.text}
-              </label>
-              <div className="flex-shrink-0 flex items-center gap-2 text-xs text-muted-foreground">
-                <Badge
-                  variant="outline"
-                  className="border-transparent"
-                  style={{ backgroundColor: categoryColor, color: categoryTextColor }}
-                >
-                  {task.category}
-                </Badge>
-                <Badge variant="outline" className={cn("border-transparent", priorityStyles[task.priority])}>{priorityDisplay[task.priority]}</Badge>
-              </div>
+                {task.category}
+              </Badge>
+              <Badge variant="outline" className={cn("border-transparent", priorityStyles[task.priority])}>{priorityDisplay[task.priority]}</Badge>
             </div>
 
             {!isCompact && (
