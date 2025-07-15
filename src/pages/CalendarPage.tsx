@@ -5,7 +5,7 @@ import { Calendar as CalendarIcon, Search, Paperclip, X } from "lucide-react";
 import { useTasks } from "@/hooks/useTasks";
 import { useTaskMutations } from "@/hooks/useTaskMutations";
 import { TaskWithDate, Priority, RecurrenceRule } from "@/types";
-import { CustomCalendar } from "@/components/CustomCalendar"; // Изменено на CustomCalendar
+import { CustomCalendar } from "@/components/CustomCalendar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
@@ -219,7 +219,6 @@ export default function CalendarPage() {
             <Skeleton className="h-4 w-1/2" />
             <div className="flex gap-2"><Skeleton className="h-5 w-16" /><Skeleton className="h-5 w-20" /></div>
           </div>
-          <Skeleton className="h-8 w-8" />
         </div>
       ))}
     </div>
@@ -241,7 +240,7 @@ export default function CalendarPage() {
                     mode="single"
                     selected={date}
                     onSelect={setDate}
-                    className="rounded-md border"
+                    className="rounded-md border min-h-[300px]" // Добавлен min-h-[300px]
                     locale={ru}
                     modifiers={modifiers} // Временно пустые
                     modifiersStyles={modifiersStyles} // Временно пустые
