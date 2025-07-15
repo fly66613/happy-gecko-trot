@@ -81,7 +81,13 @@ export function TaskItem({
                 <span>{task.time.substring(0, 5)}</span> {/* Отображаем только ЧЧ:ММ */}
               </div>
               {task.file_url && (
-                  <a href={task.file_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:underline">
+                  <a 
+                    href={task.file_url} 
+                    target="_blank" 
+                    rel="noopener noreferrer" 
+                    className="flex items-center gap-1 hover:underline"
+                    download={task.file_name || undefined} // Добавлен атрибут download
+                  >
                     <Paperclip className="h-3.5 w-3.5" />
                     <span>Вложение</span>
                   </a>
