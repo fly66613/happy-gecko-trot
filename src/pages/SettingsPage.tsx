@@ -25,8 +25,8 @@ export default function SettingsPage() {
               <CardDescription>Ваша информация о профиле.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Email</span>
+              <div className="flex items-center justify-end gap-2"> {/* Изменено на justify-end и добавлен gap */}
+                <span className="text-muted-foreground">Email:</span> {/* Добавил двоеточие для ясности */}
                 <span className="font-medium">{user?.email}</span>
               </div>
               <Button onClick={handleLogout} variant="outline" className="w-full">Выйти из аккаунта</Button>
