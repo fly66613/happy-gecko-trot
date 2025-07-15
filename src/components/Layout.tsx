@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { LayoutDashboard, LogOut, Settings, User as UserIcon } from "lucide-react"; // Удален Calendar
+import { LayoutDashboard, LogOut, Settings, User as UserIcon, CalendarDays } from "lucide-react"; // Добавлен CalendarDays
 import { cn } from "@/lib/utils";
 import { useAuth } from "./Auth";
 import { Button } from "./ui/button";
@@ -36,7 +36,13 @@ export function Layout() {
             <LayoutDashboard className="h-5 w-5" />
             <span>Дашборд</span>
           </NavLink>
-          {/* Удалена ссылка на Календарь */}
+          <NavLink
+            to="/calendar"
+            className={({ isActive }) => cn("flex items-center gap-2 transition-colors hover:text-foreground", isActive ? "text-foreground font-semibold" : "text-muted-foreground")}
+          >
+            <CalendarDays className="h-5 w-5" />
+            <span>Календарь</span>
+          </NavLink>
         </nav>
         <div className="ml-auto flex items-center gap-2">
           {authLoading ? (
