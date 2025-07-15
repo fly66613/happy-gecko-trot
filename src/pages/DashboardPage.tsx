@@ -80,6 +80,9 @@ export default function DashboardPage() {
     upcoming: upcomingTasks.length
   };
 
+  // Извлекаем только первое имя из полного имени
+  const displayUserName = profile?.full_name?.split(' ')[0] || user?.email || "Пользователь";
+
   return (
     <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
       <Card className="mb-6">
@@ -92,7 +95,7 @@ export default function DashboardPage() {
           ) : (
             <>
               <h2 className="text-2xl font-bold">
-                Привет, {profile?.full_name || user?.email || "Пользователь"}!
+                Привет, {displayUserName}!
               </h2>
             </>
           )}
