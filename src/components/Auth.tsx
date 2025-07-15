@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect, useContext, ReactNode } => 'react';
+import { createContext, useState, useEffect, useContext, ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Session, User } from '@supabase/supabase-js';
 import { Profile } from '@/types';
