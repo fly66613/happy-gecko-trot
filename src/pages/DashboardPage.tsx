@@ -87,6 +87,7 @@ export default function DashboardPage() {
   const stats = {
     totalActive: activeTasks.length,
     today: todayTasks.length,
+    tomorrow: tomorrowTasks.length, // Добавлено количество задач на завтра
     overdue: overdueTasks.length,
     upcoming: upcomingTasks.length
   };

@@ -2,12 +2,13 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertTriangle, CalendarCheck, CalendarClock, ListTodo } from "lucide-react";
+import { AlertTriangle, CalendarCheck, CalendarClock, ListTodo, CalendarDays } from "lucide-react"; // Добавлен CalendarDays
 
 interface StatsCardsProps {
   stats: {
     overdue: number;
     today: number;
+    tomorrow: number; // Добавлено поле для задач на завтра
     upcoming: number;
     totalActive: number;
   };
@@ -35,6 +36,7 @@ export function StatsCards({ stats, isLoading }: StatsCardsProps) {
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
       <StatCard title="Всего активных задач" value={stats.totalActive} icon={<ListTodo className="h-4 w-4 text-muted-foreground" />} isLoading={isLoading} />
       <StatCard title="Задачи на сегодня" value={stats.today} icon={<CalendarCheck className="h-4 w-4 text-muted-foreground" />} isLoading={isLoading} />
+      <StatCard title="Задачи на завтра" value={stats.tomorrow} icon={<CalendarDays className="h-4 w-4 text-muted-foreground" />} isLoading={isLoading} /> {/* Новая карточка */}
       <StatCard title="Просроченные задачи" value={stats.overdue} icon={<AlertTriangle className="h-4 w-4 text-muted-foreground" />} isLoading={isLoading} />
       <StatCard title="Предстоящие задачи" value={stats.upcoming} icon={<CalendarClock className="h-4 w-4 text-muted-foreground" />} isLoading={isLoading} />
     </div>
