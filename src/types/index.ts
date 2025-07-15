@@ -39,4 +39,5 @@ export interface Profile {
   position: string | null;
   phone: string | null;
   avatar_url: string | null; // Добавлено новое поле для URL аватара
+  dashboard_settings?: Record<string, boolean> | null; // Новое поле для настроек дашборда
 }

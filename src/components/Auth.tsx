@@ -27,7 +27,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!user) return null;
       const { data, error } = await supabase
         .from('profiles')
-        .select('first_name, last_name, patronymic, position, phone, avatar_url') // Добавлено avatar_url
+        .select('first_name, last_name, patronymic, position, phone, avatar_url, dashboard_settings') // Добавлено dashboard_settings
         .eq('id', user.id)
         .single();
       if (error && error.code !== 'PGRST116') {

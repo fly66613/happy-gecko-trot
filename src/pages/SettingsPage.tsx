@@ -11,6 +11,7 @@ import { useProfileMutations } from "@/hooks/useProfileMutations";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { User, X } from "lucide-react";
 import { ImageCropperDialog } from "@/components/ImageCropperDialog"; // Импорт нового компонента
+import { DashboardSettings } from "@/components/settings/DashboardSettings"; // Импорт нового компонента
 
 export default function SettingsPage() {
   const { user, signOut, profile, loading: authLoading } = useAuth();
@@ -203,7 +204,7 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         </div>
-        {/* Второй столбец: Внешний вид и Категории */}
+        {/* Второй столбец: Внешний вид, Категории и Настройки дашборда */}
         <div className="space-y-6">
           <Card>
             <CardHeader>
@@ -216,6 +217,7 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
           <CategoryManager />
+          <DashboardSettings /> {/* Добавлен новый компонент */}
         </div>
       </div>
 

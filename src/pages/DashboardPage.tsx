@@ -23,6 +23,17 @@ export default function DashboardPage() {
 
   const { user, profile, loading: authLoading } = useAuth();
 
+  // Определяем настройки дашборда, используя значения по умолчанию, если они не заданы
+  const dashboardSettings = profile?.dashboard_settings || {
+    showStatsCards: true,
+    showUpcomingWeekChart: true,
+    showCategoryChart: true,
+    showOverdueTasks: true,
+    showTodayTasks: true,
+    showTomorrowTasks: true,
+    showUpcomingTasks: true,
+  };
+
   useEffect(() => {
     const timerId = setInterval(() => {
       setCurrentTime(new Date());
@@ -82,30 +93,32 @@ export default function DashboardPage() {
 
   return (
     <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
-      {/* Блок приветствия удален отсюда */}
-
       <DashboardHeader onAddTask={() => {
         setSelectedTask(null);
         setTaskDialogOpen(true);
       }} />
 
       <div className="space-y-4">
-        <StatsCards stats={stats} isLoading={isLoading} />
+        {dashboardSettings.showStatsCards && <StatsCards stats={stats} isLoading={isLoading} />}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-          <div className="col-span-4">
-            <UpcomingWeekChart tasks={allTasks} isLoading={isLoading} />
-          </div>
-          <div className="col-span-4 lg:col-span-3">
-            <CategoryChart tasks={allTasks} isLoading={isLoading} />
-          </div>
+          {dashboardSettings.showUpcomingWeekChart && (
+            <div className="col-span-4">
+              <UpcomingWeekChart tasks={allTasks} isLoading={isLoading} />
+            </div>
+          )}
+          {dashboardSettings.showCategoryChart && (
+            <div className="col-span-4 lg:col-span-3">
+              <CategoryChart tasks={allTasks} isLoading={isLoading} />
+            </div>
+          )}
         </div>
       </div>
       
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-start">
-        <TaskSection title="Просроченные" tasks={overdueTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />
-        <TaskSection title="На сегодня" tasks={todayTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />
-        <TaskSection title="На завтра" tasks={tomorrowTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />
-        <TaskSection title="Предстоящие" tasks={upcomingTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />
+        {dashboardSettings.showOverdueTasks && <TaskSection title="Просроченные" tasks={overdueTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />}
+        {dashboardSettings.showTodayTasks && <TaskSection title="На сегодня" tasks={todayTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />}
+        {dashboardSettings.showTomorrowTasks && <TaskSection title="На завтра" tasks={tomorrowTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />}
+        {dashboardSettings.showUpcomingTasks && <TaskSection title="Предстоящие" tasks={upcomingTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />}
       </div>
 
       <TaskDialog
