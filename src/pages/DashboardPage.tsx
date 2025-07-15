@@ -10,7 +10,7 @@ import { StatsCards } from "@/components/dashboard/StatsCards";
 import { CategoryChart } from "@/components/dashboard/CategoryChart";
 import { UpcomingWeekChart } from "@/components/dashboard/UpcomingWeekChart";
 
-import { addDays, startOfToday, endOfWeek, isBefore, isSameDay, isAfter } from 'date-fns';
+import { addDays, startOfToday, isBefore, isSameDay, isAfter } from 'date-fns';
 
 export default function DashboardPage() {
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -29,21 +29,31 @@ export default function DashboardPage() {
 
   const activeTasks = allTasks.filter(t => !t.completed);
 
-  // Обновленная логика с учетом времени
+  const today = startOfToday();
+  const tomorrow = addDays(today, 1);
+
+  // Просроченные задачи: время задачи раньше текущего времени
   const overdueTasks = activeTasks.filter(t => isBefore(new Date(`${t.date}T${t.time}`), currentTime));
+  
+  // Задачи на сегодня: дата задачи совпадает с сегодняшней, и время задачи позже текущего времени
   const todayTasks = activeTasks.filter(t => 
     isSameDay(new Date(t.date), currentTime) && 
     isAfter(new Date(`${t.date}T${t.time}`), currentTime)
   );
 
-  const today = startOfToday();
-  const tomorrowTasks = activeTasks.filter(t => isSameDay(new Date(t.date), addDays(today, 1)));
+  // Задачи на завтра: дата задачи совпадает с завтрашней
+  const tomorrowTasks = activeTasks.filter(t => isSameDay(new Date(t.date), tomorrow));
   
-  // Предстоящие задачи: после конца текущей недели
+  // Предстоящие задачи: все активные задачи, которые не являются просроченными, не на сегодня и не на завтра
   const upcomingTasks = activeTasks.filter(t => {
     const taskDate = new Date(t.date);
-    const endOfWeekDate = endOfWeek(today, { weekStartsOn: 1 });
-    return isAfter(taskDate, endOfWeekDate);
+    const taskTime = new Date(`${t.date}T${t.time}`);
+    
+    const isTaskOverdue = isBefore(taskTime, currentTime);
+    const isTaskToday = isSameDay(taskDate, today);
+    const isTaskTomorrow = isSameDay(taskDate, tomorrow);
+
+    return !isTaskOverdue && !isTaskToday && !isTaskTomorrow;
   });
 
   const handleEdit = (task: TaskWithDate) => {
@@ -64,9 +74,9 @@ export default function DashboardPage() {
 
   const stats = {
     totalActive: activeTasks.length,
-    today: activeTasks.filter(t => isSameDay(new Date(t.date), currentTime)).length,
+    today: todayTasks.length,
     overdue: overdueTasks.length,
-    upcoming: activeTasks.filter(t => isAfter(new Date(t.date), today)).length
+    upcoming: upcomingTasks.length // Обновлено для отражения новой логики
   };
 
   return (
