@@ -9,6 +9,9 @@ import { DeleteConfirmationDialog } from "@/components/DeleteConfirmationDialog"
 import { StatsCards } from "@/components/dashboard/StatsCards";
 import { CategoryChart } from "@/components/dashboard/CategoryChart";
 import { UpcomingWeekChart } from "@/components/dashboard/UpcomingWeekChart";
+import { useAuth } from "@/components/Auth"; // Импортируем useAuth
+import { Card, CardContent } from "@/components/ui/card"; // Импортируем Card и CardContent
+import { Skeleton } from "@/components/ui/skeleton"; // Импортируем Skeleton
 
 import { addDays, startOfToday, isBefore, isSameDay, isAfter } from 'date-fns';
 
@@ -17,6 +20,8 @@ export default function DashboardPage() {
   const [isTaskDialogOpen, setTaskDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<TaskWithDate | null>(null);
+
+  const { user, profile, loading: authLoading } = useAuth(); // Получаем данные пользователя и профиля
 
   useEffect(() => {
     const timerId = setInterval(() => {
@@ -81,6 +86,26 @@ export default function DashboardPage() {
 
   return (
     <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
+      <Card className="mb-6">
+        <CardContent className="p-6">
+          {authLoading ? (
+            <div className="space-y-2">
+              <Skeleton className="h-8 w-3/4" />
+              <Skeleton className="h-5 w-1/2" />
+            </div>
+          ) : (
+            <>
+              <h2 className="text-2xl font-bold">
+                Привет, {profile?.full_name || user?.email || "Пользователь"}!
+              </h2>
+              {profile?.position && (
+                <p className="text-muted-foreground text-lg">{profile.position}</p>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
+
       <DashboardHeader onAddTask={() => {
         setSelectedTask(null);
         setTaskDialogOpen(true);
