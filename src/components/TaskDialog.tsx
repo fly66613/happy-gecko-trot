@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { TaskWithDate, Category, Priority } from "@/types";
+import { TaskWithDate, Priority } from "@/types";
 import { useTaskMutations } from "@/hooks/useTaskMutations";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -13,6 +13,7 @@ import { Calendar as CalendarIcon } from "lucide-react";
 import { format, startOfDay } from "date-fns";
 import { ru } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { useCategories } from "./CategoryProvider";
 
 interface TaskDialogProps {
   isOpen: boolean;
@@ -22,32 +23,35 @@ interface TaskDialogProps {
 }
 
 export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogProps) {
+  const { categories } = useCategories();
   const [text, setText] = useState("");
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [time, setTime] = useState("09:00");
-  const [category, setCategory] = useState<Category>("Сделать");
+  const [category, setCategory] = useState<string>("");
   const [priority, setPriority] = useState<Priority>("medium");
 
   const { createTask, updateTask, isCreating, isUpdating } = useTaskMutations();
 
   useEffect(() => {
-    if (task) {
-      setText(task.text);
-      setDate(new Date(task.date + "T00:00:00"));
-      setTime(task.time);
-      setCategory(task.category);
-      setPriority(task.priority);
-    } else {
-      setText("");
-      setDate(new Date());
-      setTime("09:00");
-      setCategory("Сделать");
-      setPriority("medium");
+    if (isOpen) {
+      if (task) {
+        setText(task.text);
+        setDate(new Date(task.date + "T00:00:00"));
+        setTime(task.time);
+        setCategory(task.category);
+        setPriority(task.priority);
+      } else {
+        setText("");
+        setDate(new Date());
+        setTime("09:00");
+        setCategory(categories.length > 0 ? categories[0].name : "");
+        setPriority("medium");
+      }
     }
-  }, [task, isOpen]);
+  }, [task, isOpen, categories]);
 
   const handleSave = () => {
-    if (!text.trim() || !date) return;
+    if (!text.trim() || !date || !category) return;
 
     const taskData = {
       text: text.trim(),
@@ -55,7 +59,6 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
       category: category,
       priority: priority,
       start_date: format(date, "yyyy-MM-dd"),
-      // Recurrence is not supported in this simplified dialog
       recurrence_rule: 'none',
       recurrence_end_date: null,
     };
@@ -104,9 +107,11 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
           <div className="grid grid-cols-2 gap-4">
             <div className="grid gap-2">
                 <Label>Категория</Label>
-                <Select value={category} onValueChange={(v) => setCategory(v as Category)}>
+                <Select value={category} onValueChange={(v) => setCategory(v)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent><SelectItem value="Сделать">Сделать</SelectItem><SelectItem value="ВКС">ВКС</SelectItem><SelectItem value="Напомнить">Напомнить</SelectItem></SelectContent>
+                    <SelectContent>
+                      {categories.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+                    </SelectContent>
                 </Select>
             </div>
             <div className="grid gap-2">

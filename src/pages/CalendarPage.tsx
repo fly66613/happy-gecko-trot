@@ -4,7 +4,7 @@ import { ru } from "date-fns/locale";
 import { Calendar as CalendarIcon, Search, Paperclip, X } from "lucide-react";
 import { useTasks } from "@/hooks/useTasks";
 import { useTaskMutations } from "@/hooks/useTaskMutations";
-import { TaskWithDate, Category, Priority, RecurrenceRule } from "@/types";
+import { TaskWithDate, Priority, RecurrenceRule } from "@/types";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,7 +20,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
+import { cn, getContrastColor } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
@@ -35,8 +35,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TaskItem } from "@/components/TaskItem";
+import { useCategories } from "@/components/CategoryProvider";
 
 export default function CalendarPage() {
+  const { categories, isLoading: isLoadingCategories } = useCategories();
+  
   const getRoundedTimeParts = () => {
     const now = new Date();
     return {
@@ -47,10 +50,10 @@ export default function CalendarPage() {
 
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [taskText, setTaskText] = useState("");
-  const [taskCategory, setTaskCategory] = useState<Category>("Сделать");
+  const [taskCategory, setTaskCategory] = useState<string>("");
   const [taskPriority, setTaskPriority] = useState<Priority>("medium");
   const [searchQuery, setSearchQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<Category | 'all'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<string | 'all'>('all');
   const [activeTab, setActiveTab] = useState<'upcoming' | 'completed'>('upcoming');
   const { hour: defaultHour, minute: defaultMinute } = getRoundedTimeParts();
   const [taskHour, setTaskHour] = useState(defaultHour);
@@ -64,8 +67,16 @@ export default function CalendarPage() {
   const [deleteDialogState, setDeleteDialogState] = useState<{ open: boolean; task?: TaskWithDate }>({ open: false });
 
   const timeoutIds = useRef(new Map<string, NodeJS.Timeout>());
-  const { tasks: allTaskInstances, isLoading } = useTasks();
+  const { tasks: allTaskInstances, isLoading: isLoadingTasks } = useTasks();
   const { createTask, isCreating, updateTask, isUpdating, deleteTask } = useTaskMutations();
+
+  const isLoading = isLoadingTasks || isLoadingCategories;
+
+  useEffect(() => {
+    if (categories.length > 0 && !taskCategory) {
+      setTaskCategory(categories[0].name);
+    }
+  }, [categories, taskCategory]);
 
   useEffect(() => {
     if ("Notification" in window && Notification.permission === "default") {
@@ -124,7 +135,7 @@ export default function CalendarPage() {
     const { hour, minute } = getRoundedTimeParts();
     setTaskHour(hour);
     setTaskMinute(minute);
-    setTaskCategory("Сделать");
+    setTaskCategory(categories.length > 0 ? categories[0].name : "");
     setTaskPriority("medium");
     setRecurrenceRule("none");
     setRecurrenceEndDate(undefined);
@@ -134,7 +145,7 @@ export default function CalendarPage() {
   };
 
   const handleSaveTask = () => {
-    if (!taskText.trim() || !date) return;
+    if (!taskText.trim() || !date || !taskCategory) return;
 
     const taskTime = `${taskHour}:${taskMinute}`;
     const newDateKey = format(date, "yyyy-MM-dd");
@@ -189,28 +200,38 @@ export default function CalendarPage() {
     });
   };
 
-  const dayToCategories: Record<string, Set<Category>> = {};
-  allTaskInstances.forEach(inst => {
-    if (!inst.completed) {
-      if (!dayToCategories[inst.date]) dayToCategories[inst.date] = new Set();
-      dayToCategories[inst.date].add(inst.category);
-    }
-  });
+  const { modifiers, modifiersStyles } = useMemo(() => {
+    const dayToFirstCategory: Record<string, string> = {};
+    allTaskInstances.forEach(inst => {
+        if (!inst.completed && !dayToFirstCategory[inst.date]) {
+            dayToFirstCategory[inst.date] = inst.category;
+        }
+    });
 
-  const datesByVKS: Date[] = [], datesBySdelat: Date[] = [], datesByNapomnit: Date[] = [];
-  Object.entries(dayToCategories).forEach(([dateKey, categories]) => {
-    const d = new Date(dateKey + "T00:00:00");
-    if (categories.has("ВКС")) datesByVKS.push(d);
-    else if (categories.has("Сделать")) datesBySdelat.push(d);
-    else if (categories.has("Напомнить")) datesByNapomnit.push(d);
-  });
+    const mods: Record<string, Date[]> = {};
+    const styles: Record<string, React.CSSProperties> = {};
 
-  const modifiers = { hasVKS: datesByVKS, hasSdelat: datesBySdelat, hasNapomnit: datesByNapomnit };
-  const modifiersStyles = {
-    hasVKS: { color: "white", backgroundColor: "#3b82f6" },
-    hasSdelat: { color: "white", backgroundColor: "#22c55e" },
-    hasNapomnit: { color: "white", backgroundColor: "#eab308" },
-  };
+    categories.forEach(cat => {
+        const modifierName = `has${cat.id}`;
+        mods[modifierName] = [];
+        styles[modifierName] = {
+            color: getContrastColor(cat.color),
+            backgroundColor: cat.color,
+        };
+    });
+
+    Object.entries(dayToFirstCategory).forEach(([dateKey, categoryName]) => {
+        const category = categories.find(c => c.name === categoryName);
+        if (category) {
+            const modifierName = `has${category.id}`;
+            if (mods[modifierName]) {
+                mods[modifierName].push(new Date(dateKey + "T00:00:00"));
+            }
+        }
+    });
+
+    return { modifiers: mods, modifiersStyles: styles };
+  }, [allTaskInstances, categories]);
 
   const hourSlots = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
   const minuteSlots = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
@@ -243,9 +264,9 @@ export default function CalendarPage() {
               <div className="space-y-2">
                 <Textarea value={taskText} onChange={(e) => setTaskText(e.target.value)} placeholder={editingTask ? "Редактировать задачу..." : "Добавить новую задачу..."} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <Select value={taskCategory} onValueChange={(v) => setTaskCategory(v as Category)}>
+                  <Select value={taskCategory} onValueChange={(v) => setTaskCategory(v)}>
                     <SelectTrigger className="w-full"><SelectValue placeholder="Категория" /></SelectTrigger>
-                    <SelectContent><SelectItem value="Сделать">Сделать</SelectItem><SelectItem value="ВКС">ВКС</SelectItem><SelectItem value="Напомнить">Напомнить</SelectItem></SelectContent>
+                    <SelectContent>{categories.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent>
                   </Select>
                   <Select value={taskPriority} onValueChange={(v) => setTaskPriority(v as Priority)}>
                     <SelectTrigger className="w-full"><SelectValue placeholder="Приоритет" /></SelectTrigger>
@@ -312,7 +333,10 @@ export default function CalendarPage() {
             <h2 className="text-2xl font-bold text-center">Все Задачи</h2>
             <div className="space-y-4">
               <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Поиск задач..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10" /></div>
-              <ToggleGroup type="single" value={categoryFilter} onValueChange={(value) => { if (value) setCategoryFilter(value as Category | 'all'); }} className="justify-start flex-wrap"><ToggleGroupItem value="all">Все</ToggleGroupItem><ToggleGroupItem value="ВКС">ВКС</ToggleGroupItem><ToggleGroupItem value="Сделать">Сделать</ToggleGroupItem><ToggleGroupItem value="Напомнить">Напомнить</ToggleGroupItem></ToggleGroup>
+              <ToggleGroup type="single" value={categoryFilter} onValueChange={(value) => { if (value) setCategoryFilter(value); }} className="justify-start flex-wrap">
+                <ToggleGroupItem value="all">Все</ToggleGroupItem>
+                {categories.map(c => <ToggleGroupItem key={c.id} value={c.name}>{c.name}</ToggleGroupItem>)}
+              </ToggleGroup>
             </div>
             <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
               <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="upcoming">Предстоящие</TabsTrigger><TabsTrigger value="completed">Выполненные</TabsTrigger></TabsList>

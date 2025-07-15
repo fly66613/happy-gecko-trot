@@ -13,6 +13,7 @@ import LoginPage from "./pages/LoginPage";
 import SignUpPage from "./pages/SignUpPage";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import SettingsPage from "./pages/SettingsPage";
+import { CategoryProvider } from "./components/CategoryProvider";
 
 const queryClient = new QueryClient();
 
@@ -29,12 +30,14 @@ const App = () => (
               <Route path="/signup" element={<SignUpPage />} />
               
               <Route element={<ProtectedRoute />}>
-                <Route element={<Layout />}>
-                  <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                  <Route path="dashboard" element={<DashboardPage />} />
-                  <Route path="calendar" element={<CalendarPage />} />
-                  <Route path="settings" element={<SettingsPage />} />
-                </Route>
+                <CategoryProvider>
+                  <Route element={<Layout />}>
+                    <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                    <Route path="dashboard" element={<DashboardPage />} />
+                    <Route path="calendar" element={<CalendarPage />} />
+                    <Route path="settings" element={<SettingsPage />} />
+                  </Route>
+                </CategoryProvider>
               </Route>
 
               <Route path="*" element={<NotFound />} />

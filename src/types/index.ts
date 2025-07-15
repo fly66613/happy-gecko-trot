@@ -1,6 +1,12 @@
-export type Category = "ВКС" | "Сделать" | "Напомнить";
-export type RecurrenceRule = "none" | "daily" | "weekly" | "monthly";
+export interface Category {
+  id: string;
+  user_id: string;
+  name: string;
+  color: string;
+}
+
 export type Priority = "low" | "medium" | "high";
+export type RecurrenceRule = "none" | "daily" | "weekly" | "monthly";
 
 export interface Task {
   id: string;
@@ -9,7 +15,7 @@ export interface Task {
   text: string;
   time: string;
   completed: boolean;
-  category: Category;
+  category: string; // Теперь это название категории
   priority: Priority;
   recurrence_rule: RecurrenceRule;
   start_date: string;

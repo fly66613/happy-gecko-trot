@@ -1,6 +1,6 @@
 import { useTaskMutations } from "@/hooks/useTaskMutations";
 import { TaskWithDate } from "@/types";
-import { cn } from "@/lib/utils";
+import { cn, getContrastColor } from "@/lib/utils";
 import { format, parseISO } from "date-fns";
 import { ru } from "date-fns/locale";
 import { Card, CardContent } from "@/components/ui/card";
@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Pencil, Trash2, Calendar, Clock, Paperclip } from "lucide-react";
+import { useCategories } from "./CategoryProvider";
 
 const priorityStyles: Record<string, string> = {
   low: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
@@ -19,12 +20,6 @@ const priorityDisplay: Record<string, string> = {
   low: "Низкий",
   medium: "Средний",
   high: "Высокий",
-};
-
-const categoryStyles: Record<string, string> = {
-  "Сделать": "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
-  "ВКС": "bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200",
-  "Напомнить": "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200",
 };
 
 interface TaskItemProps {
@@ -43,9 +38,14 @@ export function TaskItem({
   showControls = true,
 }: TaskItemProps) {
   const { toggleComplete, isToggling } = useTaskMutations();
+  const { categories } = useCategories();
 
   const isCompact = variant === "compact";
   const isCompleted = task.recurrence_rule === 'none' ? task.completed : !!task.completed_instances[task.date];
+
+  const category = categories.find(c => c.name === task.category);
+  const categoryColor = category?.color || '#cccccc';
+  const categoryTextColor = getContrastColor(categoryColor);
 
   return (
     <li className={cn("group", isCompleted && "opacity-60")}>
@@ -70,7 +70,13 @@ export function TaskItem({
                 {task.text}
               </label>
               <div className="flex-shrink-0 flex items-center gap-2 text-xs text-muted-foreground">
-                <Badge variant="outline" className={cn("border-transparent", categoryStyles[task.category])}>{task.category}</Badge>
+                <Badge
+                  variant="outline"
+                  className="border-transparent"
+                  style={{ backgroundColor: categoryColor, color: categoryTextColor }}
+                >
+                  {task.category}
+                </Badge>
                 <Badge variant="outline" className={cn("border-transparent", priorityStyles[task.priority])}>{priorityDisplay[task.priority]}</Badge>
               </div>
             </div>

@@ -5,20 +5,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TaskWithDate } from "@/types";
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { useCategories } from "../CategoryProvider";
 
 interface CategoryChartProps {
   tasks: TaskWithDate[];
   isLoading: boolean;
 }
 
-const COLORS = {
-  "ВКС": "#3b82f6",
-  "Сделать": "#22c55e",
-  "Напомнить": "#eab308",
-};
+export function CategoryChart({ tasks, isLoading: isLoadingTasks }: CategoryChartProps) {
+  const { categories, isLoading: isLoadingCategories } = useCategories();
 
-export function CategoryChart({ tasks, isLoading }: CategoryChartProps) {
-  const data = useMemo(() => {
+  const isLoading = isLoadingTasks || isLoadingCategories;
+
+  const { data, colorMap } = useMemo(() => {
     const categoryCounts = tasks
       .filter(t => !t.completed)
       .reduce((acc, task) => {
@@ -26,8 +25,15 @@ export function CategoryChart({ tasks, isLoading }: CategoryChartProps) {
         return acc;
       }, {} as Record<string, number>);
 
-    return Object.entries(categoryCounts).map(([name, value]) => ({ name, value }));
-  }, [tasks]);
+    const chartData = Object.entries(categoryCounts).map(([name, value]) => ({ name, value }));
+    
+    const map: Record<string, string> = {};
+    categories.forEach(c => {
+        map[c.name] = c.color;
+    });
+
+    return { data: chartData, colorMap: map };
+  }, [tasks, categories]);
 
   if (isLoading) {
     return (
@@ -62,7 +68,7 @@ export function CategoryChart({ tasks, isLoading }: CategoryChartProps) {
                   label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
                 >
                   {data.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[entry.name as keyof typeof COLORS]} />
+                    <Cell key={`cell-${index}`} fill={colorMap[entry.name] || '#cccccc'} />
                   ))}
                 </Pie>
                 <Tooltip />
