@@ -95,9 +95,9 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Настройки</h1>
-      <div className="grid gap-6 lg:grid-cols-3"> {/* Изменено на grid-cols-3 */}
-        {/* Первый столбец: Профиль */}
-        <div className="space-y-6 lg:col-span-1"> {/* Профиль теперь занимает 1/3 ширины */}
+      <div className="grid gap-6 lg:grid-cols-4"> {/* Основная сетка теперь на 4 колонки */}
+        {/* Первый столбец: Профиль (1/4 ширины) */}
+        <div className="space-y-6 lg:col-span-1">
           <Card>
             <CardHeader>
               <CardTitle>Профиль</CardTitle>
@@ -204,11 +204,17 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         </div>
-        {/* Второй столбец: Внешний вид, Категории и Настройки дашборда */}
-        <div className="space-y-6 lg:col-span-2"> {/* Остальные настройки теперь занимают 2/3 ширины */}
-          <ThemeColorPicker /> {/* Обновленный компонент, включающий переключатель темы */}
-          <CategoryManager />
-          <DashboardSettings />
+        {/* Остальные настройки, разделенные на две колонки (3/4 ширины) */}
+        <div className="space-y-6 lg:col-span-3 grid lg:grid-cols-2 gap-6"> {/* Вложенная сетка на 2 колонки */}
+          {/* Левая часть (Внешний вид и Категории, стеком) */}
+          <div className="space-y-6">
+            <ThemeColorPicker />
+            <CategoryManager />
+          </div>
+          {/* Правая часть (Настройки дашборда) */}
+          <div className="space-y-6">
+            <DashboardSettings />
+          </div>
         </div>
       </div>
 
