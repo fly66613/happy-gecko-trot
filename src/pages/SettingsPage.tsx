@@ -117,7 +117,6 @@ export default function SettingsPage() {
               <Button onClick={handleLogout} variant="outline" className="w-full">Выйти из аккаунта</Button>
             </CardContent>
           </Card>
-          {/* Перемещенный блок "Внешний вид" */}
           <Card>
             <CardHeader>
               <CardTitle>Внешний вид</CardTitle>
@@ -128,9 +127,11 @@ export default function SettingsPage() {
               <ThemeToggle />
             </CardContent>
           </Card>
+          {/* CategoryManager теперь находится в той же колонке, после блока "Внешний вид" */}
+          <CategoryManager />
         </div>
-        {/* CategoryManager остается на своем месте, но теперь после блока "Внешний вид" */}
-        <CategoryManager />
+        {/* Вторая колонка теперь может быть пустой или содержать другие элементы */}
+        <div></div>
       </div>
     </div>
   );
