@@ -129,14 +129,14 @@ export function ThemeColorPicker() {
         </div>
         <div className="space-y-2">
           <p className="font-medium">Цвет акцента</p>
-          <div className="flex gap-2 overflow-x-auto pb-2"> {/* Изменено: удален flex-wrap, добавлен overflow-x-auto и pb-2 */}
+          <div className="flex flex-wrap gap-2"> {/* Изменено: добавлен flex-wrap, удален overflow-x-auto и pb-2 */}
             {themes.map((theme) => (
               <Button
                 key={theme.name}
                 variant="outline"
                 size="icon"
                 className={cn(
-                  "h-8 w-8 rounded-full border-2 flex-shrink-0", // Добавлен flex-shrink-0
+                  "h-8 w-8 rounded-full border-2 flex-shrink-0",
                   currentThemeColor === theme.name && "border-primary"
                 )}
                 style={{ backgroundColor: `hsl(${theme.light.primary.split(' ')[0]} 50% 50%)` }}
