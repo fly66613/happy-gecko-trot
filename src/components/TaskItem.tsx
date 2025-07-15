@@ -71,7 +71,7 @@ export function TaskItem({
             <div className="flex items-center gap-4 text-sm text-muted-foreground">
               <div className="flex items-center gap-1">
                 <Calendar className="h-3.5 w-3.5" />
-                <span>{format(parseISO(task.date), "d MMMM yyyy", { locale: ru })}</span>
+                <span>{format(parseISO(task.date), "d MMMM", { locale: ru })}</span>
               </div>
               <div className="flex items-center gap-1">
                 <Clock className="h-3.5 w-3.5" />
