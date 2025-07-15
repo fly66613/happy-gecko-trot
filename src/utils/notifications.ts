@@ -3,10 +3,23 @@ import { TaskWithDate } from '@/types';
 import { format, parseISO, subMinutes, isAfter, startOfDay } from 'date-fns';
 import { showError } from './toast';
 
+// Простая функция хеширования строки в число для генерации уникальных ID
+function stringToHash(str: string): number {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash |= 0; // Преобразуем в 32-битное целое число
+  }
+  // Возвращаем абсолютное значение, чтобы ID был положительным
+  return Math.abs(hash);
+}
+
 // Уникальный идентификатор для каждой задачи-уведомления
 const getNotificationId = (taskId: string, taskDate: string, type: 'pre' | 'on-time') => {
   // Используем комбинацию ID задачи, даты и типа, чтобы различать экземпляры повторяющихся задач и типы уведомлений
-  return `${taskId}-${format(parseISO(taskDate), 'yyyyMMdd')}-${type}`;
+  const uniqueString = `${taskId}-${format(parseISO(taskDate), 'yyyyMMdd')}-${type}`;
+  return stringToHash(uniqueString);
 };
 
 export const requestNotificationPermissions = async () => {
@@ -43,7 +56,7 @@ export const scheduleTaskNotification = async (task: TaskWithDate) => {
   if (isAfter(preNotificationTime, new Date())) {
     const preId = getNotificationId(task.id, task.date, 'pre');
     notificationsToSchedule.push({
-      id: parseInt(preId.replace(/[^0-9]/g, '').substring(0, 9)),
+      id: preId,
       title: 'Напоминание о задаче',
       body: `${task.text} начнется через 15 минут. Категория: ${task.category}.`,
       schedule: { at: preNotificationTime },
@@ -66,7 +79,7 @@ export const scheduleTaskNotification = async (task: TaskWithDate) => {
   if (isAfter(taskDateTime, new Date())) {
     const onTimeId = getNotificationId(task.id, task.date, 'on-time');
     notificationsToSchedule.push({
-      id: parseInt(onTimeId.replace(/[^0-9]/g, '').substring(0, 9)),
+      id: onTimeId,
       title: 'Задача начинается сейчас!',
       body: `${task.text} начинается прямо сейчас. Категория: ${task.category}.`,
       schedule: { at: taskDateTime },
@@ -100,11 +113,11 @@ export const cancelTaskNotification = async (taskId: string, taskDate: string, t
 
   if (type === 'pre' || type === undefined) {
     const preId = getNotificationId(taskId, taskDate, 'pre');
-    notificationsToCancel.push({ id: parseInt(preId.replace(/[^0-9]/g, '').substring(0, 9)) });
+    notificationsToCancel.push({ id: preId });
   }
   if (type === 'on-time' || type === undefined) {
     const onTimeId = getNotificationId(taskId, taskDate, 'on-time');
-    notificationsToCancel.push({ id: parseInt(onTimeId.replace(/[^0-9]/g, '').substring(0, 9)) });
+    notificationsToCancel.push({ id: onTimeId });
   }
 
   try {
