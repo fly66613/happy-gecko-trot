@@ -30,14 +30,16 @@ const App = () => (
               <Route path="/signup" element={<SignUpPage />} />
               
               <Route element={<ProtectedRoute />}>
-                <CategoryProvider>
-                  <Route element={<Layout />}>
-                    <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                    <Route path="dashboard" element={<DashboardPage />} />
-                    <Route path="calendar" element={<CalendarPage />} />
-                    <Route path="settings" element={<SettingsPage />} />
-                  </Route>
-                </CategoryProvider>
+                <Route element={
+                  <CategoryProvider>
+                    <Layout />
+                  </CategoryProvider>
+                }>
+                  <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                  <Route path="dashboard" element={<DashboardPage />} />
+                  <Route path="calendar" element={<CalendarPage />} />
+                  <Route path="settings" element={<SettingsPage />} />
+                </Route>
               </Route>
 
               <Route path="*" element={<NotFound />} />
