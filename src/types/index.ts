@@ -30,3 +30,10 @@ export interface Task {
 export interface TaskWithDate extends Task {
   date: string;
 }
+
+export interface Profile {
+  id: string;
+  full_name: string | null;
+  position: string | null;
+  phone: string | null;
+}
