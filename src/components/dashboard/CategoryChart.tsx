@@ -68,7 +68,7 @@ export function CategoryChart({ tasks, isLoading: isLoadingTasks }: CategoryChar
                   label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
                 >
                   {data.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={colorMap[entry.name] || '#cccccc'} />
+                    <Cell key={`cell-${index}`} fill={colorMap[entry.name] || '#cccccc'} stroke="none" />
                   ))}
                 </Pie>
                 <Tooltip />
