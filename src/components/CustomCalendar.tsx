@@ -2,63 +2,22 @@
 
 import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { DayPicker, DayContentProps, ClassNames } from "react-day-picker";
-import { format, isSameMonth } from "date-fns";
-
+import { DayPicker, ClassNames } from "react-day-picker";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
-import { TaskWithDate } from "@/types";
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker> & {
   className?: string;
   classNames?: ClassNames;
   showOutsideDays?: boolean;
-  tasks?: TaskWithDate[]; // Новый пропс для задач
-  dayContentRender?: (day: Date, tasksForDay: TaskWithDate[]) => React.ReactNode; // Новый пропс для кастомной отрисовки
 };
 
 function CustomCalendar({
   className,
   classNames,
   showOutsideDays = true,
-  tasks = [],
-  dayContentRender,
   ...props
 }: CalendarProps) {
-  // Группируем задачи по дате для эффективного поиска
-  const tasksByDate = React.useMemo(() => {
-    const map = new Map<string, TaskWithDate[]>();
-    tasks.forEach(task => {
-      const dateKey = format(new Date(task.date), 'yyyy-MM-dd');
-      if (!map.has(dateKey)) {
-        map.set(dateKey, []);
-      }
-      map.get(dateKey)?.push(task);
-    });
-    return map;
-  }, [tasks]);
-
-  // Определяем кастомный компонент для содержимого дня
-  const CustomDayContent = React.useCallback(({ day, displayMonth }: DayContentProps) => {
-    const dateKey = format(day, 'yyyy-MM-dd');
-    const tasksForDay = tasksByDate.get(dateKey) || [];
-    const isCurrentMonth = isSameMonth(day, displayMonth);
-
-    return (
-      <div className="relative flex flex-col items-center justify-center h-full w-full">
-        {/* Оригинальный номер дня */}
-        <span className="text-sm font-normal">{format(day, 'd')}</span>
-
-        {/* Кастомное содержимое, если предоставлено и есть задачи на этот день */}
-        {dayContentRender && tasksForDay.length > 0 && isCurrentMonth && (
-          <div className="absolute bottom-0 left-0 right-0 flex justify-center items-center pb-0.5">
-            {dayContentRender(day, tasksForDay)}
-          </div>
-        )}
-      </div>
-    );
-  }, [tasksByDate, dayContentRender]);
-
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
@@ -99,7 +58,6 @@ function CustomCalendar({
       components={{
         IconLeft: ({ ...props }) => <ChevronLeft className="h-4 w-4" />,
         IconRight: ({ ...props }) => <ChevronRight className="h-4 w-4" />,
-        DayContent: CustomDayContent, // Передаем кастомный DayContent компонент
       }}
       {...props}
     />

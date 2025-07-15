@@ -201,38 +201,9 @@ export default function CalendarPage() {
     });
   };
 
-  const { modifiers, modifiersStyles } = useMemo(() => {
-    const dayToFirstCategory: Record<string, string> = {};
-    allTaskInstances.forEach(inst => {
-        if (!inst.completed && !dayToFirstCategory[inst.date]) {
-            dayToFirstCategory[inst.date] = inst.category;
-        }
-    });
-
-    const mods: Record<string, Date[]> = {};
-    const styles: Record<string, React.CSSProperties> = {};
-
-    categories.forEach(cat => {
-        const modifierName = `has${cat.id}`;
-        mods[modifierName] = [];
-        styles[modifierName] = {
-            color: getContrastColor(cat.color),
-            backgroundColor: cat.color,
-        };
-    });
-
-    Object.entries(dayToFirstCategory).forEach(([dateKey, categoryName]) => {
-        const category = categories.find(c => c.name === categoryName);
-        if (category) {
-            const modifierName = `has${category.id}`;
-            if (mods[modifierName]) {
-                mods[modifierName].push(new Date(dateKey + "T00:00:00"));
-            }
-        }
-    });
-
-    return { modifiers: mods, modifiersStyles: styles };
-  }, [allTaskInstances, categories]);
+  // Временно убираем modifiers и modifiersStyles, так как они связаны с кастомной отрисовкой
+  const modifiers = {};
+  const modifiersStyles = {};
 
   const hourSlots = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
   const minuteSlots = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
@@ -254,33 +225,10 @@ export default function CalendarPage() {
     </div>
   );
 
-  // Функция для отрисовки содержимого дня в календаре
+  // Временно убираем renderDayContent
   const renderDayContent = React.useCallback((day: Date, tasksForDay: TaskWithDate[]) => {
-    const uniqueCategories = Array.from(new Set(tasksForDay.map(t => t.category)));
-    const categoriesToDisplay = uniqueCategories.slice(0, 3); // Показываем до 3 точек
-
-    return (
-        <div className="flex gap-0.5">
-            {categoriesToDisplay.map((categoryName, index) => {
-                const category = categories.find(c => c.name === categoryName);
-                if (category) {
-                    return (
-                        <span
-                            key={index}
-                            className="h-1.5 w-1.5 rounded-full"
-                            style={{ backgroundColor: category.color }}
-                            title={category.name}
-                        />
-                    );
-                }
-                return null;
-            })}
-            {uniqueCategories.length > 3 && (
-                <span className="text-[8px] leading-none text-muted-foreground">...</span>
-            )}
-        </div>
-    );
-  }, [categories]);
+    return null; // Ничего не рендерим
+  }, []);
 
   return (
     <>
@@ -295,11 +243,12 @@ export default function CalendarPage() {
                     onSelect={setDate}
                     className="rounded-md border"
                     locale={ru}
-                    modifiers={modifiers}
-                    modifiersStyles={modifiersStyles}
+                    modifiers={modifiers} // Временно пустые
+                    modifiersStyles={modifiersStyles} // Временно пустые
                     disabled={{ before: startOfDay(new Date()) }}
-                    tasks={allTaskInstances} // Передаем все задачи
-                    dayContentRender={renderDayContent} // Передаем функцию для отрисовки содержимого дня
+                    // Временно убираем tasks и dayContentRender
+                    // tasks={allTaskInstances} 
+                    // dayContentRender={renderDayContent} 
                 />
             </div>
             <div className="space-y-4">
