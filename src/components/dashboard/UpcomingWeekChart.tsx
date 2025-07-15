@@ -20,7 +20,7 @@ export function UpcomingWeekChart({ tasks, isLoading }: UpcomingWeekChartProps) 
       const date = addDays(today, i);
       const dayTasks = tasks.filter(t => !t.completed && isSameDay(parseISO(t.date), date));
       return {
-        name: format(date, "EEEEE", { locale: ru }), // Изменено на однобуквенное сокращение
+        name: format(date, "EEE", { locale: ru }), // Изменено на 'EEE' для формата 'Пн, Вт, Ср'
         date: format(date, "dd.MM"),
         Задачи: dayTasks.length,
       };
