@@ -1,5 +1,5 @@
 import React from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+// Временно удаляем импорты Card, CardContent, CardDescription, CardHeader, CardTitle
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/Auth";
 import { useProfileMutations } from "@/hooks/useProfileMutations";
@@ -96,12 +96,12 @@ export function ThemeColorPicker() {
 
   if (authLoading) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Внешний вид</CardTitle>
-          <CardDescription>Настройте внешний вид приложения.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4 pt-6">
+      <div className="border rounded-lg p-4"> {/* Заменено на div */}
+        <div className="pb-2"> {/* Заменено на div */}
+          <h2 className="text-lg font-semibold">Внешний вид</h2> {/* Заменено на h2 */}
+          <p className="text-sm text-muted-foreground">Настройте внешний вид приложения.</p> {/* Заменено на p */}
+        </div>
+        <div className="space-y-4 pt-6"> {/* Заменено на div */}
           <div className="flex items-center justify-between">
             <Skeleton className="h-6 w-32" />
             <Skeleton className="h-8 w-8 rounded-full" />
@@ -111,18 +111,18 @@ export function ThemeColorPicker() {
             <Skeleton className="h-8 w-8 rounded-full" />
             <Skeleton className="h-8 w-8 rounded-full" />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     );
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Внешний вид</CardTitle>
-        <CardDescription>Настройте тему и цвет акцента приложения.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4 pt-6">
+    <div className="border rounded-lg p-4"> {/* Заменено на div */}
+      <div className="pb-2"> {/* Заменено на div */}
+        <h2 className="text-lg font-semibold">Внешний вид</h2> {/* Заменено на h2 */}
+        <p className="text-sm text-muted-foreground">Настройте тему и цвет акцента приложения.</p> {/* Заменено на p */}
+      </div>
+      <div className="space-y-4 pt-6"> {/* Заменено на div */}
         <div className="flex items-center gap-4">
           <span className="font-medium">Тема приложения</span>
           <ThemeToggle />
@@ -150,7 +150,8 @@ export function ThemeColorPicker() {
               </Button>
             ))}
           </div>
-        </CardContent>
-    </Card>
+        </div>
+      </div>
+    </div>
   );
 }
