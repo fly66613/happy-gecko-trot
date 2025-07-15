@@ -62,6 +62,7 @@ export function CategoryChart({ tasks, isLoading: isLoadingTasks }: CategoryChar
                   cy="50%"
                   labelLine={false}
                   outerRadius={80}
+                  innerRadius={60} // Делаем кольцевую диаграмму
                   fill="#8884d8"
                   dataKey="value"
                   nameKey="name"
@@ -72,7 +73,12 @@ export function CategoryChart({ tasks, isLoading: isLoadingTasks }: CategoryChar
                   ))}
                 </Pie>
                 <Tooltip />
-                <Legend />
+                <Legend
+                  layout="horizontal" // Горизонтальное расположение
+                  align="center"      // Выравнивание по центру
+                  verticalAlign="bottom" // Размещение внизу
+                  wrapperStyle={{ paddingTop: '20px' }} // Добавляем отступ сверху
+                />
               </PieChart>
             </ResponsiveContainer>
           </div>
