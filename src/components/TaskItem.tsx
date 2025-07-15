@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Pencil, Trash2, Calendar, Clock, Paperclip } from "lucide-react";
 import { useCategories } from "./CategoryProvider";
+import { downloadFile } from "@/utils/file"; // Импорт новой утилиты
 
 const priorityStyles: Record<string, string> = {
   low: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
@@ -45,6 +46,13 @@ export function TaskItem({
   const category = categories.find(c => c.name === task.category);
   const categoryColor = category?.color || '#cccccc';
   const categoryTextColor = getContrastColor(categoryColor);
+
+  const handleDownload = (e: React.MouseEvent) => {
+    e.preventDefault(); // Предотвращаем стандартное поведение ссылки
+    if (task.file_url && task.file_name) {
+      downloadFile(task.file_url, task.file_name);
+    }
+  };
 
   return (
     <li className={cn("group", isCompleted && "opacity-60")}>
@@ -86,7 +94,7 @@ export function TaskItem({
                     target="_blank" 
                     rel="noopener noreferrer" 
                     className="flex items-center gap-1 hover:underline"
-                    download={task.file_name || undefined} // Добавлен атрибут download
+                    onClick={handleDownload} // Используем новую функцию для скачивания
                   >
                     <Paperclip className="h-3.5 w-3.5" />
                     <span>Вложение</span>
