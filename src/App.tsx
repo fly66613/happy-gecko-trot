@@ -12,6 +12,7 @@ import LoginPage from "./pages/LoginPage";
 import SignUpPage from "./pages/SignUpPage";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import SettingsPage from "./pages/SettingsPage";
+import AttachmentsPage from "./pages/AttachmentsPage"; // Импорт новой страницы
 import { CategoryProvider } from "./components/CategoryProvider";
 import { useEffect } from "react";
 
@@ -72,7 +73,7 @@ const AppContent = () => {
           }>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<DashboardPage />} />
-            {/* <Route path="calendar" element={<CalendarPage />} /> */}
+            <Route path="attachments" element={<AttachmentsPage />} /> {/* Новый маршрут */}
             <Route path="settings" element={<SettingsPage />} />
           </Route>
         </Route>
