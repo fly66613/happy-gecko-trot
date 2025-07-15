@@ -139,7 +139,7 @@ export function ThemeColorPicker() {
                   "h-8 w-8 rounded-full border-2",
                   currentThemeColor === theme.name && "border-primary"
                 )}
-                style={{ backgroundColor: `hsl(${theme.light.primary.split(' ')[0]} 50% 50%)` }} // Используем только оттенок для отображения
+                style={{ backgroundColor: `hsl(${theme.light.primary.split(' ')[0]} 50% 50%)` }}
                 onClick={() => handleThemeChange(theme.name)}
                 disabled={isUpdatingProfile}
               >
