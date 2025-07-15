@@ -117,6 +117,7 @@ export default function SettingsPage() {
               <Button onClick={handleLogout} variant="outline" className="w-full">Выйти из аккаунта</Button>
             </CardContent>
           </Card>
+          {/* Перемещенный блок "Внешний вид" */}
           <Card>
             <CardHeader>
               <CardTitle>Внешний вид</CardTitle>
@@ -128,6 +129,7 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         </div>
+        {/* CategoryManager остается на своем месте, но теперь после блока "Внешний вид" */}
         <CategoryManager />
       </div>
     </div>
