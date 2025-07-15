@@ -65,12 +65,6 @@ const themes = [
     dark: { primary: "329 82% 70%", foreground: "222.2 47.4% 11.2%" },
   },
   {
-    name: "emerald",
-    label: "Изумрудный",
-    light: { primary: "158 82% 39%", foreground: "0 0% 100%" },
-    dark: { primary: "158 82% 55%", foreground: "222.2 47.4% 11.2%" },
-  },
-  {
     name: "indigo",
     label: "Индиго",
     light: { primary: "239 82% 66%", foreground: "0 0% 100%" },

@@ -56,10 +56,6 @@ const themeColors = {
     light: { primary: "329 82% 60%", foreground: "0 0% 100%" },
     dark: { primary: "329 82% 70%", foreground: "222.2 47.4% 11.2%" },
   },
-  emerald: {
-    light: { primary: "158 82% 39%", foreground: "0 0% 100%" },
-    dark: { primary: "158 82% 55%", foreground: "222.2 47.4% 11.2%" },
-  },
   indigo: {
     light: { primary: "239 82% 66%", foreground: "0 0% 100%" },
     dark: { primary: "239 82% 75%", foreground: "222.2 47.4% 11.2%" },
