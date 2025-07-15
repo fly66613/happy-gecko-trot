@@ -80,7 +80,7 @@ export function ThemeColorPicker() {
         <CardDescription>Настройте тему и цвет акцента приложения.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 pt-6">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4"> {/* Изменено с justify-between на gap-4 */}
           <span className="font-medium">Тема приложения</span>
           <ThemeToggle />
         </div>
