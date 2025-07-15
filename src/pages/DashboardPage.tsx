@@ -21,7 +21,7 @@ export default function DashboardPage() {
   useEffect(() => {
     const timerId = setInterval(() => {
       setCurrentTime(new Date());
-    }, 60000); // Обновляем время каждую минуту
+    }, 10000); // Обновляем время каждые 10 секунд
     return () => clearInterval(timerId);
   }, []);
 
