@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { Calendar, LayoutDashboard, LogOut, Settings, User as UserIcon } from "lucide-react";
+import { LayoutDashboard, LogOut, Settings, User as UserIcon } from "lucide-react"; // Удален Calendar
 import { cn } from "@/lib/utils";
 import { useAuth } from "./Auth";
 import { Button } from "./ui/button";
@@ -11,10 +11,10 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Skeleton } from "./ui/skeleton"; // Импортируем Skeleton
+import { Skeleton } from "./ui/skeleton";
 
 export function Layout() {
-  const { signOut, user, profile, loading: authLoading } = useAuth(); // Получаем authLoading
+  const { signOut, user, profile, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -36,23 +36,16 @@ export function Layout() {
             <LayoutDashboard className="h-5 w-5" />
             <span>Дашборд</span>
           </NavLink>
-          <NavLink
-            to="/calendar"
-            className={({ isActive }) => cn("flex items-center gap-2 transition-colors hover:text-foreground", isActive ? "text-foreground font-semibold" : "text-muted-foreground")}
-          >
-            <Calendar className="h-5 w-5" />
-            <span>Календарь</span>
-          </NavLink>
+          {/* Удалена ссылка на Календарь */}
         </nav>
         <div className="ml-auto flex items-center gap-2">
           {authLoading ? (
-            <Skeleton className="h-6 w-32" /> // Скелетон для приветствия во время загрузки
+            <Skeleton className="h-6 w-32" />
           ) : (
             <h2 className="text-lg font-semibold text-foreground">
               Привет, {displayUserName}!
             </h2>
           )}
-          {/* ThemeToggle удален отсюда */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-8 w-8 rounded-full">
