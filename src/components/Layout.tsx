@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { Calendar, LayoutDashboard, LogOut } from "lucide-react";
+import { Calendar, LayoutDashboard, LogOut, Settings } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
 import { useAuth } from "./Auth";
@@ -32,6 +32,13 @@ export function Layout() {
           >
             <Calendar className="h-5 w-5" />
             <span>Календарь</span>
+          </NavLink>
+          <NavLink
+            to="/settings"
+            className={({ isActive }) => cn("flex items-center gap-2 transition-colors hover:text-foreground", isActive ? "text-foreground font-semibold" : "text-muted-foreground")}
+          >
+            <Settings className="h-5 w-5" />
+            <span>Настройки</span>
           </NavLink>
         </nav>
         <div className="ml-auto flex items-center gap-2">
