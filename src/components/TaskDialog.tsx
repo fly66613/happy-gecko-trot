@@ -178,7 +178,7 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
         <DialogHeader>
           <DialogTitle>{task ? "Редактировать задачу" : "Создать задачу"}</DialogTitle>
         </DialogHeader>
-        <div className="grid gap-4 py-4">
+        <div className="grid gap-2 py-4"> {/* Изменено с gap-4 на gap-2 */}
           <div className="grid gap-2">
             <Label htmlFor="text">Задача</Label>
             <Textarea id="text" value={text} onChange={(e) => setText(e.target.value)} />
