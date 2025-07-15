@@ -10,7 +10,7 @@ import { StatsCards } from "@/components/dashboard/StatsCards";
 import { CategoryChart } from "@/components/dashboard/CategoryChart";
 import { UpcomingWeekChart } from "@/components/dashboard/UpcomingWeekChart";
 import { useAuth } from "@/components/Auth";
-import { TaskFilterBar } from "@/components/TaskFilterBar"; // Импорт нового компонента
+// import { TaskFilterBar } from "@/components/TaskFilterBar"; // Удален импорт
 
 import { addDays, startOfToday, isBefore, isSameDay, isAfter, parseISO } from 'date-fns';
 
@@ -136,12 +136,11 @@ export default function DashboardPage() {
 
   return (
     <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
-      <DashboardHeader onAddTask={() => {
-        setSelectedTask(null);
-        setTaskDialogOpen(true);
-      }} />
-
-      <TaskFilterBar
+      <DashboardHeader
+        onAddTask={() => {
+          setSelectedTask(null);
+          setTaskDialogOpen(true);
+        }}
         selectedCategory={selectedCategory}
         setSelectedCategory={setSelectedCategory}
         selectedPriority={selectedPriority}
@@ -152,6 +151,8 @@ export default function DashboardPage() {
         setSortOrder={setSortOrder}
         onClearFilters={handleClearFilters}
       />
+
+      {/* <TaskFilterBar ... /> - Этот компонент теперь внутри DashboardHeader */}
 
       <div className="space-y-4">
         {dashboardSettings.showStatsCards && <StatsCards stats={stats} isLoading={isLoading} />}
