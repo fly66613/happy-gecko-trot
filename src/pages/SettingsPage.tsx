@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/components/Auth";
 import { CategoryManager } from "@/components/settings/CategoryManager";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,7 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { User, X } from "lucide-react";
 import { ImageCropperDialog } from "@/components/ImageCropperDialog";
 import { DashboardSettings } from "@/components/settings/DashboardSettings";
-import { ThemeColorPicker } from "@/components/settings/ThemeColorPicker"; // Импорт нового компонента
+import { ThemeColorPicker } from "@/components/settings/ThemeColorPicker"; // Импорт обновленного компонента
 
 export default function SettingsPage() {
   const { user, signOut, profile, loading: authLoading } = useAuth();
@@ -207,17 +206,7 @@ export default function SettingsPage() {
         </div>
         {/* Второй столбец: Внешний вид, Категории и Настройки дашборда */}
         <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Внешний вид</CardTitle>
-              <CardDescription>Настройте внешний вид приложения.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex items-center justify-between pt-6">
-              <span className="font-medium">Тема приложения</span>
-              <ThemeToggle />
-            </CardContent>
-          </Card>
-          <ThemeColorPicker /> {/* Добавлен новый компонент для выбора цвета */}
+          <ThemeColorPicker /> {/* Обновленный компонент, включающий переключатель темы */}
           <CategoryManager />
           <DashboardSettings />
         </div>

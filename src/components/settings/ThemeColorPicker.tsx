@@ -5,6 +5,7 @@ import { useProfileMutations } from "@/hooks/useProfileMutations";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "../ui/skeleton";
+import { ThemeToggle } from "@/components/ThemeToggle"; // Импортируем ThemeToggle
 
 // Определение доступных цветовых тем
 const themes = [
@@ -54,13 +55,19 @@ export function ThemeColorPicker() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Цвет акцента</CardTitle>
-          <CardDescription>Выберите цвет акцента для приложения.</CardDescription>
+          <CardTitle>Внешний вид</CardTitle>
+          <CardDescription>Настройте внешний вид приложения.</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-2 pt-6">
-          <Skeleton className="h-8 w-8 rounded-full" />
-          <Skeleton className="h-8 w-8 rounded-full" />
-          <Skeleton className="h-8 w-8 rounded-full" />
+        <CardContent className="space-y-4 pt-6">
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-8 w-8 rounded-full" />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Skeleton className="h-8 w-8 rounded-full" />
+            <Skeleton className="h-8 w-8 rounded-full" />
+            <Skeleton className="h-8 w-8 rounded-full" />
+          </div>
         </CardContent>
       </Card>
     );
@@ -69,29 +76,38 @@ export function ThemeColorPicker() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Цвет акцента</CardTitle>
-        <CardDescription>Выберите цвет акцента для приложения.</CardDescription>
+        <CardTitle>Внешний вид</CardTitle>
+        <CardDescription>Настройте тему и цвет акцента приложения.</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-wrap gap-2 pt-6">
-        {themes.map((theme) => (
-          <Button
-            key={theme.name}
-            variant="outline"
-            size="icon"
-            className={cn(
-              "h-8 w-8 rounded-full border-2",
-              currentThemeColor === theme.name && "border-primary"
-            )}
-            style={{ backgroundColor: `hsl(${theme.light.primary.split(' ')[0]} 50% 50%)` }} // Используем только оттенок для отображения
-            onClick={() => handleThemeChange(theme.name)}
-            disabled={isUpdatingProfile}
-          >
-            {currentThemeColor === theme.name && (
-              <Check className="h-4 w-4 text-white" />
-            )}
-            <span className="sr-only">{theme.label}</span>
-          </Button>
-        ))}
+      <CardContent className="space-y-4 pt-6">
+        <div className="flex items-center justify-between">
+          <span className="font-medium">Тема приложения</span>
+          <ThemeToggle />
+        </div>
+        <div className="space-y-2">
+          <p className="font-medium">Цвет акцента</p>
+          <div className="flex flex-wrap gap-2">
+            {themes.map((theme) => (
+              <Button
+                key={theme.name}
+                variant="outline"
+                size="icon"
+                className={cn(
+                  "h-8 w-8 rounded-full border-2",
+                  currentThemeColor === theme.name && "border-primary"
+                )}
+                style={{ backgroundColor: `hsl(${theme.light.primary.split(' ')[0]} 50% 50%)` }} // Используем только оттенок для отображения
+                onClick={() => handleThemeChange(theme.name)}
+                disabled={isUpdatingProfile}
+              >
+                {currentThemeColor === theme.name && (
+                  <Check className="h-4 w-4 text-white" />
+                )}
+                <span className="sr-only">{theme.label}</span>
+              </Button>
+            ))}
+          </div>
+        </div>
       </CardContent>
     </Card>
   );
