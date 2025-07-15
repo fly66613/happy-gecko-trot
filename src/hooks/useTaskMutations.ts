@@ -4,6 +4,7 @@ import { Task, TaskWithDate } from "@/types";
 import { showSuccess, showError } from "@/utils/toast";
 import { v4 as uuidv4 } from "uuid";
 import { useAuth } from "@/components/Auth";
+import { scheduleTaskNotification, cancelTaskNotification } from "@/utils/notifications"; // Импорт функций уведомлений
 
 const getFileExtension = (filename: string) => {
   const lastDot = filename.lastIndexOf('.');
@@ -62,6 +63,11 @@ export const useTaskMutations = () => {
         .insert([{ ...newTask, file_url, file_name, user_id: user.id }])
         .select();
       if (error) throw new Error(error.message);
+      
+      // Планируем уведомление после успешного создания
+      if (data?.[0]) {
+        await scheduleTaskNotification({ ...data[0], date: data[0].start_date });
+      }
       return data?.[0];
     },
     onSuccess: () => {
@@ -85,7 +91,7 @@ export const useTaskMutations = () => {
 
       const { data: currentTask, error: fetchError } = await supabase
         .from("reminders")
-        .select("file_url")
+        .select("file_url, start_date, time, completed, recurrence_rule, completed_instances") // Добавлены поля для уведомлений
         .eq("id", updatedTask.id)
         .single();
       if (fetchError) throw new Error(`Не удалось получить текущую задачу: ${fetchError.message}`);
@@ -122,6 +128,17 @@ export const useTaskMutations = () => {
         .eq("id", updatedTask.id)
         .select();
       if (error) throw new Error(error.message);
+
+      // Обновляем или отменяем уведомление после успешного обновления
+      if (data?.[0]) {
+        const taskInstanceForNotification: TaskWithDate = {
+          ...data[0],
+          date: updatedTask.start_date || currentTask.start_date, // Используем новую дату, если она есть, иначе старую
+          completed: updatedTask.completed !== undefined ? updatedTask.completed : currentTask.completed,
+          completed_instances: updatedTask.completed_instances || currentTask.completed_instances || {},
+        };
+        await scheduleTaskNotification(taskInstanceForNotification);
+      }
       return data?.[0];
     },
     onSuccess: () => {
@@ -151,6 +168,7 @@ export const useTaskMutations = () => {
       if (deleteSeries) {
         const { error } = await supabase.from("reminders").delete().eq("id", task.id);
         if (error) throw new Error(error.message);
+        await cancelTaskNotification(task.id, task.date); // Отменяем уведомление для всей серии
       } else {
         const newDeletedInstances = { ...task.deleted_instances, [task.date]: true };
         const { error } = await supabase
@@ -158,6 +176,7 @@ export const useTaskMutations = () => {
           .update({ deleted_instances: newDeletedInstances })
           .eq("id", task.id);
         if (error) throw new Error(error.message);
+        await cancelTaskNotification(task.id, task.date); // Отменяем уведомление для конкретного экземпляра
       }
     },
     onSuccess: () => {
@@ -170,17 +189,36 @@ export const useTaskMutations = () => {
   const toggleCompleteMutation = useMutation({
     mutationFn: async (task: TaskWithDate) => {
       let payload: Partial<Task>;
+      let newCompletedStatus: boolean;
+
       if (task.recurrence_rule === "none") {
-        payload = { completed: !task.completed };
+        newCompletedStatus = !task.completed;
+        payload = { completed: newCompletedStatus };
       } else {
         const newCompletedInstances = {
           ...task.completed_instances,
           [task.date]: !task.completed_instances[task.date],
         };
+        newCompletedStatus = newCompletedInstances[task.date];
         payload = { completed_instances: newCompletedInstances };
       }
+      
       const { error } = await supabase.from("reminders").update(payload).eq("id", task.id);
       if (error) throw new Error(error.message);
+
+      // Отменяем или планируем уведомление в зависимости от нового статуса
+      if (newCompletedStatus) {
+        await cancelTaskNotification(task.id, task.date);
+      } else {
+        // Получаем актуальные данные задачи, чтобы scheduleTaskNotification мог корректно работать
+        const { data: updatedTaskData, error: fetchError } = await supabase
+          .from("reminders")
+          .select('*')
+          .eq("id", task.id)
+          .single();
+        if (fetchError) throw new Error(`Не удалось получить обновленную задачу: ${fetchError.message}`);
+        await scheduleTaskNotification({ ...updatedTaskData, date: task.date });
+      }
     },
     onSuccess,
     onError,

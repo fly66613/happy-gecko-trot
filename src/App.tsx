@@ -14,6 +14,7 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import SettingsPage from "./pages/SettingsPage";
 import { CategoryProvider } from "./components/CategoryProvider";
 import { useEffect } from "react";
+import { requestNotificationPermissions } from "./utils/notifications"; // Импорт функции запроса разрешений
 
 const queryClient = new QueryClient();
 
@@ -55,6 +56,11 @@ const AppContent = () => {
     document.documentElement.style.setProperty('--theme-primary-dark', colors.primary);
     document.documentElement.style.setProperty('--theme-primary-foreground-dark', colors.foreground);
   }, [profile?.theme_color, theme]);
+
+  useEffect(() => {
+    // Запрашиваем разрешения на уведомления при загрузке приложения
+    requestNotificationPermissions();
+  }, []);
 
   return (
     <>
