@@ -70,18 +70,6 @@ const themes = [
     light: { primary: "158 82% 39%", foreground: "0 0% 100%" },
     dark: { primary: "158 82% 55%", foreground: "222.2 47.4% 11.2%" },
   },
-  {
-    name: "indigo",
-    label: "Индиго",
-    light: { primary: "239 82% 66%", foreground: "0 0% 100%" },
-    dark: { primary: "239 82% 75%", foreground: "222.2 47.4% 11.2%" },
-  },
-  {
-    name: "sky-blue",
-    label: "Небесно-голубой",
-    light: { primary: "203 92% 48%", foreground: "0 0% 100%" },
-    dark: { primary: "203 92% 60%", foreground: "222.2 47.4% 11.2%" },
-  },
 ];
 
 export function ThemeColorPicker() {
@@ -129,7 +117,7 @@ export function ThemeColorPicker() {
         </div>
         <div className="space-y-2">
           <p className="font-medium">Цвет акцента</p>
-          <div className="flex flex-wrap gap-2"> {/* Изменено: добавлен flex-wrap, удален overflow-x-auto и pb-2 */}
+          <div className="flex flex-wrap gap-2">
             {themes.map((theme) => (
               <Button
                 key={theme.name}
