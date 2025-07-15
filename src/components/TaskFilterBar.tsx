@@ -47,7 +47,7 @@ export function TaskFilterBar({
   ];
 
   return (
-    <div className="flex flex-wrap items-center gap-3 p-4 border rounded-lg">
+    <div className="flex flex-wrap items-center gap-3 p-4 rounded-lg">
       <Filter className="h-5 w-5 text-muted-foreground" />
       <span className="font-medium text-sm text-muted-foreground">Фильтры:</span>
 
