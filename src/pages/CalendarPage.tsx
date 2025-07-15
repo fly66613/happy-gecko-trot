@@ -5,7 +5,7 @@ import { Calendar as CalendarIcon, Search, Paperclip, X } from "lucide-react";
 import { useTasks } from "@/hooks/useTasks";
 import { useTaskMutations } from "@/hooks/useTaskMutations";
 import { TaskWithDate, Priority, RecurrenceRule } from "@/types";
-import { Calendar } from "@/components/ui/calendar";
+import { CustomCalendar } from "@/components/CustomCalendar"; // Изменено на CustomCalendar
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
@@ -36,7 +36,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { TaskItem } from "@/components/TaskItem";
 import { useCategories } from "@/components/CategoryProvider";
-import { showSuccess } from "@/utils/toast"; // Импортируем showSuccess
+import { showSuccess } from "@/utils/toast";
 
 export default function CalendarPage() {
   const { categories, isLoading: isLoadingCategories } = useCategories();
@@ -63,14 +63,14 @@ export default function CalendarPage() {
   const [recurrenceEndDate, setRecurrenceEndDate] = useState<Date | undefined>();
   const [file, setFile] = useState<File | null>(null);
   const [removeExistingFile, setRemoveExistingFile] = useState(false);
-  const [taskNotes, setTaskNotes] = useState<string>(""); // Новое состояние для заметок
+  const [taskNotes, setTaskNotes] = useState<string>("");
 
   const [editingTask, setEditingTask] = useState<TaskWithDate | null>(null);
   const [deleteDialogState, setDeleteDialogState] = useState<{ open: boolean; task?: TaskWithDate }>({ open: false });
 
   const timeoutIds = useRef(new Map<string, NodeJS.Timeout>());
   const { tasks: allTaskInstances, isLoading: isLoadingTasks } = useTasks();
-  const { createTask, isCreating, updateTask, isUpdating, deleteTask } = useTaskMutations();
+  const { createTask, isCreating, updateTask, deleteTask } = useTaskMutations();
 
   const isLoading = isLoadingTasks || isLoadingCategories;
 
@@ -97,7 +97,7 @@ export default function CalendarPage() {
 
   const completedTasks = useMemo(() => filteredInstances
     .filter(r => r.completed)
-    .sort((a, b) => new Date(`${b.date}T${b.time}`).getTime() - new Date(`${a.date}T${a.time}`).getTime()),
+    .sort((a, b) => new Date(`${b.date}T${b.time}`).getTime() - new Date(`${a.date}T${b.time}`).getTime()),
     [filteredInstances]
   );
 
@@ -110,8 +110,8 @@ export default function CalendarPage() {
       if (msUntil > 0) {
         const timeoutId = setTimeout(() => {
           showSuccess(`Напоминание: ${task.text}`, {
-            description: `Время: ${task.time.substring(0, 5)}, Категория: ${task.category}`, // Отображаем только ЧЧ:ММ
-            duration: 0, // Делаем тост липким
+            description: `Время: ${task.time.substring(0, 5)}, Категория: ${task.category}`,
+            duration: 0,
           });
           timeoutIds.current.delete(task.id + task.date);
         }, msUntil);
@@ -140,7 +140,7 @@ export default function CalendarPage() {
     setDate(new Date());
     clearFile();
     setRemoveExistingFile(false);
-    setTaskNotes(""); // Очищаем заметки
+    setTaskNotes("");
   };
 
   const handleSaveTask = () => {
@@ -157,7 +157,7 @@ export default function CalendarPage() {
       recurrence_rule: recurrenceRule,
       recurrence_end_date: recurrenceEndDate ? format(recurrenceEndDate, "yyyy-MM-dd") : null,
       start_date: newDateKey,
-      notes: taskNotes.trim() || null, // Добавляем заметки
+      notes: taskNotes.trim() || null,
     };
 
     if (editingTask) {
@@ -192,7 +192,7 @@ export default function CalendarPage() {
     setRecurrenceEndDate(task.recurrence_end_date ? new Date(task.recurrence_end_date + "T00:00:00") : undefined);
     clearFile();
     setRemoveExistingFile(false);
-    setTaskNotes(task.notes || ""); // Устанавливаем заметки из задачи
+    setTaskNotes(task.notes || "");
   };
 
   const handleDelete = (task: TaskWithDate, deleteSeries: boolean) => {
@@ -254,13 +254,54 @@ export default function CalendarPage() {
     </div>
   );
 
+  // Функция для отрисовки содержимого дня в календаре
+  const renderDayContent = React.useCallback((day: Date, tasksForDay: TaskWithDate[]) => {
+    const uniqueCategories = Array.from(new Set(tasksForDay.map(t => t.category)));
+    const categoriesToDisplay = uniqueCategories.slice(0, 3); // Показываем до 3 точек
+
+    return (
+        <div className="flex gap-0.5">
+            {categoriesToDisplay.map((categoryName, index) => {
+                const category = categories.find(c => c.name === categoryName);
+                if (category) {
+                    return (
+                        <span
+                            key={index}
+                            className="h-1.5 w-1.5 rounded-full"
+                            style={{ backgroundColor: category.color }}
+                            title={category.name}
+                        />
+                    );
+                }
+                return null;
+            })}
+            {uniqueCategories.length > 3 && (
+                <span className="text-[8px] leading-none text-muted-foreground">...</span>
+            )}
+        </div>
+    );
+  }, [categories]);
+
   return (
     <>
       <div className="container mx-auto">
         <h1 className="text-3xl font-bold mb-6">Календарь Задач</h1>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
           <div className="space-y-8">
-            <div className="flex justify-center"><Calendar mode="single" selected={date} onSelect={setDate} className="rounded-md border" locale={ru} modifiers={modifiers} modifiersStyles={modifiersStyles} disabled={{ before: startOfDay(new Date()) }} /></div>
+            <div className="flex justify-center">
+                <CustomCalendar // Используем CustomCalendar
+                    mode="single"
+                    selected={date}
+                    onSelect={setDate}
+                    className="rounded-md border"
+                    locale={ru}
+                    modifiers={modifiers}
+                    modifiersStyles={modifiersStyles}
+                    disabled={{ before: startOfDay(new Date()) }}
+                    tasks={allTaskInstances} // Передаем все задачи
+                    dayContentRender={renderDayContent} // Передаем функцию для отрисовки содержимого дня
+                />
+            </div>
             <div className="space-y-4">
               <div className="space-y-2">
                 <Textarea value={taskText} onChange={(e) => setTaskText(e.target.value)} placeholder={editingTask ? "Редактировать задачу..." : "Добавить новую задачу..."} />
