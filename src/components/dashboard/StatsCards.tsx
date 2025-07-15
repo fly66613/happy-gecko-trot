@@ -1,14 +1,16 @@
 "use client";
 
-import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TaskWithDate } from "@/types";
-import { isToday, isPast, parseISO } from "date-fns";
 import { AlertTriangle, CalendarCheck, CalendarClock, ListTodo } from "lucide-react";
 
 interface StatsCardsProps {
-  tasks: TaskWithDate[];
+  stats: {
+    overdue: number;
+    today: number;
+    upcoming: number;
+    totalActive: number;
+  };
   isLoading: boolean;
 }
 
@@ -28,21 +30,7 @@ const StatCard = ({ title, value, icon, isLoading }: { title: string; value: num
   </Card>
 );
 
-export function StatsCards({ tasks, isLoading }: StatsCardsProps) {
-  const stats = useMemo(() => {
-    const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
-
-    const activeTasks = tasks.filter(t => !t.completed);
-    
-    const overdue = activeTasks.filter(t => new Date(`${t.date}T${t.time}`) < now && t.date !== todayStr).length;
-    const today = activeTasks.filter(t => isToday(parseISO(t.date))).length;
-    const upcoming = activeTasks.filter(t => new Date(`${t.date}T${t.time}`) > now && !isToday(parseISO(t.date))).length;
-    const totalActive = activeTasks.length;
-
-    return { overdue, today, upcoming, totalActive };
-  }, [tasks]);
-
+export function StatsCards({ stats, isLoading }: StatsCardsProps) {
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
       <StatCard title="Всего активных задач" value={stats.totalActive} icon={<ListTodo className="h-4 w-4 text-muted-foreground" />} isLoading={isLoading} />

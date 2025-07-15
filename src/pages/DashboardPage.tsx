@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTasks } from "@/hooks/useTasks";
 import { TaskWithDate } from "@/types";
 
@@ -13,18 +13,30 @@ import { UpcomingWeekChart } from "@/components/dashboard/UpcomingWeekChart";
 import { addDays, startOfToday, endOfWeek, isBefore, isSameDay, isAfter } from 'date-fns';
 
 export default function DashboardPage() {
+  const [currentTime, setCurrentTime] = useState(new Date());
   const [isTaskDialogOpen, setTaskDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<TaskWithDate | null>(null);
 
-  const { tasks: allTasks, isLoading } = useTasks();
+  useEffect(() => {
+    const timerId = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 60000); // Обновляем время каждую минуту
+    return () => clearInterval(timerId);
+  }, []);
 
-  const today = startOfToday();
+  const { tasks: allTasks, isLoading } = useTasks();
 
   const activeTasks = allTasks.filter(t => !t.completed);
 
-  const overdueTasks = activeTasks.filter(t => isBefore(new Date(t.date), today));
-  const todayTasks = activeTasks.filter(t => isSameDay(new Date(t.date), today));
+  // Обновленная логика с учетом времени
+  const overdueTasks = activeTasks.filter(t => isBefore(new Date(`${t.date}T${t.time}`), currentTime));
+  const todayTasks = activeTasks.filter(t => 
+    isSameDay(new Date(t.date), currentTime) && 
+    isAfter(new Date(`${t.date}T${t.time}`), currentTime)
+  );
+
+  const today = startOfToday();
   const tomorrowTasks = activeTasks.filter(t => isSameDay(new Date(t.date), addDays(today, 1)));
   const thisWeekTasks = activeTasks.filter(t => {
     const taskDate = new Date(t.date);
@@ -54,6 +66,13 @@ export default function DashboardPage() {
     setDeleteDialogOpen(false);
   };
 
+  const stats = {
+    totalActive: activeTasks.length,
+    today: activeTasks.filter(t => isSameDay(new Date(t.date), currentTime)).length,
+    overdue: overdueTasks.length,
+    upcoming: activeTasks.filter(t => isAfter(new Date(t.date), today)).length
+  };
+
   return (
     <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
       <DashboardHeader onAddTask={() => {
@@ -62,7 +81,7 @@ export default function DashboardPage() {
       }} />
 
       <div className="space-y-4">
-        <StatsCards tasks={allTasks} isLoading={isLoading} />
+        <StatsCards stats={stats} isLoading={isLoading} />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
           <div className="col-span-4">
             <UpcomingWeekChart tasks={allTasks} isLoading={isLoading} />
