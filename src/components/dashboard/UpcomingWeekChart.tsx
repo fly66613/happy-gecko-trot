@@ -60,7 +60,13 @@ export function UpcomingWeekChart({ tasks, isLoading }: UpcomingWeekChartProps) 
                 }}
                 labelFormatter={(value, payload) => `${value} (${payload[0]?.payload.date})`}
               />
-              <Bar dataKey="Задачи" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+              <defs>
+                <linearGradient id="colorTasks" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
+                  <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                </linearGradient>
+              </defs>
+              <Bar dataKey="Задачи" fill="url(#colorTasks)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

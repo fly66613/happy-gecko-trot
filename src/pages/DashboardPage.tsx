@@ -38,12 +38,8 @@ export default function DashboardPage() {
 
   const today = startOfToday();
   const tomorrowTasks = activeTasks.filter(t => isSameDay(new Date(t.date), addDays(today, 1)));
-  const thisWeekTasks = activeTasks.filter(t => {
-    const taskDate = new Date(t.date);
-    const tomorrow = addDays(today, 1);
-    const endOfWeekDate = endOfWeek(today, { weekStartsOn: 1 });
-    return isAfter(taskDate, tomorrow) && !isAfter(taskDate, endOfWeekDate);
-  });
+  
+  // Предстоящие задачи: после конца текущей недели
   const upcomingTasks = activeTasks.filter(t => {
     const taskDate = new Date(t.date);
     const endOfWeekDate = endOfWeek(today, { weekStartsOn: 1 });
@@ -92,11 +88,10 @@ export default function DashboardPage() {
         </div>
       </div>
       
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 items-start">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-start">
         <TaskSection title="Просроченные" tasks={overdueTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />
         <TaskSection title="На сегодня" tasks={todayTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />
         <TaskSection title="На завтра" tasks={tomorrowTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />
-        <TaskSection title="На этой неделе" tasks={thisWeekTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />
         <TaskSection title="Предстоящие" tasks={upcomingTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />
       </div>
 
