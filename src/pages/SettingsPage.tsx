@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useNavigate } from "react-router-dom";
 import { useProfileMutations } from "@/hooks/useProfileMutations";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { User, X } from "lucide-react";
 
 export default function SettingsPage() {
   const { user, signOut, profile, loading: authLoading } = useAuth();
@@ -19,6 +21,8 @@ export default function SettingsPage() {
   const [patronymic, setPatronymic] = useState(profile?.patronymic || "");
   const [position, setPosition] = useState(profile?.position || "");
   const [phone, setPhone] = useState(profile?.phone || "");
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [removeAvatar, setRemoveAvatar] = useState(false);
 
   useEffect(() => {
     if (profile) {
@@ -27,6 +31,8 @@ export default function SettingsPage() {
       setPatronymic(profile.patronymic || "");
       setPosition(profile.position || "");
       setPhone(profile.phone || "");
+      setAvatarFile(null); // Reset file input on profile load
+      setRemoveAvatar(false); // Reset remove flag
     }
   }, [profile]);
 
@@ -37,12 +43,27 @@ export default function SettingsPage() {
 
   const handleSaveProfile = () => {
     updateProfile({
-      first_name: firstName.trim() || null,
-      last_name: lastName.trim() || null,
-      patronymic: patronymic.trim() || null,
-      position: position.trim() || null,
-      phone: phone.trim() || null,
+      updates: {
+        first_name: firstName.trim() || null,
+        last_name: lastName.trim() || null,
+        patronymic: patronymic.trim() || null,
+        position: position.trim() || null,
+        phone: phone.trim() || null,
+      },
+      avatarFile,
+      removeAvatar,
     });
+  };
+
+  const clearAvatarFile = () => {
+    setAvatarFile(null);
+    const fileInput = document.getElementById('avatar-input') as HTMLInputElement;
+    if (fileInput) fileInput.value = "";
+  };
+
+  const handleRemoveExistingAvatar = () => {
+    setRemoveAvatar(true);
+    clearAvatarFile();
   };
 
   return (
@@ -60,6 +81,42 @@ export default function SettingsPage() {
               <div className="flex items-center justify-start gap-2">
                 <span className="text-muted-foreground">Email:</span>
                 <span className="font-medium">{user?.email}</span>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="avatar">Аватар</Label>
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-20 w-20">
+                    {profile?.avatar_url && !removeAvatar && (
+                      <AvatarImage src={profile.avatar_url} alt="Аватар пользователя" />
+                    )}
+                    <AvatarFallback>
+                      <User className="h-10 w-10 text-muted-foreground" />
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex flex-col gap-2 flex-1">
+                    {avatarFile ? (
+                      <div className="flex items-center justify-between text-sm p-2 bg-muted rounded-md">
+                        <div className="flex items-center gap-2 truncate">
+                          <span className="truncate">{avatarFile.name}</span>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={clearAvatarFile}>
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <Input id="avatar-input" type="file" accept="image/*" onChange={(e) => {
+                        setAvatarFile(e.target.files?.[0] || null);
+                        setRemoveAvatar(false);
+                      }} />
+                    )}
+                    {profile?.avatar_url && !removeAvatar && !avatarFile && (
+                      <Button variant="outline" size="sm" onClick={handleRemoveExistingAvatar}>
+                        Удалить аватар
+                      </Button>
+                    )}
+                  </div>
+                </div>
               </div>
 
               <div className="space-y-2">

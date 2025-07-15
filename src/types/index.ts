@@ -38,4 +38,5 @@ export interface Profile {
   patronymic: string | null; // Новое поле
   position: string | null;
   phone: string | null;
+  avatar_url: string | null; // Добавлено новое поле для URL аватара
 }
