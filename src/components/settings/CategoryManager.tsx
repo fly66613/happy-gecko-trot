@@ -23,6 +23,7 @@ const predefinedColors = [
   "#ec4899", // Pink
   "#10b981", // Emerald
   "#6366f1", // Indigo
+  "#0ea5e9", // Sky Blue (новый цвет)
 ];
 
 export function CategoryManager() {
@@ -123,14 +124,14 @@ export function CategoryManager() {
                 {/* Поле для отображения HEX-кода и ручного ввода */}
                 <Input type="text" value={color} onChange={(e) => setColor(e.target.value)} className="flex-1" />
               </div>
-              <div className="flex flex-wrap gap-2 mt-2">
+              <div className="flex gap-2 mt-2 overflow-x-auto pb-2"> {/* Изменено для одной линии с прокруткой */}
                 {predefinedColors.map((predefinedColor) => (
                   <Button
                     key={predefinedColor}
                     variant="outline"
                     size="icon"
                     className={cn(
-                      "h-8 w-8 rounded-full border-2",
+                      "h-8 w-8 rounded-full border-2 flex-shrink-0", // Добавлен flex-shrink-0
                       color === predefinedColor && "border-primary"
                     )}
                     style={{ backgroundColor: predefinedColor }}
