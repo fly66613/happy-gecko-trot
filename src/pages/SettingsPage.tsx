@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { useProfileMutations } from "@/hooks/useProfileMutations";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { User, X } from "lucide-react";
+import { ImageCropperDialog } from "@/components/ImageCropperDialog"; // Импорт нового компонента
 
 export default function SettingsPage() {
   const { user, signOut, profile, loading: authLoading } = useAuth();
@@ -21,8 +22,12 @@ export default function SettingsPage() {
   const [patronymic, setPatronymic] = useState(profile?.patronymic || "");
   const [position, setPosition] = useState(profile?.position || "");
   const [phone, setPhone] = useState(profile?.phone || "");
-  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarFile, setAvatarFile] = useState<File | Blob | null>(null); // Может быть File или Blob
   const [removeAvatar, setRemoveAvatar] = useState(false);
+
+  // Состояния для диалога обрезки
+  const [isCropperOpen, setIsCropperOpen] = useState(false);
+  const [imageSrcForCropper, setImageSrcForCropper] = useState<string | null>(null);
 
   useEffect(() => {
     if (profile) {
@@ -66,6 +71,26 @@ export default function SettingsPage() {
     clearAvatarFile();
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.addEventListener('load', () => {
+        setImageSrcForCropper(reader.result as string);
+        setIsCropperOpen(true);
+      });
+      reader.readAsDataURL(file);
+      setRemoveAvatar(false); // Если выбран новый файл, отменяем удаление
+    }
+  };
+
+  const handleCroppedImage = (blob: Blob) => {
+    setAvatarFile(blob);
+    // Очищаем оригинальный input file, чтобы он не показывал старое имя файла
+    const fileInput = document.getElementById('avatar-input') as HTMLInputElement;
+    if (fileInput) fileInput.value = "";
+  };
+
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Настройки</h1>
@@ -87,28 +112,30 @@ export default function SettingsPage() {
                 <Label htmlFor="avatar">Аватар</Label>
                 <div className="flex items-center gap-4">
                   <Avatar className="h-20 w-20">
-                    {profile?.avatar_url && !removeAvatar && (
+                    {profile?.avatar_url && !removeAvatar && !avatarFile ? (
                       <AvatarImage src={profile.avatar_url} alt="Аватар пользователя" />
+                    ) : avatarFile instanceof Blob ? (
+                      <AvatarImage src={URL.createObjectURL(avatarFile)} alt="Предварительный просмотр аватара" />
+                    ) : (
+                      <AvatarFallback>
+                        <User className="h-10 w-10 text-muted-foreground" />
+                      </AvatarFallback>
                     )}
-                    <AvatarFallback>
-                      <User className="h-10 w-10 text-muted-foreground" />
-                    </AvatarFallback>
                   </Avatar>
                   <div className="flex flex-col gap-2 flex-1">
                     {avatarFile ? (
                       <div className="flex items-center justify-between text-sm p-2 bg-muted rounded-md">
                         <div className="flex items-center gap-2 truncate">
-                          <span className="truncate">{avatarFile.name}</span>
+                          <span className="truncate">
+                            {avatarFile instanceof File ? avatarFile.name : "обрезанное изображение"}
+                          </span>
                         </div>
                         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={clearAvatarFile}>
                           <X className="h-4 w-4" />
                         </Button>
                       </div>
                     ) : (
-                      <Input id="avatar-input" type="file" accept="image/*" onChange={(e) => {
-                        setAvatarFile(e.target.files?.[0] || null);
-                        setRemoveAvatar(false);
-                      }} />
+                      <Input id="avatar-input" type="file" accept="image/*" onChange={handleFileChange} />
                     )}
                     {profile?.avatar_url && !removeAvatar && !avatarFile && (
                       <Button variant="outline" size="sm" onClick={handleRemoveExistingAvatar}>
@@ -191,6 +218,15 @@ export default function SettingsPage() {
           <CategoryManager />
         </div>
       </div>
+
+      {imageSrcForCropper && (
+        <ImageCropperDialog
+          isOpen={isCropperOpen}
+          onOpenChange={setIsCropperOpen}
+          imageSrc={imageSrcForCropper}
+          onCroppedImage={handleCroppedImage}
+        />
+      )}
     </div>
   );
 }

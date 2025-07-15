@@ -5,12 +5,15 @@ import { showSuccess, showError } from "@/utils/toast";
 import { useAuth } from "@/components/Auth";
 import { v4 as uuidv4 } from "uuid";
 
-const getFileExtension = (filename: string) => {
-  const lastDot = filename.lastIndexOf('.');
-  if (lastDot === -1) {
-    return '';
+const getFileExtensionFromBlob = (blob: Blob): string => {
+  const mimeType = blob.type;
+  switch (mimeType) {
+    case 'image/jpeg': return '.jpeg';
+    case 'image/png': return '.png';
+    case 'image/gif': return '.gif';
+    case 'image/webp': return '.webp';
+    default: return '.bin'; // Fallback for unknown types
   }
-  return filename.substring(lastDot);
 };
 
 export const useProfileMutations = () => {
@@ -21,7 +24,7 @@ export const useProfileMutations = () => {
     mutationFn: async (
       { updates, avatarFile, removeAvatar }: {
         updates: Partial<Profile>;
-        avatarFile?: File | null;
+        avatarFile?: File | Blob | null; // Теперь может быть File или Blob
         removeAvatar?: boolean;
       }
     ) => {
@@ -53,11 +56,11 @@ export const useProfileMutations = () => {
 
       // Handle new avatar upload
       if (avatarFile) {
-        const extension = getFileExtension(avatarFile.name);
+        const extension = getFileExtensionFromBlob(avatarFile); // Используем новую утилиту
         const storageKey = `${user.id}/${uuidv4()}${extension}`;
         const { error: uploadError } = await supabase.storage
           .from("avatars")
-          .upload(storageKey, avatarFile, {
+          .upload(storageKey, avatarFile, { // Supabase upload method accepts Blob directly
             cacheControl: '3600',
             upsert: false
           });
