@@ -69,19 +69,8 @@ export function TaskItem({
               {task.text}
             </label>
             
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Badge
-                variant="outline"
-                className="border-transparent"
-                style={{ backgroundColor: categoryColor, color: categoryTextColor }}
-              >
-                {task.category}
-              </Badge>
-              <Badge variant="outline" className={cn("border-transparent", priorityStyles[task.priority])}>{priorityDisplay[task.priority]}</Badge>
-            </div>
-
             {!isCompact && (
-              <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
+              <div className="flex items-center gap-4 text-sm text-muted-foreground">
                 <div className="flex items-center gap-1">
                   <Calendar className="h-3.5 w-3.5" />
                   <span>{format(parseISO(task.date), "d MMMM yyyy", { locale: ru })}</span>
@@ -98,6 +87,17 @@ export function TaskItem({
                 )}
               </div>
             )}
+
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Badge
+                variant="outline"
+                className="border-transparent"
+                style={{ backgroundColor: categoryColor, color: categoryTextColor }}
+              >
+                {task.category}
+              </Badge>
+              <Badge variant="outline" className={cn("border-transparent", priorityStyles[task.priority])}>{priorityDisplay[task.priority]}</Badge>
+            </div>
           </div>
 
           {showControls && (
