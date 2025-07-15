@@ -99,7 +99,7 @@ export default function SettingsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="phone">Телефон</Kabel>
+                <Label htmlFor="phone">Телефон</Label>
                 <Input
                   id="phone"
                   value={phone}
