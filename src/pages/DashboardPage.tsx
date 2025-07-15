@@ -80,25 +80,9 @@ export default function DashboardPage() {
     upcoming: upcomingTasks.length
   };
 
-  // Используем first_name для отображения
-  const displayUserName = profile?.first_name || user?.email || "Пользователь";
-
   return (
     <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
-      <div className="mb-6 p-6"> {/* Убрал Card и CardContent, оставил только div с padding и margin */}
-        {authLoading ? (
-          <div className="space-y-2">
-            <Skeleton className="h-8 w-3/4" />
-            <Skeleton className="h-5 w-1/2" />
-          </div>
-        ) : (
-          <>
-            <h2 className="text-2xl font-bold">
-              Привет, {displayUserName}!
-            </h2>
-          </>
-        )}
-      </div>
+      {/* Блок приветствия удален отсюда */}
 
       <DashboardHeader onAddTask={() => {
         setSelectedTask(null);

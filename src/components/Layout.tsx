@@ -12,9 +12,10 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Skeleton } from "./ui/skeleton"; // Импортируем Skeleton
 
 export function Layout() {
-  const { signOut, user, profile } = useAuth();
+  const { signOut, user, profile, loading: authLoading } = useAuth(); // Получаем authLoading
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -45,6 +46,13 @@ export function Layout() {
           </NavLink>
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          {authLoading ? (
+            <Skeleton className="h-6 w-32" /> // Скелетон для приветствия во время загрузки
+          ) : (
+            <h2 className="text-lg font-semibold text-foreground">
+              Привет, {displayUserName}!
+            </h2>
+          )}
           <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
