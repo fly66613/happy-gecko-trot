@@ -1,6 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Calendar, LayoutDashboard, LogOut, Settings, User as UserIcon } from "lucide-react";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
 import { useAuth } from "./Auth";
 import { Button } from "./ui/button";
@@ -53,7 +52,7 @@ export function Layout() {
               Привет, {displayUserName}!
             </h2>
           )}
-          <ThemeToggle />
+          {/* ThemeToggle удален отсюда */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-8 w-8 rounded-full">
