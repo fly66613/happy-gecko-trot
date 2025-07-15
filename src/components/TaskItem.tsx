@@ -13,7 +13,7 @@ import { useCategories } from "./CategoryProvider";
 const priorityStyles: Record<string, string> = {
   low: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
   medium: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
-  high: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
+  high: "bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-200",
 };
 
 const priorityDisplay: Record<string, string> = {
@@ -78,7 +78,7 @@ export function TaskItem({
               </div>
               <div className="flex items-center gap-1">
                 <Clock className="h-3.5 w-3.5" />
-                <span>{task.time}</span>
+                <span>{task.time.substring(0, 5)}</span> {/* Отображаем только ЧЧ:ММ */}
               </div>
               {task.file_url && (
                   <a href={task.file_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:underline">

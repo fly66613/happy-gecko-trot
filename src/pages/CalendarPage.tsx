@@ -110,7 +110,7 @@ export default function CalendarPage() {
       if (msUntil > 0) {
         const timeoutId = setTimeout(() => {
           showSuccess(`Напоминание: ${task.text}`, {
-            description: `Время: ${task.time}, Категория: ${task.category}`,
+            description: `Время: ${task.time.substring(0, 5)}, Категория: ${task.category}`, // Отображаем только ЧЧ:ММ
             duration: 0, // Делаем тост липким
           });
           timeoutIds.current.delete(task.id + task.date);
