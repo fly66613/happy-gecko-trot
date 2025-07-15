@@ -49,6 +49,7 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Настройки</h1>
       <div className="grid gap-6 lg:grid-cols-2">
+        {/* Первый столбец: Профиль */}
         <div className="space-y-6">
           <Card>
             <CardHeader>
@@ -98,7 +99,7 @@ export default function SettingsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="phone">Телефон</Label>
+                <Label htmlFor="phone">Телефон</Kabel>
                 <Input
                   id="phone"
                   value={phone}
@@ -117,6 +118,9 @@ export default function SettingsPage() {
               <Button onClick={handleLogout} variant="outline" className="w-full">Выйти из аккаунта</Button>
             </CardContent>
           </Card>
+        </div>
+        {/* Второй столбец: Внешний вид и Категории */}
+        <div className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>Внешний вид</CardTitle>
@@ -127,11 +131,8 @@ export default function SettingsPage() {
               <ThemeToggle />
             </CardContent>
           </Card>
-          {/* CategoryManager теперь находится в той же колонке, после блока "Внешний вид" */}
           <CategoryManager />
         </div>
-        {/* Вторая колонка теперь может быть пустой или содержать другие элементы */}
-        <div></div>
       </div>
     </div>
   );
