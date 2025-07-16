@@ -15,6 +15,7 @@ import { format, startOfDay, getDay, setDay, getDate, getMonth, setDate, setMont
 import { ru } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { useCategories } from "./CategoryProvider";
+import { useProjects } from "./ProjectProvider"; // Импорт useProjects
 
 interface TaskDialogProps {
   isOpen: boolean;
@@ -40,6 +41,7 @@ const months = Array.from({ length: 12 }, (_, i) => ({
 
 export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogProps) {
   const { categories } = useCategories();
+  const { projects } = useProjects(); // Используем хук useProjects
   const [text, setText] = useState("");
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [taskHour, setTaskHour] = useState("09");
@@ -49,6 +51,7 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
   const [notes, setNotes] = useState<string>("");
   const [file, setFile] = useState<File | null>(null);
   const [removeExistingFile, setRemoveExistingFile] = useState(false);
+  const [projectId, setProjectId] = useState<string | null>(null); // Новое состояние для project_id
 
   // Новые состояния для повторений
   const [recurrenceRule, setRecurrenceRule] = useState<RecurrenceRule>("none");
@@ -89,6 +92,7 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
         setNotes(task.notes || "");
         clearFile();
         setRemoveExistingFile(false);
+        setProjectId(task.project_id || null); // Устанавливаем project_id
 
         // Загрузка данных повторения
         setRecurrenceRule(task.recurrence_rule);
@@ -108,6 +112,7 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
         setNotes("");
         clearFile();
         setRemoveExistingFile(false);
+        setProjectId(projects.length > 0 ? projects[0].id : null); // Устанавливаем первый проект по умолчанию
 
         // Сброс данных повторения
         setRecurrenceRule("none");
@@ -118,7 +123,7 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
         setRepeatMonth(getMonth(new Date()) + 1);
       }
     }
-  }, [task, isOpen, categories]);
+  }, [task, isOpen, categories, projects]); // Добавлен projects в зависимости
 
   const handleSave = () => {
     if (!text.trim() || !date || !category) return;
@@ -139,6 +144,7 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
       repeat_days_of_week: null,
       repeat_month_day: null,
       repeat_month: null,
+      project_id: projectId, // Добавляем project_id
     };
 
     // Добавляем специфичные поля для правил повторения
@@ -228,6 +234,16 @@ export function TaskDialog({ isOpen, onOpenChange, onClose, task }: TaskDialogPr
                     <SelectContent><SelectItem value="low">Низкий</SelectItem><SelectItem value="medium">Средний</SelectItem><SelectItem value="high">Высокий</SelectItem></SelectContent>
                 </Select>
             </div>
+          </div>
+          <div className="grid gap-2">
+            <Label>Проект</Label>
+            <Select value={projectId || ""} onValueChange={(v) => setProjectId(v === "null" ? null : v)}>
+              <SelectTrigger><SelectValue placeholder="Выберите проект (необязательно)" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="null">Без проекта</SelectItem>
+                {projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
           <div className="grid gap-2">
             <Label>Повторение</Label>

@@ -8,6 +8,14 @@ export interface Category {
 export type Priority = "low" | "medium" | "high";
 export type RecurrenceRule = "none" | "daily" | "weekly" | "monthly" | "annually" | "custom_interval" | "custom_weekly_days";
 
+export interface Project {
+  id: string;
+  user_id: string;
+  name: string;
+  description?: string | null;
+  created_at: string;
+}
+
 export interface Task {
   id: string;
   user_id: string;
@@ -29,6 +37,7 @@ export interface Task {
   repeat_days_of_week?: number[] | null; // Для 'custom_weekly_days' (дни недели, 0=Вс, 1=Пн...)
   repeat_month_day?: number | null; // Для 'annually' (день месяца)
   repeat_month?: number | null; // Для 'annually' (месяц, 1=Янв, 2=Фев...)
+  project_id?: string | null; // Новое поле для связи с проектом
 }
 
 export interface TaskWithDate extends Task {

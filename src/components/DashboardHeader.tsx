@@ -2,17 +2,19 @@
 
 import { Button } from "@/components/ui/button";
 import { PlusCircle } from "lucide-react";
-import { TaskFilterBar } from "@/components/TaskFilterBar"; // Импорт TaskFilterBar
+import { TaskFilterBar } from "@/components/TaskFilterBar";
 import { Priority } from "@/types";
 
 interface DashboardHeaderProps {
   onAddTask: () => void;
-  searchQuery: string; // Новое свойство
-  setSearchQuery: (query: string) => void; // Новое свойство
+  searchQuery: string;
+  setSearchQuery: (query: string) => void;
   selectedCategory: string;
   setSelectedCategory: (category: string) => void;
   selectedPriority: Priority | "all";
   setSelectedPriority: (priority: Priority | "all") => void;
+  selectedProject: string; // Новое свойство
+  setSelectedProject: (projectId: string) => void; // Новое свойство
   sortBy: "date" | "priority" | "category" | "text";
   setSortBy: (sortBy: "date" | "priority" | "category" | "text") => void;
   sortOrder: "asc" | "desc";
@@ -22,12 +24,14 @@ interface DashboardHeaderProps {
 
 export function DashboardHeader({
   onAddTask,
-  searchQuery, // Принимаем поисковый запрос
-  setSearchQuery, // Принимаем функцию для его изменения
+  searchQuery,
+  setSearchQuery,
   selectedCategory,
   setSelectedCategory,
   selectedPriority,
   setSelectedPriority,
+  selectedProject, // Передаем selectedProject
+  setSelectedProject, // Передаем setSelectedProject
   sortBy,
   setSortBy,
   sortOrder,
@@ -44,12 +48,14 @@ export function DashboardHeader({
       </div>
       <div className="flex-1 flex flex-wrap items-center justify-end gap-3">
         <TaskFilterBar
-          searchQuery={searchQuery} // Передаем поисковый запрос
-          setSearchQuery={setSearchQuery} // Передаем функцию для его изменения
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
           selectedCategory={selectedCategory}
           setSelectedCategory={setSelectedCategory}
           selectedPriority={selectedPriority}
           setSelectedPriority={setSelectedPriority}
+          selectedProject={selectedProject} // Передаем selectedProject
+          setSelectedProject={setSelectedProject} // Передаем setSelectedProject
           sortBy={sortBy}
           setSortBy={setSortBy}
           sortOrder={sortOrder}

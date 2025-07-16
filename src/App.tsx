@@ -13,6 +13,7 @@ import SignUpPage from "./pages/SignUpPage";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import SettingsPage from "./pages/SettingsPage";
 import { CategoryProvider } from "./components/CategoryProvider";
+import { ProjectProvider } from "./components/ProjectProvider"; // Импорт ProjectProvider
 import { useEffect } from "react";
 import { requestNotificationPermissions } from "./utils/notifications"; // Импорт функции запроса разрешений
 
@@ -93,7 +94,9 @@ const AppContent = () => {
         <Route element={<ProtectedRoute />}>
           <Route element={
             <CategoryProvider>
-              <Layout />
+              <ProjectProvider> {/* Оборачиваем Layout в ProjectProvider */}
+                <Layout />
+              </ProjectProvider>
             </CategoryProvider>
           }>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />

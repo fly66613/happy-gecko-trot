@@ -20,9 +20,10 @@ export default function DashboardPage() {
   const [selectedTask, setSelectedTask] = useState<TaskWithDate | null>(null);
 
   // Состояния для фильтров и сортировки
-  const [searchQuery, setSearchQuery] = useState<string>(""); // Новое состояние для поискового запроса
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [selectedPriority, setSelectedPriority] = useState<Priority | "all">("all");
+  const [selectedProject, setSelectedProject] = useState<string>("all"); // Новое состояние для фильтра по проектам
   const [sortBy, setSortBy] = useState<"date" | "priority" | "category" | "text">("date");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
 
@@ -57,6 +58,14 @@ export default function DashboardPage() {
     if (selectedPriority !== "all") {
       filtered = filtered.filter(task => task.priority === selectedPriority);
     }
+    // Применение фильтра по проектам
+    if (selectedProject !== "all") {
+      if (selectedProject === "no-project") {
+        filtered = filtered.filter(task => task.project_id === null);
+      } else {
+        filtered = filtered.filter(task => task.project_id === selectedProject);
+      }
+    }
 
     // Применение поиска
     if (searchQuery.trim() !== "") {
@@ -64,7 +73,7 @@ export default function DashboardPage() {
       filtered = filtered.filter(task =>
         task.text.toLowerCase().includes(lowerCaseQuery) ||
         task.category.toLowerCase().includes(lowerCaseQuery) ||
-        task.notes?.toLowerCase().includes(lowerCaseQuery) // Поиск также по заметкам
+        task.notes?.toLowerCase().includes(lowerCaseQuery)
       );
     }
 
@@ -88,7 +97,7 @@ export default function DashboardPage() {
       }
       return sortOrder === "asc" ? compareValue : -compareValue;
     });
-  }, [allTasks, selectedCategory, selectedPriority, searchQuery, sortBy, sortOrder]);
+  }, [allTasks, selectedCategory, selectedPriority, selectedProject, searchQuery, sortBy, sortOrder]); // Добавлен selectedProject в зависимости
 
   const today = startOfToday();
   const tomorrow = addDays(today, 1);
@@ -130,15 +139,16 @@ export default function DashboardPage() {
   };
 
   const handleClearFilters = () => {
-    setSearchQuery(""); // Очищаем поисковый запрос
+    setSearchQuery("");
     setSelectedCategory("all");
     setSelectedPriority("all");
+    setSelectedProject("all"); // Очищаем фильтр по проектам
     setSortBy("date");
     setSortOrder("asc");
   };
 
   const stats = {
-    totalActive: filteredAndSortedTasks.length, // Статистика теперь отражает отфильтрованные задачи
+    totalActive: filteredAndSortedTasks.length,
     today: todayTasks.length,
     tomorrow: tomorrowTasks.length,
     overdue: overdueTasks.length,
@@ -152,12 +162,14 @@ export default function DashboardPage() {
           setSelectedTask(null);
           setTaskDialogOpen(true);
         }}
-        searchQuery={searchQuery} // Передаем поисковый запрос
-        setSearchQuery={setSearchQuery} // Передаем функцию для его изменения
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
         selectedCategory={selectedCategory}
         setSelectedCategory={setSelectedCategory}
         selectedPriority={selectedPriority}
         setSelectedPriority={setSelectedPriority}
+        selectedProject={selectedProject} // Передаем selectedProject
+        setSelectedProject={setSelectedProject} // Передаем setSelectedProject
         sortBy={sortBy}
         setSortBy={setSortBy}
         sortOrder={sortOrder}
@@ -170,12 +182,12 @@ export default function DashboardPage() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
           {dashboardSettings.showUpcomingWeekChart && (
             <div className="col-span-4">
-              <UpcomingWeekChart tasks={allTasks} isLoading={isLoading} /> {/* График использует все задачи */}
+              <UpcomingWeekChart tasks={allTasks} isLoading={isLoading} />
             </div>
           )}
           {dashboardSettings.showCategoryChart && (
             <div className="col-span-4 lg:col-span-3">
-              <CategoryChart tasks={allTasks} isLoading={isLoading} /> {/* График использует все задачи */}
+              <CategoryChart tasks={allTasks} isLoading={isLoading} />
             </div>
           )}
         </div>

@@ -4,17 +4,20 @@ import React from "react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCategories } from "@/components/CategoryProvider";
+import { useProjects } from "@/components/ProjectProvider"; // Импорт useProjects
 import { Priority } from "@/types";
-import { ArrowDownWideNarrow, ArrowUpWideNarrow, Filter, Search, XCircle } from "lucide-react"; // Добавлен Search
-import { Input } from "@/components/ui/input"; // Импорт Input
+import { ArrowDownWideNarrow, ArrowUpWideNarrow, Filter, Search, XCircle } from "lucide-react";
+import { Input } from "@/components/ui/input";
 
 interface TaskFilterBarProps {
-  searchQuery: string; // Новое свойство
-  setSearchQuery: (query: string) => void; // Новое свойство
+  searchQuery: string;
+  setSearchQuery: (query: string) => void;
   selectedCategory: string;
   setSelectedCategory: (category: string) => void;
   selectedPriority: Priority | "all";
   setSelectedPriority: (priority: Priority | "all") => void;
+  selectedProject: string; // Новое свойство
+  setSelectedProject: (projectId: string) => void; // Новое свойство
   sortBy: "date" | "priority" | "category" | "text";
   setSortBy: (sortBy: "date" | "priority" | "category" | "text") => void;
   sortOrder: "asc" | "desc";
@@ -29,6 +32,8 @@ export function TaskFilterBar({
   setSelectedCategory,
   selectedPriority,
   setSelectedPriority,
+  selectedProject, // Принимаем selectedProject
+  setSelectedProject, // Принимаем setSelectedProject
   sortBy,
   setSortBy,
   sortOrder,
@@ -36,6 +41,7 @@ export function TaskFilterBar({
   onClearFilters,
 }: TaskFilterBarProps) {
   const { categories } = useCategories();
+  const { projects } = useProjects(); // Используем useProjects
 
   const priorityOptions = [
     { value: "all", label: "Все приоритеты" },
@@ -99,6 +105,22 @@ export function TaskFilterBar({
           {priorityOptions.map((opt) => (
             <SelectItem key={opt.value} value={opt.value}>
               {opt.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      {/* Новый фильтр по проектам */}
+      <Select value={selectedProject} onValueChange={setSelectedProject}>
+        <SelectTrigger className="w-[180px]">
+          <SelectValue placeholder="Проект" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">Все проекты</SelectItem>
+          <SelectItem value="no-project">Без проекта</SelectItem>
+          {projects.map((project) => (
+            <SelectItem key={project.id} value={project.id}>
+              {project.name}
             </SelectItem>
           ))}
         </SelectContent>

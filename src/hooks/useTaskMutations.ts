@@ -4,7 +4,7 @@ import { Task, TaskWithDate } from "@/types";
 import { showSuccess, showError } from "@/utils/toast";
 import { v4 as uuidv4 } from "uuid";
 import { useAuth } from "@/components/Auth";
-import { scheduleTaskNotification, cancelTaskNotification } from "@/utils/notifications"; // Импорт функций уведомлений
+import { scheduleTaskNotification, cancelTaskNotification } from "@/utils/notifications";
 
 const getFileExtension = (filename: string) => {
   const lastDot = filename.lastIndexOf('.');
@@ -91,7 +91,7 @@ export const useTaskMutations = () => {
 
       const { data: currentTask, error: fetchError } = await supabase
         .from("reminders")
-        .select("file_url, start_date, time, completed, recurrence_rule, completed_instances") // Добавлены поля для уведомлений
+        .select("file_url, start_date, time, completed, recurrence_rule, completed_instances")
         .eq("id", updatedTask.id)
         .single();
       if (fetchError) throw new Error(`Не удалось получить текущую задачу: ${fetchError.message}`);
@@ -133,7 +133,7 @@ export const useTaskMutations = () => {
       if (data?.[0]) {
         const taskInstanceForNotification: TaskWithDate = {
           ...data[0],
-          date: updatedTask.start_date || currentTask.start_date, // Используем новую дату, если она есть, иначе старую
+          date: updatedTask.start_date || currentTask.start_date,
           completed: updatedTask.completed !== undefined ? updatedTask.completed : currentTask.completed,
           completed_instances: updatedTask.completed_instances || currentTask.completed_instances || {},
         };
@@ -168,7 +168,7 @@ export const useTaskMutations = () => {
       if (deleteSeries) {
         const { error } = await supabase.from("reminders").delete().eq("id", task.id);
         if (error) throw new Error(error.message);
-        await cancelTaskNotification(task.id, task.date); // Отменяем уведомление для всей серии
+        await cancelTaskNotification(task.id, task.date);
       } else {
         const newDeletedInstances = { ...task.deleted_instances, [task.date]: true };
         const { error } = await supabase
@@ -176,7 +176,7 @@ export const useTaskMutations = () => {
           .update({ deleted_instances: newDeletedInstances })
           .eq("id", task.id);
         if (error) throw new Error(error.message);
-        await cancelTaskNotification(task.id, task.date); // Отменяем уведомление для конкретного экземпляра
+        await cancelTaskNotification(task.id, task.date);
       }
     },
     onSuccess: () => {
