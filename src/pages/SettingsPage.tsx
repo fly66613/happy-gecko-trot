@@ -11,7 +11,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { User, X } from "lucide-react";
 import { ImageCropperDialog } from "@/components/ImageCropperDialog";
 import { DashboardSettings } from "@/components/settings/DashboardSettings";
-import { ThemeColorPicker } from "@/components/settings/ThemeColorPicker"; // Импорт обновленного компонента
+import { ThemeColorPicker } from "@/components/settings/ThemeColorPicker";
+import { ProjectManager } from "@/components/settings/ProjectManager"; // Импорт ProjectManager
 
 export default function SettingsPage() {
   const { user, signOut, profile, loading: authLoading } = useAuth();
@@ -95,7 +96,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Настройки</h1>
-      <div className="grid gap-6 lg:grid-cols-4 items-start"> {/* Добавлен items-start для выравнивания по верхнему краю */}
+      <div className="grid gap-6 lg:grid-cols-4 items-start">
         {/* Первый столбец: Профиль (1/4 ширины) */}
         <div className="space-y-6 lg:col-span-1">
           <Card className="bg-transparent shadow-none">
@@ -217,6 +218,7 @@ export default function SettingsPage() {
           <CategoryManager />
         </div>
         <div className="space-y-6 lg:col-span-1">
+          <ProjectManager /> {/* Добавлен ProjectManager */}
           <DashboardSettings />
         </div>
       </div>
