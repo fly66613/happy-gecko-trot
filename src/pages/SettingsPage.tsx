@@ -12,7 +12,7 @@ import { User, X } from "lucide-react";
 import { ImageCropperDialog } from "@/components/ImageCropperDialog";
 import { DashboardSettings } from "@/components/settings/DashboardSettings";
 import { ThemeColorPicker } from "@/components/settings/ThemeColorPicker";
-import { ProjectManager } from "@/components/settings/ProjectManager"; // Импорт ProjectManager
+// import { ProjectManager } from "@/components/settings/ProjectManager"; // Удален импорт ProjectManager
 
 export default function SettingsPage() {
   const { user, signOut, profile, loading: authLoading } = useAuth();
@@ -218,7 +218,7 @@ export default function SettingsPage() {
           <CategoryManager />
         </div>
         <div className="space-y-6 lg:col-span-1">
-          <ProjectManager /> {/* Добавлен ProjectManager */}
+          {/* ProjectManager удален отсюда */}
           <DashboardSettings />
         </div>
       </div>

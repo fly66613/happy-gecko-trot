@@ -13,9 +13,10 @@ import SignUpPage from "./pages/SignUpPage";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import SettingsPage from "./pages/SettingsPage";
 import { CategoryProvider } from "./components/CategoryProvider";
-import { ProjectProvider } from "./components/ProjectProvider"; // Импорт ProjectProvider
+import { ProjectProvider } from "./components/ProjectProvider";
 import { useEffect } from "react";
-import { requestNotificationPermissions } from "./utils/notifications"; // Импорт функции запроса разрешений
+import { requestNotificationPermissions } from "./utils/notifications";
+import ProjectsPage from "./pages/ProjectsPage"; // Импорт новой страницы проектов
 
 const queryClient = new QueryClient();
 
@@ -94,13 +95,14 @@ const AppContent = () => {
         <Route element={<ProtectedRoute />}>
           <Route element={
             <CategoryProvider>
-              <ProjectProvider> {/* Оборачиваем Layout в ProjectProvider */}
+              <ProjectProvider>
                 <Layout />
               </ProjectProvider>
             </CategoryProvider>
           }>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="projects" element={<ProjectsPage />} /> {/* Новый маршрут для проектов */}
             {/* <Route path="calendar" element={<CalendarPage />} /> */}
             <Route path="settings" element={<SettingsPage />} />
           </Route>

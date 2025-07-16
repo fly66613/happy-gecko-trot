@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { LayoutDashboard, LogOut, Settings, User as UserIcon } from "lucide-react";
+import { LayoutDashboard, LogOut, Settings, User as UserIcon, FolderOpen } from "lucide-react"; // Добавлен FolderOpen
 import { cn } from "@/lib/utils";
 import { useAuth } from "./Auth";
 import { Button } from "./ui/button";
@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } => "@/components/ui/avatar";
 import { Skeleton } from "./ui/skeleton";
 
 export function Layout() {
@@ -41,6 +41,13 @@ export function Layout() {
           >
             <LayoutDashboard className="h-5 w-5" />
             <span>Дашборд</span>
+          </NavLink>
+          <NavLink
+            to="/projects"
+            className={({ isActive }) => cn("flex items-center gap-2 transition-colors hover:text-foreground", isActive ? "text-foreground font-semibold" : "text-muted-foreground")}
+          >
+            <FolderOpen className="h-5 w-5" />
+            <span>Проекты</span>
           </NavLink>
         </nav>
         <div className="ml-auto flex items-center gap-2">
