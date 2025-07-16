@@ -16,7 +16,8 @@ import { CategoryProvider } from "./components/CategoryProvider";
 import { ProjectProvider } from "./components/ProjectProvider";
 import { useEffect } from "react";
 import { requestNotificationPermissions } from "./utils/notifications";
-import ProjectsPage from "./pages/ProjectsPage"; // Импорт новой страницы проектов
+import ProjectsPage from "./pages/ProjectsPage";
+import ProjectDetailsPage from "./pages/ProjectDetailsPage"; // Новый импорт
 
 const queryClient = new QueryClient();
 
@@ -102,7 +103,8 @@ const AppContent = () => {
           }>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<DashboardPage />} />
-            <Route path="projects" element={<ProjectsPage />} /> {/* Новый маршрут для проектов */}
+            <Route path="projects" element={<ProjectsPage />} />
+            <Route path="projects/:projectId" element={<ProjectDetailsPage />} /> {/* Новый маршрут */}
             {/* <Route path="calendar" element={<CalendarPage />} /> */}
             <Route path="settings" element={<SettingsPage />} />
           </Route>

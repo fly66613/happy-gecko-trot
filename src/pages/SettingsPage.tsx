@@ -218,7 +218,6 @@ export default function SettingsPage() {
           <CategoryManager />
         </div>
         <div className="space-y-6 lg:col-span-1">
-          {/* ProjectManager удален отсюда */}
           <DashboardSettings />
         </div>
       </div>
