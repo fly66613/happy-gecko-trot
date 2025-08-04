@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { LayoutDashboard, LogOut, Settings, User as UserIcon, FolderOpen } from "lucide-react";
+import { LayoutDashboard, LogOut, Settings, User as UserIcon, FolderOpen, Users } from "lucide-react"; // Добавлен Users
 import { cn } from "@/lib/utils";
 import { useAuth } from "./Auth";
 import { Button } from "./ui/button";
@@ -48,6 +48,13 @@ export function Layout() {
           >
             <FolderOpen className="h-5 w-5" />
             <span>Проекты</span>
+          </NavLink>
+          <NavLink
+            to="/users"
+            className={({ isActive }) => cn("flex items-center gap-2 transition-colors hover:text-foreground", isActive ? "text-foreground font-semibold" : "text-muted-foreground")}
+          >
+            <Users className="h-5 w-5" />
+            <span>Пользователи</span>
           </NavLink>
         </nav>
         <div className="ml-auto flex items-center gap-2">

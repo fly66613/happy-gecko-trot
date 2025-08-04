@@ -10,14 +10,15 @@ import DashboardPage from "./pages/DashboardPage";
 import { AuthProvider, useAuth } from "./components/Auth";
 import LoginPage from "./pages/LoginPage";
 import SignUpPage from "./pages/SignUpPage";
-import { ProtectedRoute } from "./components/ProtectedRoute";
+import { ProtectedRoute } => "./components/ProtectedRoute";
 import SettingsPage from "./pages/SettingsPage";
 import { CategoryProvider } from "./components/CategoryProvider";
 import { ProjectProvider } from "./components/ProjectProvider";
 import { useEffect } from "react";
 import { requestNotificationPermissions } from "./utils/notifications";
 import ProjectsPage from "./pages/ProjectsPage";
-import ProjectDetailsPage from "./pages/ProjectDetailsPage"; // Новый импорт
+import ProjectDetailsPage from "./pages/ProjectDetailsPage";
+import UsersPage from "./pages/UsersPage"; // Новый импорт
 
 const queryClient = new QueryClient();
 
@@ -104,7 +105,8 @@ const AppContent = () => {
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="projects" element={<ProjectsPage />} />
-            <Route path="projects/:projectId" element={<ProjectDetailsPage />} /> {/* Новый маршрут */}
+            <Route path="projects/:projectId" element={<ProjectDetailsPage />} />
+            <Route path="users" element={<UsersPage />} /> {/* Новый маршрут */}
             {/* <Route path="calendar" element={<CalendarPage />} /> */}
             <Route path="settings" element={<SettingsPage />} />
           </Route>
