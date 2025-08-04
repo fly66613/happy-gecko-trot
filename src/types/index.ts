@@ -63,4 +63,5 @@ export interface Profile {
     showCategoryChart?: boolean; // НОВОЕ ПОЛЕ
   } | null;
   theme_color?: string | null; // Новое поле для выбора цветовой темы
+  email?: string | null; // Добавлено новое поле для email
 }

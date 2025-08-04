@@ -11,14 +11,19 @@ export default function UsersPage() {
   const { data: users, isLoading, error } = useQuery<Profile[]>({
     queryKey: ["all_profiles"],
     queryFn: async () => {
+      // Выбираем публичные поля профиля и присоединяем email из auth.users
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, first_name, last_name, position, avatar_url"); // Выбираем только публичные поля
+        .select("id, first_name, last_name, position, avatar_url, auth_users:auth(email)"); 
       if (error) {
         showError(`Ошибка загрузки пользователей: ${error.message}`);
         throw new Error(error.message);
       }
-      return data || [];
+      // Маппинг данных для включения email непосредственно в объект профиля
+      return data.map(profile => ({
+        ...profile,
+        email: profile.auth_users?.email || null // Извлекаем email из присоединенного объекта
+      }));
     },
   });
 
@@ -76,8 +81,12 @@ export default function UsersPage() {
                   <CardTitle className="text-lg">
                     {userProfile.first_name || userProfile.last_name
                       ? `${userProfile.first_name || ''} ${userProfile.last_name || ''}`.trim()
-                      : `Пользователь (${userProfile.id.substring(0, 8)}...)`} {/* Отображаем часть ID */}
+                      : userProfile.email || `Пользователь (${userProfile.id.substring(0, 8)}...)`} {/* Отображаем email, если имя/фамилия отсутствуют */}
                   </CardTitle>
+                  {/* Отображаем email отдельной строкой, если имя/фамилия присутствуют */}
+                  {userProfile.email && (userProfile.first_name || userProfile.last_name) && (
+                    <p className="text-sm text-muted-foreground">{userProfile.email}</p>
+                  )}
                   {userProfile.position && (
                     <p className="text-sm text-muted-foreground">{userProfile.position}</p>
                   )}
