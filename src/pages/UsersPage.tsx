@@ -6,7 +6,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { User as UserIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { showError } from "@/utils/toast";
-import { OnlineUsersList } from "@/components/OnlineUsersList"; // New import
+import { useAuth } from "@/components/Auth";
+import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 
 // Временный интерфейс для данных из нового представления all_auth_users
 interface AllAuthUser {
@@ -15,6 +17,9 @@ interface AllAuthUser {
 }
 
 export default function UsersPage() {
+  const { user: currentUser, profile: currentProfile, loading: authLoading } = useAuth();
+  const [onlineUserIds, setOnlineUserIds] = useState<Set<string>>(new Set());
+
   const { data: profiles, isLoading: isLoadingProfiles, error: profilesError } = useQuery<Profile[]>({
     queryKey: ["profiles"],
     queryFn: async () => {
@@ -31,7 +36,6 @@ export default function UsersPage() {
   const { data: allAuthUsers, isLoading: isLoadingAllAuthUsers, error: allAuthUsersError } = useQuery<AllAuthUser[]>({
     queryKey: ["all_auth_users"],
     queryFn: async () => {
-      // Запрашиваем данные из нового представления
       const { data, error } = await supabase
         .from("all_auth_users")
         .select("id, email");
@@ -42,6 +46,60 @@ export default function UsersPage() {
     },
   });
 
+  useEffect(() => {
+    if (!currentUser || authLoading) {
+      return;
+    }
+
+    const channel = supabase.channel('online_users', {
+      config: {
+        presence: {
+          key: currentUser.id,
+        },
+      },
+    });
+
+    const handlePresenceState = (state: any) => {
+      const currentOnline = new Set<string>();
+      for (const userId in state) {
+        if (state[userId] && state[userId].length > 0) {
+          currentOnline.add(userId);
+        }
+      }
+      setOnlineUserIds(currentOnline);
+    };
+
+    channel
+      .on('presence', { event: 'sync' }, () => {
+        handlePresenceState(channel.presenceState());
+      })
+      .on('presence', { event: 'join' }, ({ newPresences }) => {
+        handlePresenceState(channel.presenceState());
+      })
+      .on('presence', { event: 'leave' }, ({ leftPresences }) => {
+        handlePresenceState(channel.presenceState());
+      });
+
+    channel.subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') {
+        await channel.track({
+          user_id: currentUser.id,
+          email: currentUser.email,
+          first_name: currentProfile?.first_name,
+          last_name: currentProfile?.last_name,
+          avatar_url: currentProfile?.avatar_url,
+        });
+      }
+    });
+
+    return () => {
+      if (currentUser) {
+        channel.untrack({ user_id: currentUser.id });
+      }
+      channel.unsubscribe();
+    };
+  }, [currentUser, currentProfile, authLoading]);
+
   const isLoading = isLoadingProfiles || isLoadingAllAuthUsers;
   const error = profilesError || allAuthUsersError;
 
@@ -51,6 +109,10 @@ export default function UsersPage() {
       ...profile,
       email: authUser?.email || null,
     };
+  }).sort((a, b) => {
+    const nameA = a.first_name || a.email || '';
+    const nameB = b.first_name || b.email || '';
+    return nameA.localeCompare(nameB);
   });
 
   if (isLoading) {
@@ -90,13 +152,14 @@ export default function UsersPage() {
   return (
     <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
       <h1 className="text-3xl font-bold mb-6">Пользователи системы</h1>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <div className="lg:col-span-2">
-          {users && users.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-              {users.map((userProfile) => (
-                <Card key={userProfile.id}>
-                  <CardHeader className="flex flex-row items-center gap-4 pb-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        {users && users.length > 0 ? (
+          users.map((userProfile) => {
+            const isOnline = onlineUserIds.has(userProfile.id);
+            return (
+              <Card key={userProfile.id}>
+                <CardHeader className="flex flex-row items-center gap-4 pb-2">
+                  <div className="relative">
                     <Avatar className="h-12 w-12">
                       {userProfile.avatar_url ? (
                         <AvatarImage src={userProfile.avatar_url} alt={`${userProfile.first_name} ${userProfile.last_name}`} />
@@ -106,30 +169,30 @@ export default function UsersPage() {
                         </AvatarFallback>
                       )}
                     </Avatar>
-                    <div className="flex flex-col">
-                      <CardTitle className="text-lg">
-                        {userProfile.first_name || userProfile.last_name
-                          ? `${userProfile.first_name || ''} ${userProfile.last_name || ''}`.trim()
-                          : userProfile.email || `Пользователь (${userProfile.id.substring(0, 8)}...)`}
-                      </CardTitle>
-                      {userProfile.email && (userProfile.first_name || userProfile.last_name) && (
-                        <p className="text-sm text-muted-foreground">{userProfile.email}</p>
-                      )}
-                      {userProfile.position && (
-                        <p className="text-sm text-muted-foreground">{userProfile.position}</p>
-                      )}
-                    </div>
-                  </CardHeader>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <p className="text-muted-foreground">В системе пока нет других пользователей.</p>
-          )}
-        </div>
-        <div className="lg:col-span-1">
-          <OnlineUsersList />
-        </div>
+                    {isOnline && (
+                      <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full bg-green-500 ring-2 ring-background" />
+                    )}
+                  </div>
+                  <div className="flex flex-col">
+                    <CardTitle className="text-lg">
+                      {userProfile.first_name || userProfile.last_name
+                        ? `${userProfile.first_name || ''} ${userProfile.last_name || ''}`.trim()
+                        : userProfile.email || `Пользователь (${userProfile.id.substring(0, 8)}...)`}
+                    </CardTitle>
+                    {userProfile.email && (userProfile.first_name || userProfile.last_name) && (
+                      <p className="text-sm text-muted-foreground">{userProfile.email}</p>
+                    )}
+                    {userProfile.position && (
+                      <p className="text-sm text-muted-foreground">{userProfile.position}</p>
+                    )}
+                  </div>
+                </CardHeader>
+              </Card>
+            );
+          })
+        ) : (
+          <p className="text-muted-foreground">В системе пока нет других пользователей.</p>
+        )}
       </div>
     </div>
   );
