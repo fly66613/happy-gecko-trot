@@ -4,10 +4,12 @@ import React from "react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCategories } from "@/components/CategoryProvider";
-import { useProjects } from "@/components/ProjectProvider"; // Импорт useProjects
+import { useProjects } from "@/components/ProjectProvider";
 import { Priority } from "@/types";
 import { ArrowDownWideNarrow, ArrowUpWideNarrow, Filter, Search, XCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox"; // Импорт Checkbox
+import { Label } from "@/components/ui/label"; // Импорт Label
 
 interface TaskFilterBarProps {
   searchQuery: string;
@@ -16,12 +18,14 @@ interface TaskFilterBarProps {
   setSelectedCategory: (category: string) => void;
   selectedPriority: Priority | "all";
   setSelectedPriority: (priority: Priority | "all") => void;
-  selectedProject: string; // Новое свойство
-  setSelectedProject: (projectId: string) => void; // Новое свойство
+  selectedProject: string;
+  setSelectedProject: (projectId: string) => void;
   sortBy: "date" | "priority" | "category" | "text";
   setSortBy: (sortBy: "date" | "priority" | "category" | "text") => void;
   sortOrder: "asc" | "desc";
   setSortOrder: (order: "asc" | "desc") => void;
+  showCompletedTasks: boolean; // Новое свойство
+  setShowCompletedTasks: (show: boolean) => void; // Новое свойство
   onClearFilters: () => void;
 }
 
@@ -32,16 +36,18 @@ export function TaskFilterBar({
   setSelectedCategory,
   selectedPriority,
   setSelectedPriority,
-  selectedProject, // Принимаем selectedProject
-  setSelectedProject, // Принимаем setSelectedProject
+  selectedProject,
+  setSelectedProject,
   sortBy,
   setSortBy,
   sortOrder,
   setSortOrder,
+  showCompletedTasks, // Принимаем новое свойство
+  setShowCompletedTasks, // Принимаем сеттер
   onClearFilters,
 }: TaskFilterBarProps) {
   const { categories } = useCategories();
-  const { projects } = useProjects(); // Используем useProjects
+  const { projects } = useProjects();
 
   const priorityOptions = [
     { value: "all", label: "Все приоритеты" },
@@ -110,7 +116,6 @@ export function TaskFilterBar({
         </SelectContent>
       </Select>
 
-      {/* Новый фильтр по проектам */}
       <Select value={selectedProject} onValueChange={setSelectedProject}>
         <SelectTrigger className="w-[180px]">
           <SelectValue placeholder="Проект" />
@@ -125,6 +130,18 @@ export function TaskFilterBar({
           ))}
         </SelectContent>
       </Select>
+
+      {/* Новый чекбокс для отображения выполненных задач */}
+      <div className="flex items-center space-x-2">
+        <Checkbox
+          id="show-completed"
+          checked={showCompletedTasks}
+          onCheckedChange={(checked) => setShowCompletedTasks(checked as boolean)}
+        />
+        <Label htmlFor="show-completed" className="text-sm font-medium leading-none">
+          Показать выполненные
+        </Label>
+      </div>
 
       <span className="font-medium text-sm text-muted-foreground ml-auto">Сортировка:</span>
       <Select value={sortBy} onValueChange={setSortBy}>

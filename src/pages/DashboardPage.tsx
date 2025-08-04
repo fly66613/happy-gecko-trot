@@ -23,9 +23,10 @@ export default function DashboardPage() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [selectedPriority, setSelectedPriority] = useState<Priority | "all">("all");
-  const [selectedProject, setSelectedProject] = useState<string>("all"); // Новое состояние для фильтра по проектам
+  const [selectedProject, setSelectedProject] = useState<string>("all");
   const [sortBy, setSortBy] = useState<"date" | "priority" | "category" | "text">("date");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [showCompletedTasks, setShowCompletedTasks] = useState<boolean>(false); // Новое состояние
 
   const { user, profile, loading: authLoading } = useAuth();
   const { tasks: allTasks, isLoading } = useTasks();
@@ -49,7 +50,12 @@ export default function DashboardPage() {
   }, []);
 
   const filteredAndSortedTasks = useMemo(() => {
-    let filtered = allTasks.filter(t => !t.completed); // Всегда работаем с активными задачами для секций
+    let filtered = allTasks;
+
+    // Применение фильтрации по завершенным задачам
+    if (!showCompletedTasks) {
+      filtered = filtered.filter(t => !t.completed);
+    }
 
     // Применение фильтров
     if (selectedCategory !== "all") {
@@ -58,7 +64,6 @@ export default function DashboardPage() {
     if (selectedPriority !== "all") {
       filtered = filtered.filter(task => task.priority === selectedPriority);
     }
-    // Применение фильтра по проектам
     if (selectedProject !== "all") {
       if (selectedProject === "no-project") {
         filtered = filtered.filter(task => task.project_id === null);
@@ -97,21 +102,24 @@ export default function DashboardPage() {
       }
       return sortOrder === "asc" ? compareValue : -compareValue;
     });
-  }, [allTasks, selectedCategory, selectedPriority, selectedProject, searchQuery, sortBy, sortOrder]); // Добавлен selectedProject в зависимости
+  }, [allTasks, showCompletedTasks, selectedCategory, selectedPriority, selectedProject, searchQuery, sortBy, sortOrder]);
 
   const today = startOfToday();
   const tomorrow = addDays(today, 1);
 
-  const overdueTasks = filteredAndSortedTasks.filter(t => isBefore(new Date(`${t.date}T${t.time}`), currentTime));
+  // Задачи для секций всегда должны быть только активными, независимо от showCompletedTasks
+  const activeTasksForSections = filteredAndSortedTasks.filter(t => !t.completed);
+
+  const overdueTasks = activeTasksForSections.filter(t => isBefore(new Date(`${t.date}T${t.time}`), currentTime));
   
-  const todayTasks = filteredAndSortedTasks.filter(t => 
+  const todayTasks = activeTasksForSections.filter(t => 
     isSameDay(parseISO(t.date), today) && 
     isAfter(new Date(`${t.date}T${t.time}`), currentTime)
   );
 
-  const tomorrowTasks = filteredAndSortedTasks.filter(t => isSameDay(parseISO(t.date), tomorrow));
+  const tomorrowTasks = activeTasksForSections.filter(t => isSameDay(parseISO(t.date), tomorrow));
   
-  const upcomingTasks = filteredAndSortedTasks.filter(t => {
+  const upcomingTasks = activeTasksForSections.filter(t => {
     const taskDate = parseISO(t.date);
     const taskTime = new Date(`${t.date}T${t.time}`);
     
@@ -142,13 +150,14 @@ export default function DashboardPage() {
     setSearchQuery("");
     setSelectedCategory("all");
     setSelectedPriority("all");
-    setSelectedProject("all"); // Очищаем фильтр по проектам
+    setSelectedProject("all");
     setSortBy("date");
     setSortOrder("asc");
+    setShowCompletedTasks(false); // Сброс нового фильтра
   };
 
   const stats = {
-    totalActive: filteredAndSortedTasks.length,
+    totalActive: activeTasksForSections.length, // Статистика только по активным
     today: todayTasks.length,
     tomorrow: tomorrowTasks.length,
     overdue: overdueTasks.length,
@@ -168,12 +177,14 @@ export default function DashboardPage() {
         setSelectedCategory={setSelectedCategory}
         selectedPriority={selectedPriority}
         setSelectedPriority={setSelectedPriority}
-        selectedProject={selectedProject} // Передаем selectedProject
-        setSelectedProject={setSelectedProject} // Передаем setSelectedProject
+        selectedProject={selectedProject}
+        setSelectedProject={setSelectedProject}
         sortBy={sortBy}
         setSortBy={setSortBy}
         sortOrder={sortOrder}
         setSortOrder={setSortOrder}
+        showCompletedTasks={showCompletedTasks} // Передаем новое состояние
+        setShowCompletedTasks={setShowCompletedTasks} // Передаем сеттер
         onClearFilters={handleClearFilters}
       />
 
@@ -199,6 +210,11 @@ export default function DashboardPage() {
         {dashboardSettings.showTomorrowTasks && <TaskSection title="На завтра" tasks={tomorrowTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />}
         {dashboardSettings.showUpcomingTasks && <TaskSection title="Предстоящие" tasks={upcomingTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />}
       </div>
+
+      {/* Новая секция для отображения всех задач, если showCompletedTasks включен */}
+      {showCompletedTasks && (
+        <TaskSection title="Все задачи (включая выполненные)" tasks={filteredAndSortedTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />
+      )}
 
       <TaskDialog
         isOpen={isTaskDialogOpen}

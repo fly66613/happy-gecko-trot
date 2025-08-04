@@ -13,12 +13,14 @@ interface DashboardHeaderProps {
   setSelectedCategory: (category: string) => void;
   selectedPriority: Priority | "all";
   setSelectedPriority: (priority: Priority | "all") => void;
-  selectedProject: string; // Новое свойство
-  setSelectedProject: (projectId: string) => void; // Новое свойство
+  selectedProject: string;
+  setSelectedProject: (projectId: string) => void;
   sortBy: "date" | "priority" | "category" | "text";
   setSortBy: (sortBy: "date" | "priority" | "category" | "text") => void;
   sortOrder: "asc" | "desc";
   setSortOrder: (order: "asc" | "desc") => void;
+  showCompletedTasks: boolean; // Новое свойство
+  setShowCompletedTasks: (show: boolean) => void; // Новое свойство
   onClearFilters: () => void;
 }
 
@@ -30,12 +32,14 @@ export function DashboardHeader({
   setSelectedCategory,
   selectedPriority,
   setSelectedPriority,
-  selectedProject, // Передаем selectedProject
-  setSelectedProject, // Передаем setSelectedProject
+  selectedProject,
+  setSelectedProject,
   sortBy,
   setSortBy,
   sortOrder,
   setSortOrder,
+  showCompletedTasks, // Принимаем новое свойство
+  setShowCompletedTasks, // Принимаем сеттер
   onClearFilters,
 }: DashboardHeaderProps) {
   return (
@@ -54,12 +58,14 @@ export function DashboardHeader({
           setSelectedCategory={setSelectedCategory}
           selectedPriority={selectedPriority}
           setSelectedPriority={setSelectedPriority}
-          selectedProject={selectedProject} // Передаем selectedProject
-          setSelectedProject={setSelectedProject} // Передаем setSelectedProject
+          selectedProject={selectedProject}
+          setSelectedProject={setSelectedProject}
           sortBy={sortBy}
           setSortBy={setSortBy}
           sortOrder={sortOrder}
           setSortOrder={setSortOrder}
+          showCompletedTasks={showCompletedTasks} // Передаем новое свойство
+          setShowCompletedTasks={setShowCompletedTasks} // Передаем сеттер
           onClearFilters={onClearFilters}
         />
       </div>
