@@ -7,24 +7,49 @@ import { User as UserIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { showError } from "@/utils/toast";
 
+// Временный интерфейс для данных из auth.users
+interface AuthUserEmail {
+  id: string;
+  email: string;
+}
+
 export default function UsersPage() {
-  const { data: users, isLoading, error } = useQuery<Profile[]>({
-    queryKey: ["all_profiles"],
+  const { data: profiles, isLoading: isLoadingProfiles, error: profilesError } = useQuery<Profile[]>({
+    queryKey: ["profiles"],
     queryFn: async () => {
-      // Выбираем публичные поля профиля и присоединяем email из auth.users
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, first_name, last_name, position, avatar_url, auth_users:auth(email)"); 
+        .select("id, first_name, last_name, patronymic, position, phone, avatar_url");
       if (error) {
-        showError(`Ошибка загрузки пользователей: ${error.message}`);
         throw new Error(error.message);
       }
-      // Маппинг данных для включения email непосредственно в объект профиля
-      return data.map(profile => ({
-        ...profile,
-        email: profile.auth_users?.email || null // Извлекаем email из присоединенного объекта
-      }));
+      return data || [];
     },
+  });
+
+  const { data: authUsersEmails, isLoading: isLoadingAuthUsers, error: authUsersError } = useQuery<AuthUserEmail[]>({
+    queryKey: ["auth_users_emails"],
+    queryFn: async () => {
+      // Запрашиваем только id и email из auth.users
+      const { data, error } = await supabase
+        .from("users") // Обратите внимание: это 'users' в схеме 'auth'
+        .select("id, email");
+      if (error) {
+        throw new Error(error.message);
+      }
+      return data || [];
+    },
+  });
+
+  const isLoading = isLoadingProfiles || isLoadingAuthUsers;
+  const error = profilesError || authUsersError;
+
+  const users = isLoading || error ? [] : profiles?.map(profile => {
+    const authUser = authUsersEmails?.find(au => au.id === profile.id);
+    return {
+      ...profile,
+      email: authUser?.email || null,
+    };
   });
 
   if (isLoading) {
@@ -52,6 +77,7 @@ export default function UsersPage() {
   }
 
   if (error) {
+    showError(`Не удалось загрузить список пользователей: ${error.message}`);
     return (
       <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
         <h1 className="text-3xl font-bold mb-6">Ошибка</h1>
@@ -81,9 +107,8 @@ export default function UsersPage() {
                   <CardTitle className="text-lg">
                     {userProfile.first_name || userProfile.last_name
                       ? `${userProfile.first_name || ''} ${userProfile.last_name || ''}`.trim()
-                      : userProfile.email || `Пользователь (${userProfile.id.substring(0, 8)}...)`} {/* Отображаем email, если имя/фамилия отсутствуют */}
+                      : userProfile.email || `Пользователь (${userProfile.id.substring(0, 8)}...)`}
                   </CardTitle>
-                  {/* Отображаем email отдельной строкой, если имя/фамилия присутствуют */}
                   {userProfile.email && (userProfile.first_name || userProfile.last_name) && (
                     <p className="text-sm text-muted-foreground">{userProfile.email}</p>
                   )}
