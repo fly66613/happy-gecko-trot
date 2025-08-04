@@ -34,7 +34,7 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
     return (
       <Card>
         <CardHeader><CardTitle>Календарь</CardTitle></CardHeader>
-        <CardContent className="flex justify-center items-center h-[250px]">
+        <CardContent className="flex justify-center items-center h-[320px]"> {/* Увеличена высота */}
           <Skeleton className="h-full w-full" />
         </CardContent>
       </Card>
@@ -46,7 +46,7 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
       <CardHeader>
         <CardTitle>Календарь</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col items-center justify-center h-[250px] pt-6"> {/* Добавлен pt-6 */}
+      <CardContent className="flex flex-col items-center justify-center h-[320px] pt-6"> {/* Увеличена высота */}
         <div>
           <DayPicker
             mode="single"
@@ -69,13 +69,13 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
               table: "w-full border-collapse space-y-0.5",
               head_row: "flex",
               // Увеличен размер ячеек заголовка
-              head_cell: "text-muted-foreground rounded-md w-10 h-10 font-normal text-[0.85rem]", // Изменено на w-10 h-10
+              head_cell: "text-muted-foreground rounded-md w-10 h-10 font-normal text-[0.85rem]",
               row: "flex w-full mt-0.5",
               // Увеличен размер ячеек дня
-              cell: "h-10 w-10 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-range-start)]:rounded-l-md [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20", // Изменено на h-10 w-10
+              cell: "h-10 w-10 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-range-start)]:rounded-l-md [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
               // Увеличен размер ячеек дня
               day: cn(
-                "h-10 w-10 p-0 font-normal aria-selected:opacity-100" // Изменено на h-10 w-10
+                "h-10 w-10 p-0 font-normal aria-selected:opacity-100"
               ),
               day_range_start: "day-range-start",
               day_range_end: "day-range-end",
@@ -129,8 +129,7 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
                     <PopoverTrigger asChild>
                       <div
                         className={cn(
-                          // Увеличен размер контейнера дня
-                          "relative h-10 w-10 p-0 font-normal flex items-center justify-center rounded-md", // Изменено на h-10 w-10
+                          "relative h-10 w-10 p-0 font-normal flex items-center justify-center rounded-md",
                           !isSameDay(date, displayMonth) && "text-muted-foreground opacity-50",
                           tasksForDay.length > 0 && "cursor-pointer",
                           isToday && "border border-primary",
