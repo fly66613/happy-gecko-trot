@@ -8,8 +8,9 @@ import { format, isSameDay, parseISO, isBefore, startOfDay } from "date-fns";
 import { ru } from "date-fns/locale";
 import { DayPicker } from "react-day-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
+import { cn, getContrastColor } from "@/lib/utils"; // Импорт getContrastColor
 import { TaskItem } from "@/components/TaskItem";
+import { useCategories } from "@/components/CategoryProvider"; // Импорт useCategories
 
 interface TaskCalendarProps {
   tasks: TaskWithDate[];
@@ -20,16 +21,18 @@ interface TaskCalendarProps {
 
 export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: TaskCalendarProps) {
   const [selectedDay, setSelectedDay] = useState<Date | undefined>(undefined);
+  const { categories } = useCategories(); // Получаем категории
 
-  const daysWithTasks = useMemo(() => {
-    const dates = new Set<string>();
-    tasks.forEach(task => {
-      if (!task.completed) { // Показываем только активные задачи на календаре
-        dates.add(format(parseISO(task.date), 'yyyy-MM-dd'));
-      }
-    });
-    return Array.from(dates).map(d => parseISO(d));
-  }, [tasks]);
+  // Удаляем daysWithTasks, так как логика подсветки будет внутри компонента Day
+  // const daysWithTasks = useMemo(() => {
+  //   const dates = new Set<string>();
+  //   tasks.forEach(task => {
+  //     if (!task.completed) {
+  //       dates.add(format(parseISO(task.date), 'yyyy-MM-dd'));
+  //     }
+  //   });
+  //   return Array.from(dates).map(d => parseISO(d));
+  // }, [tasks]);
 
   const tasksForSelectedDay = useMemo(() => {
     if (!selectedDay) return [];
@@ -37,16 +40,6 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
       .filter(task => isSameDay(parseISO(task.date), selectedDay) && !task.completed)
       .sort((a, b) => new Date(`${a.date}T${a.time}`).getTime() - new Date(`${b.date}T${b.time}`).getTime());
   }, [tasks, selectedDay]);
-
-  const modifiers = {
-    tasks: daysWithTasks,
-    today: new Date(),
-  };
-
-  const modifiersClassNames = {
-    tasks: "bg-primary text-primary-foreground rounded-full",
-    today: "border border-primary",
-  };
 
   if (isLoading) {
     return (
@@ -71,8 +64,7 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
           onSelect={setSelectedDay}
           showOutsideDays
           locale={ru}
-          modifiers={modifiers}
-          modifiersClassNames={modifiersClassNames}
+          // Удалены modifiers и modifiersClassNames, так как стилизация будет в компоненте Day
           className="p-0"
           classNames={{
             months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
@@ -104,10 +96,43 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
           }}
           components={{
             Day: ({ date, displayMonth }) => {
-              const dayHasTasks = daysWithTasks.some(d => isSameDay(d, date));
               const tasksForDay = tasks
                 .filter(task => isSameDay(parseISO(task.date), date) && !task.completed)
                 .sort((a, b) => new Date(`${a.date}T${a.time}`).getTime() - new Date(`${b.date}T${b.time}`).getTime());
+              
+              const dayHasTasks = tasksForDay.length > 0;
+
+              let highlightBgColor = '';
+              let highlightTextColor = '';
+
+              if (dayHasTasks) {
+                const uniqueCategoriesOnDay = new Set(tasksForDay.map(t => t.category));
+                if (uniqueCategoriesOnDay.size === 1) {
+                  const categoryName = uniqueCategoriesOnDay.values().next().value;
+                  const category = categories.find(c => c.name === categoryName);
+                  if (category) {
+                    highlightBgColor = category.color;
+                    highlightTextColor = getContrastColor(category.color);
+                  } else {
+                    // Fallback to primary if category not found
+                    highlightBgColor = 'hsl(var(--primary))';
+                    highlightTextColor = 'hsl(var(--primary-foreground))';
+                  }
+                } else {
+                  // Multiple categories, use primary theme color
+                  highlightBgColor = 'hsl(var(--primary))';
+                  highlightTextColor = 'hsl(var(--primary-foreground))';
+                }
+              }
+
+              const isToday = isSameDay(date, new Date());
+              const isSelected = selectedDay && isSameDay(date, selectedDay);
+
+              const dayStyle: React.CSSProperties = {};
+              if (dayHasTasks && !isSelected) { // Применяем цвет категории, только если день не выбран
+                dayStyle.backgroundColor = highlightBgColor;
+                dayStyle.color = highlightTextColor;
+              }
 
               return (
                 <Popover>
@@ -115,11 +140,12 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
                     <div
                       className={cn(
                         "relative h-9 w-9 p-0 font-normal flex items-center justify-center rounded-md",
-                        dayHasTasks && "bg-primary text-primary-foreground",
-                        isSameDay(date, new Date()) && "border border-primary",
                         !isSameDay(date, displayMonth) && "text-muted-foreground opacity-50",
-                        tasksForDay.length > 0 && "cursor-pointer"
+                        tasksForDay.length > 0 && "cursor-pointer",
+                        isToday && "border border-primary", // Сохраняем рамку для сегодняшнего дня
+                        isSelected && "bg-primary text-primary-foreground", // Сохраняем стиль для выбранного дня
                       )}
+                      style={dayStyle} // Применяем динамический стиль
                     >
                       {format(date, "d")}
                       {dayHasTasks && (
