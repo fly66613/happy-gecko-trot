@@ -23,7 +23,7 @@ export function TaskSection({ title, tasks, isLoading, onEdit, onDelete }: TaskS
         <AccordionTrigger className="font-semibold text-lg px-4 py-2">
           {title} ({tasks.length})
         </AccordionTrigger>
-        <AccordionContent className="p-2">
+        <AccordionContent className="p-2 max-h-96 overflow-y-auto"> {/* Добавлены max-h-96 и overflow-y-auto */}
           {isLoading ? (
             <div className="space-y-2">
               <Skeleton className="h-20 w-full" />
