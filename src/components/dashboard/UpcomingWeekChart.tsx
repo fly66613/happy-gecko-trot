@@ -35,7 +35,7 @@ export function UpcomingWeekChart({ tasks, isLoading }: UpcomingWeekChartProps) 
     return (
       <Card>
         <CardHeader><CardTitle>Загрузка на неделю</CardTitle></CardHeader>
-        <CardContent className="h-[250px] pt-6">
+        <CardContent className="h-[320px] pt-6"> {/* Изменено на h-[320px] */}
           <Skeleton className="h-full w-full" />
         </CardContent>
       </Card>
@@ -48,7 +48,7 @@ export function UpcomingWeekChart({ tasks, isLoading }: UpcomingWeekChartProps) 
         <CardTitle>Загрузка на неделю</CardTitle>
       </CardHeader>
       <CardContent>
-        <div style={{ width: '100%', height: 250 }}>
+        <div style={{ width: '100%', height: 250 }}> {/* Высота графика внутри контейнера */}
           <ResponsiveContainer>
             <BarChart data={data}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
