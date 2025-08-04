@@ -76,7 +76,7 @@ export default function UsersPage() {
                   <CardTitle className="text-lg">
                     {userProfile.first_name || userProfile.last_name
                       ? `${userProfile.first_name || ''} ${userProfile.last_name || ''}`.trim()
-                      : "Неизвестный пользователь"}
+                      : `Пользователь (${userProfile.id.substring(0, 8)}...)`} {/* Отображаем часть ID */}
                   </CardTitle>
                   {userProfile.position && (
                     <p className="text-sm text-muted-foreground">{userProfile.position}</p>
