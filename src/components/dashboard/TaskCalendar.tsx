@@ -9,7 +9,7 @@ import { ru } from "date-fns/locale";
 import { DayPicker } from "react-day-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn, getContrastColor } from "@/lib/utils";
-import { TaskItem } => "@/components/TaskItem";
+import { TaskItem } from "@/components/TaskItem";
 import { useCategories } from "@/components/CategoryProvider";
 
 interface TaskCalendarProps {
