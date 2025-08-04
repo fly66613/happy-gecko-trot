@@ -1,5 +1,11 @@
--- Enable RLS on the avatars bucket
+-- Enable RLS on the avatars bucket (idempotent)
 alter table storage.objects enable row level security;
+
+-- Drop existing policies if they exist to prevent errors on re-creation
+drop policy if exists "Allow authenticated users to upload their own avatars" on storage.objects;
+drop policy if exists "Allow authenticated users to view all avatars" on storage.objects;
+drop policy if exists "Allow authenticated users to update their own avatars" on storage.objects;
+drop policy if exists "Allow authenticated users to delete their own avatars" on storage.objects;
 
 -- Policy for authenticated users to insert their own avatars
 create policy "Allow authenticated users to upload their own avatars"

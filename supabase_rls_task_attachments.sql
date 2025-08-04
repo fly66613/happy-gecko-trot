@@ -1,5 +1,11 @@
--- Enable RLS on the task-attachments bucket
+-- Enable RLS on the task-attachments bucket (idempotent)
 alter table storage.objects enable row level security;
+
+-- Drop existing policies if they exist to prevent errors on re-creation
+drop policy if exists "Allow authenticated users to upload their own task attachments" on storage.objects;
+drop policy if exists "Allow authenticated users to view their own task attachments" on storage.objects;
+drop policy if exists "Allow authenticated users to update their own task attachments" on storage.objects;
+drop policy if exists "Allow authenticated users to delete their own task attachments" on storage.objects;
 
 -- Policy for authenticated users to insert their own task attachments
 create policy "Allow authenticated users to upload their own task attachments"
