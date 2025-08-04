@@ -33,7 +33,7 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
   if (isLoading) {
     return (
       <Card>
-        <CardHeader><CardTitle>Календарь задач</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Календарь</CardTitle></CardHeader>
         <CardContent className="flex justify-center items-center h-[250px]">
           <Skeleton className="h-full w-full" />
         </CardContent>
@@ -44,7 +44,7 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
   return (
     <Card className="w-fit mx-auto">
       <CardHeader>
-        <CardTitle>Календарь задач</CardTitle>
+        <CardTitle>Календарь</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col items-center">
         {/* Удалена фиксированная высота, чтобы календарь мог расширяться */}
