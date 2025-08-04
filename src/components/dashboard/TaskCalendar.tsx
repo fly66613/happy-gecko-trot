@@ -45,7 +45,7 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
     return (
       <Card>
         <CardHeader><CardTitle>Календарь задач</CardTitle></CardHeader>
-        <CardContent className="flex justify-center items-center h-[300px]">
+        <CardContent className="flex justify-center items-center h-[298px]"> {/* Изменено на h-[298px] */}
           <Skeleton className="h-full w-full" />
         </CardContent>
       </Card>
@@ -57,7 +57,7 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
       <CardHeader>
         <CardTitle>Календарь задач</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col items-center">
+      <CardContent className="flex flex-col items-center h-[298px] overflow-y-auto"> {/* Добавлено h-[298px] и overflow-y-auto */}
         <DayPicker
           mode="single"
           selected={selectedDay}
