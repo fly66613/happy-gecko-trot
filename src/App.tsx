@@ -5,12 +5,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import NotFound from "./pages/NotFound";
 import { ThemeProvider, useTheme } from "next-themes";
-import { Layout } from "./components/Layout";
+import { Layout } => "./components/Layout";
 import DashboardPage from "./pages/DashboardPage";
 import { AuthProvider, useAuth } from "./components/Auth";
 import LoginPage from "./pages/LoginPage";
 import SignUpPage from "./pages/SignUpPage";
-import { ProtectedRoute } => "./components/ProtectedRoute";
+import { ProtectedRoute } from "./components/ProtectedRoute"; // Исправлено: => заменено на from
 import SettingsPage from "./pages/SettingsPage";
 import { CategoryProvider } from "./components/CategoryProvider";
 import { ProjectProvider } from "./components/ProjectProvider";
@@ -18,7 +18,7 @@ import { useEffect } from "react";
 import { requestNotificationPermissions } from "./utils/notifications";
 import ProjectsPage from "./pages/ProjectsPage";
 import ProjectDetailsPage from "./pages/ProjectDetailsPage";
-import UsersPage from "./pages/UsersPage"; // Новый импорт
+import UsersPage from "./pages/UsersPage";
 
 const queryClient = new QueryClient();
 
@@ -106,7 +106,7 @@ const AppContent = () => {
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="projects" element={<ProjectsPage />} />
             <Route path="projects/:projectId" element={<ProjectDetailsPage />} />
-            <Route path="users" element={<UsersPage />} /> {/* Новый маршрут */}
+            <Route path="users" element={<UsersPage />} />
             {/* <Route path="calendar" element={<CalendarPage />} /> */}
             <Route path="settings" element={<SettingsPage />} />
           </Route>
