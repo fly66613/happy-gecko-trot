@@ -7,8 +7,9 @@ import { TaskSection } from "@/components/TaskSection";
 import { TaskDialog } from "@/components/TaskDialog";
 import { DeleteConfirmationDialog } from "@/components/DeleteConfirmationDialog";
 import { StatsCards } from "@/components/dashboard/StatsCards";
-import { TaskCalendar } from "@/components/dashboard/TaskCalendar"; // Изменено с CategoryChart
+import { TaskCalendar } from "@/components/dashboard/TaskCalendar";
 import { UpcomingWeekChart } from "@/components/dashboard/UpcomingWeekChart";
+import { CategoryChart } from "@/components/dashboard/CategoryChart"; // НОВЫЙ ИМПОРТ
 import { useAuth } from "@/components/Auth";
 
 import { addDays, startOfToday, isBefore, isSameDay, isAfter, parseISO } from 'date-fns';
@@ -35,11 +36,12 @@ export default function DashboardPage() {
   const dashboardSettings = profile?.dashboard_settings || {
     showStatsCards: true,
     showUpcomingWeekChart: true,
-    showTaskCalendar: true, // Изменено с showCategoryChart
+    showTaskCalendar: true,
     showOverdueTasks: true,
     showTodayTasks: true,
     showTomorrowTasks: true,
     showUpcomingTasks: true,
+    showCategoryChart: true, // НОВОЕ ЗНАЧЕНИЕ ПО УМОЛЧАНИЮ
   };
 
   useEffect(() => {
@@ -199,9 +201,14 @@ export default function DashboardPage() {
               <UpcomingWeekChart tasks={allTasks} isLoading={isLoading} />
             </div>
           )}
-          {dashboardSettings.showTaskCalendar && ( // Изменено с showCategoryChart
+          {dashboardSettings.showTaskCalendar && (
             <div className="col-span-4 lg:col-span-3">
-              <TaskCalendar tasks={allTasks} isLoading={isLoading} onEditTask={handleEdit} onDeleteTask={handleDelete} /> {/* Изменено с CategoryChart */}
+              <TaskCalendar tasks={allTasks} isLoading={isLoading} onEditTask={handleEdit} onDeleteTask={handleDelete} />
+            </div>
+          )}
+          {dashboardSettings.showCategoryChart && ( {/* НОВЫЙ БЛОК */}
+            <div className="col-span-4 lg:col-span-3"> {/* Можно настроить col-span по желанию */}
+              <CategoryChart tasks={allTasks} isLoading={isLoading} />
             </div>
           )}
         </div>

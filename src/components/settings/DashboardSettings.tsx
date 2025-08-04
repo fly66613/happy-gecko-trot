@@ -9,11 +9,12 @@ import { Skeleton } from "../ui/skeleton";
 const defaultDashboardSettings = {
   showStatsCards: true,
   showUpcomingWeekChart: true,
-  showTaskCalendar: true, // Изменено с showCategoryChart
+  showTaskCalendar: true,
   showOverdueTasks: true,
   showTodayTasks: true,
   showTomorrowTasks: true,
   showUpcomingTasks: true,
+  showCategoryChart: true, // НОВОЕ ЗНАЧЕНИЕ ПО УМОЛЧАНИЮ
 };
 
 export function DashboardSettings() {
@@ -78,11 +79,20 @@ export function DashboardSettings() {
           />
         </div>
         <div className="flex items-center justify-between">
-          <Label htmlFor="showTaskCalendar">Календарь задач</Label> {/* Изменено с showCategoryChart */}
+          <Label htmlFor="showTaskCalendar">Календарь задач</Label>
           <Switch
             id="showTaskCalendar"
             checked={settings.showTaskCalendar}
             onCheckedChange={(checked) => handleSettingChange("showTaskCalendar", checked)}
+            disabled={isUpdatingProfile}
+          />
+        </div>
+        <div className="flex items-center justify-between">
+          <Label htmlFor="showCategoryChart">График задач по категориям</Label> {/* НОВЫЙ ПЕРЕКЛЮЧАТЕЛЬ */}
+          <Switch
+            id="showCategoryChart"
+            checked={settings.showCategoryChart}
+            onCheckedChange={(checked) => handleSettingChange("showCategoryChart", checked)}
             disabled={isUpdatingProfile}
           />
         </div>

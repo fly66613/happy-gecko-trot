@@ -55,11 +55,12 @@ export interface Profile {
   dashboard_settings?: { // Обновлено для нового поля
     showStatsCards?: boolean;
     showUpcomingWeekChart?: boolean;
-    showTaskCalendar?: boolean; // Изменено с showCategoryChart
+    showTaskCalendar?: boolean;
     showOverdueTasks?: boolean;
     showTodayTasks?: boolean;
     showTomorrowTasks?: boolean;
     showUpcomingTasks?: boolean;
+    showCategoryChart?: boolean; // НОВОЕ ПОЛЕ
   } | null;
   theme_color?: string | null; // Новое поле для выбора цветовой темы
 }
