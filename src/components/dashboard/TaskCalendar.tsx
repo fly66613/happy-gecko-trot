@@ -27,7 +27,7 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
     if (!selectedDay) return [];
     return tasks
       .filter(task => isSameDay(parseISO(task.date), selectedDay) && !task.completed)
-      .sort((a, b) => new Date(`${a.date}T${b.time}`).getTime() - new Date(`${b.date}T${b.time}`).getTime());
+      .sort((a, b) => new Date(`${a.date}T${a.time}`).getTime() - new Date(`${b.date}T${b.time}`).getTime());
   }, [tasks, selectedDay]);
 
   if (isLoading) {
@@ -47,8 +47,8 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
         <CardTitle>Календарь задач</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col items-center">
-        {/* Удалена фиксированная высота, чтобы календарь подстраивался под содержимое */}
-        <div className="w-full">
+        {/* Обертка для DayPicker с фиксированной высотой и скрытием переполнения */}
+        <div style={{ width: '100%', height: 250, overflow: 'hidden' }}>
           <DayPicker
             mode="single"
             selected={selectedDay}
