@@ -39,7 +39,7 @@ export function CategoryChart({ tasks, isLoading: isLoadingTasks }: CategoryChar
     return (
       <Card>
         <CardHeader><CardTitle>Задачи по категориям</CardTitle></CardHeader>
-        <CardContent className="flex justify-center items-center h-[320px]"> {/* Изменено на h-[320px] */}
+        <CardContent className="flex justify-center items-center h-[320px]">
           <Skeleton className="h-48 w-48 rounded-full" />
         </CardContent>
       </Card>
@@ -51,9 +51,9 @@ export function CategoryChart({ tasks, isLoading: isLoadingTasks }: CategoryChar
       <CardHeader>
         <CardTitle>Задачи по категориям</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="h-[320px] pt-6"> {/* Убедимся, что CardContent имеет нужную высоту */}
         {data.length > 0 ? (
-          <div style={{ width: '100%', height: 250 }}> {/* Высота графика внутри контейнера */}
+          <div style={{ width: '100%', height: '100%' }}> {/* Изменено на height: '100%' */}
             <ResponsiveContainer>
               <PieChart>
                 <Pie
