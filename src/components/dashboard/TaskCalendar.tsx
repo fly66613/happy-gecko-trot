@@ -47,8 +47,8 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
         <CardTitle>Календарь задач</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col items-center">
-        {/* Обертка для DayPicker с фиксированной высотой и скрытием переполнения */}
-        <div style={{ width: '100%', height: 250, overflow: 'hidden' }}>
+        {/* Обертка для DayPicker с фиксированной высотой, скрытием переполнения и подгонкой ширины */}
+        <div className="w-fit mx-auto" style={{ height: 250, overflow: 'hidden' }}>
           <DayPicker
             mode="single"
             selected={selectedDay}
