@@ -5,12 +5,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import NotFound from "./pages/NotFound";
 import { ThemeProvider, useTheme } from "next-themes";
-import { Layout } => "./components/Layout";
+import { Layout } from "./components/Layout"; // Исправлено: => заменено на from
 import DashboardPage from "./pages/DashboardPage";
 import { AuthProvider, useAuth } from "./components/Auth";
 import LoginPage from "./pages/LoginPage";
 import SignUpPage from "./pages/SignUpPage";
-import { ProtectedRoute } from "./components/ProtectedRoute"; // Исправлено: => заменено на from
+import { ProtectedRoute } from "./components/ProtectedRoute";
 import SettingsPage from "./pages/SettingsPage";
 import { CategoryProvider } from "./components/CategoryProvider";
 import { ProjectProvider } from "./components/ProjectProvider";
