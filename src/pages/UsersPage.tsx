@@ -48,11 +48,8 @@ export default function UsersPage() {
 
   useEffect(() => {
     if (!currentUser || authLoading) {
-      console.log("Auth loading or no current user, skipping presence subscription.");
       return;
     }
-
-    console.log("Subscribing to presence channel for user:", currentUser.id);
 
     const channel = supabase.channel('online_users', {
       config: {
@@ -70,25 +67,20 @@ export default function UsersPage() {
         }
       }
       setOnlineUserIds(currentOnline);
-      console.log("Updated online users:", Array.from(currentOnline));
     };
 
     channel
       .on('presence', { event: 'sync' }, () => {
-        console.log("Presence sync event.");
         handlePresenceState(channel.presenceState());
       })
       .on('presence', { event: 'join' }, ({ newPresences }) => {
-        console.log("Presence join event:", newPresences);
         handlePresenceState(channel.presenceState());
       })
       .on('presence', { event: 'leave' }, ({ leftPresences }) => {
-        console.log("Presence leave event:", leftPresences);
         handlePresenceState(channel.presenceState());
       });
 
     channel.subscribe(async (status) => {
-      console.log("Channel subscription status:", status);
       if (status === 'SUBSCRIBED') {
         await channel.track({
           user_id: currentUser.id,
@@ -97,12 +89,10 @@ export default function UsersPage() {
           last_name: currentProfile?.last_name,
           avatar_url: currentProfile?.avatar_url,
         });
-        console.log("Tracked current user presence:", currentUser.id);
       }
     });
 
     return () => {
-      console.log("Unsubscribing from presence channel for user:", currentUser.id);
       if (currentUser) {
         channel.untrack({ user_id: currentUser.id });
       }
