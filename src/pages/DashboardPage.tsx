@@ -195,9 +195,9 @@ export default function DashboardPage() {
 
       <div className="space-y-4">
         {dashboardSettings.showStatsCards && <StatsCards stats={stats} isLoading={isLoading} />}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-12"> {/* Изменено на lg:grid-cols-12 */}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-12">
           {dashboardSettings.showUpcomingWeekChart && (
-            <div className="col-span-4"> {/* Изменено на col-span-4 */}
+            <div className="col-span-4">
               <UpcomingWeekChart tasks={allTasks} isLoading={isLoading} />
             </div>
           )}

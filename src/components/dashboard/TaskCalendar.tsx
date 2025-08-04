@@ -27,7 +27,7 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
     if (!selectedDay) return [];
     return tasks
       .filter(task => isSameDay(parseISO(task.date), selectedDay) && !task.completed)
-      .sort((a, b) => new Date(`${a.date}T${a.time}`).getTime() - new Date(`${b.date}T${b.time}`).getTime());
+      .sort((a, b) => new Date(`${a.date}T${b.time}`).getTime() - new Date(`${b.date}T${b.time}`).getTime());
   }, [tasks, selectedDay]);
 
   if (isLoading) {
@@ -42,13 +42,13 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
   }
 
   return (
-    <Card className="w-fit mx-auto"> {/* Применяем w-fit и mx-auto к самой карточке */}
+    <Card className="w-fit mx-auto">
       <CardHeader>
         <CardTitle>Календарь задач</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col items-center">
-        {/* Обертка для DayPicker с фиксированной высотой и скрытием переполнения */}
-        <div style={{ height: 250, overflow: 'hidden' }}> {/* Удаляем w-fit отсюда */}
+        {/* Удалена фиксированная высота, чтобы календарь мог расширяться */}
+        <div>
           <DayPicker
             mode="single"
             selected={selectedDay}
@@ -63,17 +63,20 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
               caption_label: "text-sm font-medium",
               nav: "space-x-1 flex items-center",
               nav_button: cn(
-                "h-6 w-6 bg-transparent p-0 opacity-50 hover:opacity-100"
+                "h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100"
               ),
               nav_button_previous: "absolute left-1",
               nav_button_next: "absolute right-1",
               table: "w-full border-collapse space-y-0.5",
               head_row: "flex",
-              head_cell: "text-muted-foreground rounded-md w-6 h-6 font-normal text-[0.75rem]",
+              // Увеличен размер ячеек заголовка
+              head_cell: "text-muted-foreground rounded-md w-8 h-8 font-normal text-[0.85rem]",
               row: "flex w-full mt-0.5",
-              cell: "h-6 w-6 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-range-start)]:rounded-l-md [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
+              // Увеличен размер ячеек дня
+              cell: "h-8 w-8 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-range-start)]:rounded-l-md [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
+              // Увеличен размер ячеек дня
               day: cn(
-                "h-6 w-6 p-0 font-normal aria-selected:opacity-100"
+                "h-8 w-8 p-0 font-normal aria-selected:opacity-100"
               ),
               day_range_start: "day-range-start",
               day_range_end: "day-range-end",
@@ -127,7 +130,8 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
                     <PopoverTrigger asChild>
                       <div
                         className={cn(
-                          "relative h-6 w-6 p-0 font-normal flex items-center justify-center rounded-md",
+                          // Увеличен размер контейнера дня
+                          "relative h-8 w-8 p-0 font-normal flex items-center justify-center rounded-md",
                           !isSameDay(date, displayMonth) && "text-muted-foreground opacity-50",
                           tasksForDay.length > 0 && "cursor-pointer",
                           isToday && "border border-primary",
