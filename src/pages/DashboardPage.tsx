@@ -195,19 +195,19 @@ export default function DashboardPage() {
 
       <div className="space-y-4">
         {dashboardSettings.showStatsCards && <StatsCards stats={stats} isLoading={isLoading} />}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-12"> {/* Изменено на lg:grid-cols-12 */}
           {dashboardSettings.showUpcomingWeekChart && (
-            <div className="col-span-4">
+            <div className="col-span-4"> {/* Изменено на col-span-4 */}
               <UpcomingWeekChart tasks={allTasks} isLoading={isLoading} />
             </div>
           )}
           {dashboardSettings.showTaskCalendar && (
-            <div className="col-span-4 lg:col-span-3">
+            <div className="col-span-4"> {/* Изменено на col-span-4 */}
               <TaskCalendar tasks={allTasks} isLoading={isLoading} onEditTask={handleEdit} onDeleteTask={handleDelete} />
             </div>
           )}
           {dashboardSettings.showCategoryChart && (
-            <div className="col-span-4 lg:col-span-3">
+            <div className="col-span-4"> {/* Изменено на col-span-4 */}
               <CategoryChart tasks={allTasks} isLoading={isLoading} />
             </div>
           )}
