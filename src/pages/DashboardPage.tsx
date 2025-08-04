@@ -9,7 +9,7 @@ import { DeleteConfirmationDialog } from "@/components/DeleteConfirmationDialog"
 import { StatsCards } from "@/components/dashboard/StatsCards";
 import { TaskCalendar } from "@/components/dashboard/TaskCalendar";
 import { UpcomingWeekChart } from "@/components/dashboard/UpcomingWeekChart";
-import { CategoryChart } from "@/components/dashboard/CategoryChart"; // НОВЫЙ ИМПОРТ
+import { CategoryChart } from "@/components/dashboard/CategoryChart";
 import { useAuth } from "@/components/Auth";
 
 import { addDays, startOfToday, isBefore, isSameDay, isAfter, parseISO } from 'date-fns';
@@ -41,7 +41,7 @@ export default function DashboardPage() {
     showTodayTasks: true,
     showTomorrowTasks: true,
     showUpcomingTasks: true,
-    showCategoryChart: true, // НОВОЕ ЗНАЧЕНИЕ ПО УМОЛЧАНИЮ
+    showCategoryChart: true,
   };
 
   useEffect(() => {
@@ -206,8 +206,8 @@ export default function DashboardPage() {
               <TaskCalendar tasks={allTasks} isLoading={isLoading} onEditTask={handleEdit} onDeleteTask={handleDelete} />
             </div>
           )}
-          {dashboardSettings.showCategoryChart && ( {/* НОВЫЙ БЛОК */}
-            <div className="col-span-4 lg:col-span-3"> {/* Можно настроить col-span по желанию */}
+          {dashboardSettings.showCategoryChart && (
+            <div className="col-span-4 lg:col-span-3">
               <CategoryChart tasks={allTasks} isLoading={isLoading} />
             </div>
           )}
