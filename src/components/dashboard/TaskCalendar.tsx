@@ -42,13 +42,13 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
   }
 
   return (
-    <Card>
+    <Card className="w-fit mx-auto"> {/* Применяем w-fit и mx-auto к самой карточке */}
       <CardHeader>
         <CardTitle>Календарь задач</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col items-center">
-        {/* Обертка для DayPicker с фиксированной высотой, скрытием переполнения и подгонкой ширины */}
-        <div className="w-fit mx-auto" style={{ height: 250, overflow: 'hidden' }}>
+        {/* Обертка для DayPicker с фиксированной высотой и скрытием переполнения */}
+        <div style={{ height: 250, overflow: 'hidden' }}> {/* Удаляем w-fit отсюда */}
           <DayPicker
             mode="single"
             selected={selectedDay}
