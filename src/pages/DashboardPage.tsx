@@ -49,15 +49,10 @@ export default function DashboardPage() {
     return () => clearInterval(timerId);
   }, []);
 
-  const filteredAndSortedTasks = useMemo(() => {
-    let filtered = allTasks;
+  // Функция для применения общих фильтров и сортировки
+  const applyFiltersAndSort = (tasks: TaskWithDate[]) => {
+    let filtered = tasks;
 
-    // Применение фильтрации по завершенным задачам
-    if (!showCompletedTasks) {
-      filtered = filtered.filter(t => !t.completed);
-    }
-
-    // Применение фильтров
     if (selectedCategory !== "all") {
       filtered = filtered.filter(task => task.category === selectedCategory);
     }
@@ -72,7 +67,6 @@ export default function DashboardPage() {
       }
     }
 
-    // Применение поиска
     if (searchQuery.trim() !== "") {
       const lowerCaseQuery = searchQuery.toLowerCase();
       filtered = filtered.filter(task =>
@@ -82,7 +76,6 @@ export default function DashboardPage() {
       );
     }
 
-    // Применение сортировки
     return filtered.sort((a, b) => {
       let compareValue = 0;
       switch (sortBy) {
@@ -102,24 +95,34 @@ export default function DashboardPage() {
       }
       return sortOrder === "asc" ? compareValue : -compareValue;
     });
-  }, [allTasks, showCompletedTasks, selectedCategory, selectedPriority, selectedProject, searchQuery, sortBy, sortOrder]);
+  };
+
+  // Список активных задач для основных секций
+  const activeTasksFilteredAndSorted = useMemo(() => {
+    const activeTasks = allTasks.filter(t => !t.completed);
+    return applyFiltersAndSort(activeTasks);
+  }, [allTasks, searchQuery, selectedCategory, selectedPriority, selectedProject, sortBy, sortOrder]);
+
+  // Список выполненных задач для новой секции
+  const completedTasksFilteredAndSorted = useMemo(() => {
+    const completedTasks = allTasks.filter(t => t.completed);
+    return applyFiltersAndSort(completedTasks);
+  }, [allTasks, searchQuery, selectedCategory, selectedPriority, selectedProject, sortBy, sortOrder]);
+
 
   const today = startOfToday();
   const tomorrow = addDays(today, 1);
 
-  // Задачи для секций всегда должны быть только активными, независимо от showCompletedTasks
-  const activeTasksForSections = filteredAndSortedTasks.filter(t => !t.completed);
-
-  const overdueTasks = activeTasksForSections.filter(t => isBefore(new Date(`${t.date}T${t.time}`), currentTime));
+  const overdueTasks = activeTasksFilteredAndSorted.filter(t => isBefore(new Date(`${t.date}T${t.time}`), currentTime));
   
-  const todayTasks = activeTasksForSections.filter(t => 
+  const todayTasks = activeTasksFilteredAndSorted.filter(t => 
     isSameDay(parseISO(t.date), today) && 
     isAfter(new Date(`${t.date}T${t.time}`), currentTime)
   );
 
-  const tomorrowTasks = activeTasksForSections.filter(t => isSameDay(parseISO(t.date), tomorrow));
+  const tomorrowTasks = activeTasksFilteredAndSorted.filter(t => isSameDay(parseISO(t.date), tomorrow));
   
-  const upcomingTasks = activeTasksForSections.filter(t => {
+  const upcomingTasks = activeTasksFilteredAndSorted.filter(t => {
     const taskDate = parseISO(t.date);
     const taskTime = new Date(`${t.date}T${t.time}`);
     
@@ -157,7 +160,7 @@ export default function DashboardPage() {
   };
 
   const stats = {
-    totalActive: activeTasksForSections.length, // Статистика только по активным
+    totalActive: activeTasksFilteredAndSorted.length, // Статистика только по активным
     today: todayTasks.length,
     tomorrow: tomorrowTasks.length,
     overdue: overdueTasks.length,
@@ -213,7 +216,7 @@ export default function DashboardPage() {
 
       {/* Новая секция для отображения всех задач, если showCompletedTasks включен */}
       {showCompletedTasks && (
-        <TaskSection title="Все задачи (включая выполненные)" tasks={filteredAndSortedTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />
+        <TaskSection title="Все выполненные задачи" tasks={completedTasksFilteredAndSorted} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />
       )}
 
       <TaskDialog
