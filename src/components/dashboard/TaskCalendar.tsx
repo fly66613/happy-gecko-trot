@@ -48,7 +48,7 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
       </CardHeader>
       <CardContent className="flex flex-col items-center">
         {/* Обертка для DayPicker с фиксированной высотой и скрытием переполнения */}
-        <div style={{ height: 250, overflow: 'hidden' }}> {/* Удаляем w-fit отсюда */}
+        <div style={{ height: 320, overflow: 'hidden' }}> {/* Увеличена высота */}
           <DayPicker
             mode="single"
             selected={selectedDay}
@@ -69,11 +69,11 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
               nav_button_next: "absolute right-1",
               table: "w-full border-collapse space-y-0.5",
               head_row: "flex",
-              head_cell: "text-muted-foreground rounded-md w-6 h-6 font-normal text-[0.75rem]",
+              head_cell: "text-muted-foreground rounded-md w-8 h-8 font-normal text-[0.75rem]", // Увеличена ячейка заголовка
               row: "flex w-full mt-0.5",
-              cell: "h-6 w-6 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-range-start)]:rounded-l-md [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
+              cell: "h-8 w-8 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-range-start)]:rounded-l-md [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20", // Увеличена ячейка дня
               day: cn(
-                "h-6 w-6 p-0 font-normal aria-selected:opacity-100"
+                "h-8 w-8 p-0 font-normal aria-selected:opacity-100" // Увеличен сам день
               ),
               day_range_start: "day-range-start",
               day_range_end: "day-range-end",
@@ -127,7 +127,7 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
                     <PopoverTrigger asChild>
                       <div
                         className={cn(
-                          "relative h-6 w-6 p-0 font-normal flex items-center justify-center rounded-md",
+                          "relative h-8 w-8 p-0 font-normal flex items-center justify-center rounded-md", // Увеличена ячейка дня
                           !isSameDay(date, displayMonth) && "text-muted-foreground opacity-50",
                           tasksForDay.length > 0 && "cursor-pointer",
                           isToday && "border border-primary",
@@ -137,7 +137,7 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
                       >
                         {format(date, "d")}
                         {dayHasTasks && (
-                          <span className="absolute bottom-0.5 right-0.5 h-1 w-1 rounded-full bg-red-500" />
+                          <span className="absolute bottom-0.5 right-0.5 h-1.5 w-1.5 rounded-full bg-red-500" /> {/* Увеличена точка */}
                         )}
                       </div>
                     </PopoverTrigger>
