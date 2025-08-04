@@ -1,3 +1,5 @@
+SET ROLE postgres; -- Добавьте эту строку в начало скрипта
+
 -- Enable RLS on the avatars bucket (idempotent)
 alter table storage.objects enable row level security;
 
@@ -20,7 +22,6 @@ on storage.objects for select using (
 );
 
 -- Policy for authenticated users to update their own avatars
-create policy "Allow authenticated users to update their own avatars"
 on storage.objects for update using (
   bucket_id = 'avatars' and auth.uid() = ((storage.foldername(name))[1])::uuid
 );
