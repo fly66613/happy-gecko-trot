@@ -8,9 +8,9 @@ import { format, isSameDay, parseISO, isBefore, startOfDay } from "date-fns";
 import { ru } from "date-fns/locale";
 import { DayPicker } from "react-day-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn, getContrastColor } from "@/lib/utils"; // Импорт getContrastColor
+import { cn, getContrastColor } from "@/lib/utils";
 import { TaskItem } from "@/components/TaskItem";
-import { useCategories } from "@/components/CategoryProvider"; // Импорт useCategories
+import { useCategories } from "@/components/CategoryProvider";
 
 interface TaskCalendarProps {
   tasks: TaskWithDate[];
@@ -21,18 +21,7 @@ interface TaskCalendarProps {
 
 export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: TaskCalendarProps) {
   const [selectedDay, setSelectedDay] = useState<Date | undefined>(undefined);
-  const { categories } = useCategories(); // Получаем категории
-
-  // Удаляем daysWithTasks, так как логика подсветки будет внутри компонента Day
-  // const daysWithTasks = useMemo(() => {
-  //   const dates = new Set<string>();
-  //   tasks.forEach(task => {
-  //     if (!task.completed) {
-  //       dates.add(format(parseISO(task.date), 'yyyy-MM-dd'));
-  //     }
-  //   });
-  //   return Array.from(dates).map(d => parseISO(d));
-  // }, [tasks]);
+  const { categories } = useCategories();
 
   const tasksForSelectedDay = useMemo(() => {
     if (!selectedDay) return [];
@@ -45,7 +34,7 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
     return (
       <Card>
         <CardHeader><CardTitle>Календарь задач</CardTitle></CardHeader>
-        <CardContent className="flex justify-center items-center h-[298px]"> {/* Изменено на h-[298px] */}
+        <CardContent className="flex justify-center items-center h-[250px]"> {/* Исправлено на h-[250px] */}
           <Skeleton className="h-full w-full" />
         </CardContent>
       </Card>
@@ -57,14 +46,13 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
       <CardHeader>
         <CardTitle>Календарь задач</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col items-center h-[298px] overflow-y-auto"> {/* Добавлено h-[298px] и overflow-y-auto */}
+      <CardContent className="flex flex-col items-center h-[250px] overflow-y-auto"> {/* Исправлено на h-[250px] */}
         <DayPicker
           mode="single"
           selected={selectedDay}
           onSelect={setSelectedDay}
           showOutsideDays
           locale={ru}
-          // Удалены modifiers и modifiersClassNames, так как стилизация будет в компоненте Day
           className="p-0"
           classNames={{
             months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
