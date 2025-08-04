@@ -7,8 +7,8 @@ import { User as UserIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { showError } from "@/utils/toast";
 
-// Временный интерфейс для данных из auth.users
-interface AuthUserEmail {
+// Временный интерфейс для данных из нового представления all_auth_users
+interface AllAuthUser {
   id: string;
   email: string;
 }
@@ -27,12 +27,12 @@ export default function UsersPage() {
     },
   });
 
-  const { data: authUsersEmails, isLoading: isLoadingAuthUsers, error: authUsersError } = useQuery<AuthUserEmail[]>({
-    queryKey: ["auth_users_emails"],
+  const { data: allAuthUsers, isLoading: isLoadingAllAuthUsers, error: allAuthUsersError } = useQuery<AllAuthUser[]>({
+    queryKey: ["all_auth_users"],
     queryFn: async () => {
-      // Запрашиваем только id и email из auth.users
+      // Запрашиваем данные из нового представления
       const { data, error } = await supabase
-        .from("users") // Обратите внимание: это 'users' в схеме 'auth'
+        .from("all_auth_users")
         .select("id, email");
       if (error) {
         throw new Error(error.message);
@@ -41,11 +41,11 @@ export default function UsersPage() {
     },
   });
 
-  const isLoading = isLoadingProfiles || isLoadingAuthUsers;
-  const error = profilesError || authUsersError;
+  const isLoading = isLoadingProfiles || isLoadingAllAuthUsers;
+  const error = profilesError || allAuthUsersError;
 
   const users = isLoading || error ? [] : profiles?.map(profile => {
-    const authUser = authUsersEmails?.find(au => au.id === profile.id);
+    const authUser = allAuthUsers?.find(au => au.id === profile.id);
     return {
       ...profile,
       email: authUser?.email || null,
