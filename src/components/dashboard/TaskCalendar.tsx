@@ -46,8 +46,7 @@ export function TaskCalendar({ tasks, isLoading, onEditTask, onDeleteTask }: Tas
       <CardHeader>
         <CardTitle>Календарь</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col items-center">
-        {/* Удалена фиксированная высота, чтобы календарь мог расширяться */}
+      <CardContent className="flex flex-col items-center justify-center h-[250px]"> {/* Добавлен h-[250px] и justify-center */}
         <div>
           <DayPicker
             mode="single"
