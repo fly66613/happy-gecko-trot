@@ -7,7 +7,7 @@ import { TaskSection } from "@/components/TaskSection";
 import { TaskDialog } from "@/components/TaskDialog";
 import { DeleteConfirmationDialog } from "@/components/DeleteConfirmationDialog";
 import { StatsCards } from "@/components/dashboard/StatsCards";
-import { TaskCalendar } from "@/components/dashboard/TaskCalendar";
+import { TaskCalendar } from "@/components/dashboard/TaskCalendar"; // Изменено с CategoryChart
 import { UpcomingWeekChart } from "@/components/dashboard/UpcomingWeekChart";
 import { useAuth } from "@/components/Auth";
 
@@ -35,7 +35,7 @@ export default function DashboardPage() {
   const dashboardSettings = profile?.dashboard_settings || {
     showStatsCards: true,
     showUpcomingWeekChart: true,
-    showTaskCalendar: true,
+    showTaskCalendar: true, // Изменено с showCategoryChart
     showOverdueTasks: true,
     showTodayTasks: true,
     showTomorrowTasks: true,
@@ -193,15 +193,15 @@ export default function DashboardPage() {
 
       <div className="space-y-4">
         {dashboardSettings.showStatsCards && <StatsCards stats={stats} isLoading={isLoading} />}
-        <div className="grid gap-4 grid-cols-1 md:grid-cols-2"> {/* Изменено: теперь 2 колонки на md и выше */}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
           {dashboardSettings.showUpcomingWeekChart && (
-            <div> {/* Удален col-span */}
+            <div className="col-span-4">
               <UpcomingWeekChart tasks={allTasks} isLoading={isLoading} />
             </div>
           )}
-          {dashboardSettings.showTaskCalendar && (
-            <div> {/* Удален col-span */}
-              <TaskCalendar tasks={allTasks} isLoading={isLoading} onEditTask={handleEdit} onDeleteTask={handleDelete} />
+          {dashboardSettings.showTaskCalendar && ( // Изменено с showCategoryChart
+            <div className="col-span-4 lg:col-span-3">
+              <TaskCalendar tasks={allTasks} isLoading={isLoading} onEditTask={handleEdit} onDeleteTask={handleDelete} /> {/* Изменено с CategoryChart */}
             </div>
           )}
         </div>
