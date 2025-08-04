@@ -52,6 +52,14 @@ export interface Profile {
   position: string | null;
   phone: string | null;
   avatar_url: string | null; // Добавлено новое поле для URL аватара
-  dashboard_settings?: Record<string, boolean> | null; // Новое поле для настроек дашборда
+  dashboard_settings?: { // Обновлено для нового поля
+    showStatsCards?: boolean;
+    showUpcomingWeekChart?: boolean;
+    showTaskCalendar?: boolean; // Изменено с showCategoryChart
+    showOverdueTasks?: boolean;
+    showTodayTasks?: boolean;
+    showTomorrowTasks?: boolean;
+    showUpcomingTasks?: boolean;
+  } | null;
   theme_color?: string | null; // Новое поле для выбора цветовой темы
 }

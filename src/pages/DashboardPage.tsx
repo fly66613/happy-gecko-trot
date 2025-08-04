@@ -7,7 +7,7 @@ import { TaskSection } from "@/components/TaskSection";
 import { TaskDialog } from "@/components/TaskDialog";
 import { DeleteConfirmationDialog } from "@/components/DeleteConfirmationDialog";
 import { StatsCards } from "@/components/dashboard/StatsCards";
-import { CategoryChart } from "@/components/dashboard/CategoryChart";
+import { TaskCalendar } from "@/components/dashboard/TaskCalendar"; // Изменено с CategoryChart
 import { UpcomingWeekChart } from "@/components/dashboard/UpcomingWeekChart";
 import { useAuth } from "@/components/Auth";
 
@@ -26,7 +26,7 @@ export default function DashboardPage() {
   const [selectedProject, setSelectedProject] = useState<string>("all");
   const [sortBy, setSortBy] = useState<"date" | "priority" | "category" | "text">("date");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
-  const [showCompletedTasks, setShowCompletedTasks] = useState<boolean>(false); // Новое состояние
+  const [showCompletedTasks, setShowCompletedTasks] = useState<boolean>(false);
 
   const { user, profile, loading: authLoading } = useAuth();
   const { tasks: allTasks, isLoading } = useTasks();
@@ -35,7 +35,7 @@ export default function DashboardPage() {
   const dashboardSettings = profile?.dashboard_settings || {
     showStatsCards: true,
     showUpcomingWeekChart: true,
-    showCategoryChart: true,
+    showTaskCalendar: true, // Изменено с showCategoryChart
     showOverdueTasks: true,
     showTodayTasks: true,
     showTomorrowTasks: true,
@@ -156,11 +156,11 @@ export default function DashboardPage() {
     setSelectedProject("all");
     setSortBy("date");
     setSortOrder("asc");
-    setShowCompletedTasks(false); // Сброс нового фильтра
+    setShowCompletedTasks(false);
   };
 
   const stats = {
-    totalActive: activeTasksFilteredAndSorted.length, // Статистика только по активным
+    totalActive: activeTasksFilteredAndSorted.length,
     today: todayTasks.length,
     tomorrow: tomorrowTasks.length,
     overdue: overdueTasks.length,
@@ -186,8 +186,8 @@ export default function DashboardPage() {
         setSortBy={setSortBy}
         sortOrder={sortOrder}
         setSortOrder={setSortOrder}
-        showCompletedTasks={showCompletedTasks} // Передаем новое состояние
-        setShowCompletedTasks={setShowCompletedTasks} // Передаем сеттер
+        showCompletedTasks={showCompletedTasks}
+        setShowCompletedTasks={setShowCompletedTasks}
         onClearFilters={handleClearFilters}
       />
 
@@ -199,9 +199,9 @@ export default function DashboardPage() {
               <UpcomingWeekChart tasks={allTasks} isLoading={isLoading} />
             </div>
           )}
-          {dashboardSettings.showCategoryChart && (
+          {dashboardSettings.showTaskCalendar && ( // Изменено с showCategoryChart
             <div className="col-span-4 lg:col-span-3">
-              <CategoryChart tasks={allTasks} isLoading={isLoading} />
+              <TaskCalendar tasks={allTasks} isLoading={isLoading} onEditTask={handleEdit} onDeleteTask={handleDelete} /> {/* Изменено с CategoryChart */}
             </div>
           )}
         </div>
@@ -214,7 +214,6 @@ export default function DashboardPage() {
         {dashboardSettings.showUpcomingTasks && <TaskSection title="Предстоящие" tasks={upcomingTasks} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />}
       </div>
 
-      {/* Новая секция для отображения всех задач, если showCompletedTasks включен */}
       {showCompletedTasks && (
         <TaskSection title="Все выполненные задачи" tasks={completedTasksFilteredAndSorted} isLoading={isLoading} onEdit={handleEdit} onDelete={handleDelete} />
       )}
