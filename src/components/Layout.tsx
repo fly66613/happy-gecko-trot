@@ -32,7 +32,7 @@ export function Layout() {
     : profile?.first_name || user?.email || "Пользователь";
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-muted/40">
+    <div className="flex h-screen w-full flex-col bg-muted/40"> {/* Изменено min-h-screen на h-screen */}
       <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6 py-2">
         <nav className="flex items-center gap-6 text-sm font-medium">
           <NavLink
@@ -111,7 +111,7 @@ export function Layout() {
           </DropdownMenu>
         </div>
       </header>
-      <main className="flex-1 p-4 pt-0 sm:p-6 sm:pt-0 bg-background"> {/* Добавлен bg-background */}
+      <main className="flex-1 bg-background"> {/* Удалены отступы p-4 sm:p-6 sm:pt-0 */}
         <Outlet />
       </main>
     </div>
