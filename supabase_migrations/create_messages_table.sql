@@ -41,6 +41,7 @@ USING (auth.uid() = sender_id)
 WITH CHECK (auth.uid() = sender_id);
 
 -- Политика: Разрешить аутентифицированным пользователям удалять свои сообщения
+CREATE POLICY "Allow authenticated users to delete their own messages" -- Исправлено здесь
 ON public.messages FOR DELETE
 USING (auth.uid() = sender_id);
 
