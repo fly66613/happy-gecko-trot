@@ -4,7 +4,6 @@ import { MessagesDisplay } from '@/components/messenger/MessagesDisplay';
 import { MessageInput } from '@/components/messenger/MessageInput';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useUnreadMessages } from '@/components/UnreadMessagesProvider';
 import { useConversations } from '@/hooks/useConversations';
 import { ConversationList } from '@/components/messenger/ConversationList';
 import { ConversationHeader } from '@/components/messenger/ConversationHeader';
@@ -25,7 +24,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export default function MessengerPage() {
-  const { conversations, isLoading: isLoadingConversations, markConversationAsRead, deleteConversation } = useConversations(true); // Передаем true, так как это страница мессенджера
+  const { conversations, isLoading: isLoadingConversations, markConversationAsRead, deleteConversation } = useConversations(true);
   const isMobile = useIsMobile();
 
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
@@ -60,7 +59,6 @@ export default function MessengerPage() {
   useEffect(() => {
     if (selectedConversationId && messages.length > 0) {
       const selectedConv = conversations.find(c => c.id === selectedConversationId);
-      // Отмечаем как прочитанное только если есть непрочитанные сообщения и последнее сообщение не от текущего пользователя
       const lastMessage = messages[messages.length - 1];
       if (selectedConv && selectedConv.unread_count && selectedConv.unread_count > 0 && lastMessage.sender_id !== selectedConv.participants?.find(p => p.user_id === selectedConv.user_id)?.user_id) {
         markConversationAsRead(selectedConversationId, lastMessage.id);
@@ -97,14 +95,14 @@ export default function MessengerPage() {
 
   if (isLoadingConversations) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center">
+      <div className="flex-1 flex flex-col items-center justify-center bg-background">
         <Skeleton className="w-full max-w-lg h-[500px]" />
       </div>
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full">
+    <div className="flex-1 flex flex-col h-full bg-background">
       <ResizablePanelGroup direction={isMobile ? "vertical" : "horizontal"} className="w-full h-full max-w-full rounded-lg border bg-card">
         <ResizablePanel defaultSize={isMobile ? 30 : 25} minSize={isMobile ? 20 : 20} maxSize={isMobile ? 40 : 35}>
           <div className="flex flex-col h-full bg-background">
