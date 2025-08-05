@@ -111,7 +111,7 @@ export function Layout() {
           </DropdownMenu>
         </div>
       </header>
-      <main className="flex-1 p-4 pt-0 sm:p-6 sm:pt-0">
+      <main className="flex-1 p-4 pt-0 sm:p-6 sm:pt-0 bg-background"> {/* Добавлен bg-background */}
         <Outlet />
       </main>
     </div>
