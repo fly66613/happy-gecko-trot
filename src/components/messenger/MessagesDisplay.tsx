@@ -41,13 +41,16 @@ export function MessagesDisplay({ messages, isLoading, onDeleteForSelf, onDelete
 
   // Отмечаем последнее сообщение как прочитанное, когда оно становится видимым
   useEffect(() => {
-    if (lastMessageRef.current && messages.length > 0) {
+    if (lastMessageRef.current && messages.length > 0 && user) {
       const observer = new IntersectionObserver(
         (entries) => {
           if (entries[0].isIntersecting) {
             const lastMessage = messages[messages.length - 1];
-            if (lastMessage && lastMessage.sender_id !== user?.id) {
+            if (lastMessage && lastMessage.sender_id !== user.id) {
+              console.log(`MessagesDisplay: Last message from other user is visible. Marking as read: ${lastMessage.id}`);
               onMarkAsRead(lastMessage.id);
+            } else {
+              console.log(`MessagesDisplay: Last message is from current user or no last message. Not marking as read.`);
             }
             observer.disconnect();
           }
@@ -70,8 +73,9 @@ export function MessagesDisplay({ messages, isLoading, onDeleteForSelf, onDelete
     const currentMessageIndex = messages.findIndex(msg => msg.id === messageId);
     const lastReadIndexByOther = messages.findIndex(msg => msg.id === otherParticipant.last_read_message_id);
 
-    // Сообщение считается прочитанным, если его индекс меньше или равен индексу последнего прочитанного сообщения
-    return currentMessageIndex !== -1 && lastReadIndexByOther !== -1 && currentMessageIndex <= lastReadIndexByOther;
+    const isRead = currentMessageIndex !== -1 && lastReadIndexByOther !== -1 && currentMessageIndex <= lastReadIndexByOther;
+    // console.log(`MessagesDisplay: Message ${messageId} (my message) read status: ${isRead}. Other participant last read: ${otherParticipant.last_read_message_id}`);
+    return isRead;
 
   }, [messages, user, participants, conversationType]);
 

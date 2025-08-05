@@ -59,7 +59,10 @@ export default function MessengerPage() {
     if (selectedConversationId && messages.length > 0) {
       const selectedConv = conversations.find(c => c.id === selectedConversationId);
       const lastMessage = messages[messages.length - 1];
-      if (selectedConv && selectedConv.unread_count && selectedConv.unread_count > 0 && lastMessage.sender_id !== selectedConv.participants?.find(p => p.user_id === selectedConv.user_id)?.user_id) {
+      // Проверяем, что последнее сообщение не от текущего пользователя и что оно еще не прочитано
+      const currentUserParticipant = selectedConv?.participants?.find(p => p.user_id === selectedConv.user_id);
+      if (selectedConv && lastMessage.sender_id !== currentUserParticipant?.user_id && lastMessage.id !== currentUserParticipant?.last_read_message_id) {
+        console.log(`MessengerPage: Marking conversation ${selectedConversationId} as read up to message ${lastMessage.id}`);
         markConversationAsRead(selectedConversationId, lastMessage.id);
       }
     }
@@ -112,7 +115,7 @@ export default function MessengerPage() {
                 Новая
               </Button>
             </CardHeader>
-            <CardContent className="flex-1 p-0 overflow-hidden">
+            <CardContent className="flex-1 p-0"> {/* Убрано overflow-hidden */}
               <ConversationList
                 conversations={conversations}
                 isLoading={isLoadingConversations}
@@ -130,7 +133,7 @@ export default function MessengerPage() {
               isLoading={isLoadingConversations}
               onDeleteConversation={handleDeleteConversationClick}
             />
-            <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
+            <CardContent className="flex-1 flex flex-col p-0"> {/* Убрано overflow-hidden */}
               {messagesError && <div className="text-red-500 p-4">{messagesError}</div>}
               <MessagesDisplay
                 messages={messages}

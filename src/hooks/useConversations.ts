@@ -31,6 +31,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
 
       const conversationIds = participantEntries.map(p => p.conversation_id);
       if (conversationIds.length === 0) {
+        console.log("useConversations: No participant entries found, returning empty conversations array.");
         return [];
       }
 
@@ -87,21 +88,35 @@ export const useConversations = (isMessengerPage: boolean = false) => {
         let unreadCount = 0;
         const currentUserParticipantEntry = participantEntries.find(p => p.conversation_id === conv.id);
         if (lastMessage && currentUserParticipantEntry) {
-            const lastReadMessageCreatedAt = currentUserParticipantEntry.last_read_message_id
-                ? (await supabase.from('messages').select('created_at').eq('id', currentUserParticipantEntry.last_read_message_id).single()).data?.created_at || '1970-01-01T00:00:00Z'
-                : '1970-01-01T00:00:00Z';
+            const lastReadMessageId = currentUserParticipantEntry.last_read_message_id;
+            let lastReadMessageCreatedAt = '1970-01-01T00:00:00Z'; // Default to epoch if no message read
+
+            if (lastReadMessageId) {
+                const { data: readMessageData, error: readMessageError } = await supabase
+                    .from('messages')
+                    .select('created_at')
+                    .eq('id', lastReadMessageId)
+                    .single();
+                if (readMessageError && readMessageError.code !== 'PGRST116') {
+                    console.error(`useConversations: Error fetching last read message created_at for ${lastReadMessageId}:`, readMessageError);
+                } else if (readMessageData) {
+                    lastReadMessageCreatedAt = readMessageData.created_at;
+                }
+            }
+            console.log(`useConversations: Conversation ${conv.id}, lastReadMessageId: ${lastReadMessageId}, lastReadMessageCreatedAt: ${lastReadMessageCreatedAt}`);
 
             const { data: unreadMessages, error: unreadError } = await supabase
                 .from('messages')
                 .select('id')
                 .eq('conversation_id', conv.id)
                 .gt('created_at', lastReadMessageCreatedAt)
-                .neq('sender_id', user.id);
+                .neq('sender_id', user.id); // Only count messages from others
 
             if (unreadError) {
                 console.error('useConversations: Error fetching unread messages:', unreadError);
             } else {
                 unreadCount = unreadMessages?.length || 0;
+                console.log(`useConversations: Conversation ${conv.id} has ${unreadCount} unread messages.`);
             }
         }
         conv.unread_count = unreadCount;
@@ -111,6 +126,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
       }
 
       const sortedConversations = fetchedConversations.sort((a, b) => new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime());
+      console.log("useConversations: Fetched and sorted conversations:", sortedConversations);
       return sortedConversations;
     },
     enabled: !!user,
@@ -126,57 +142,62 @@ export const useConversations = (isMessengerPage: boolean = false) => {
       return;
     }
 
-    if (!channelRef.current) {
-      const channel = supabase
-        .channel('conversations_tracker')
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'conversations' },
-          (payload) => {
-            console.log('Realtime: Conversation change (conversations table):', payload);
-            queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
-          }
-        )
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'conversation_participants' },
-          (payload) => {
-            console.log('Realtime: Participant change (conversation_participants table):', payload);
-            queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
-          }
-        )
-        .on(
-          'postgres_changes',
-          { event: 'INSERT', schema: 'public', table: 'messages' },
-          async (payload) => {
-            console.log('Realtime: New message inserted:', payload);
-            queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
-
-            if (!isMessengerPage && payload.new.sender_id !== user.id) {
-              console.log('Realtime: Showing toast notification for new message.');
-              const { data: senderProfile, error: profileError } = await supabase
-                .from('profiles')
-                .select('first_name, last_name')
-                .eq('id', payload.new.sender_id)
-                .single();
-
-              const senderName = senderProfile?.first_name || senderProfile?.last_name || 'Новое сообщение';
-              showSuccess(`${senderName}: ${payload.new.content}`, {
-                duration: 5000,
-                action: {
-                  label: 'Открыть чат',
-                  onClick: () => window.location.href = '/messenger',
-                },
-              });
-            } else {
-              console.log('Realtime: Not showing toast. isMessengerPage:', isMessengerPage, 'sender_id matches user:', payload.new.sender_id === user.id);
-            }
-          }
-        )
-        .subscribe();
-
-      channelRef.current = channel;
+    if (channelRef.current) {
+      // If channel exists but is for a different user or needs re-subscription, remove it first
+      supabase.removeChannel(channelRef.current);
+      channelRef.current = null;
     }
+
+    const channel = supabase
+      .channel('conversations_tracker')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'conversations' },
+        (payload) => {
+          console.log('Realtime: Conversation change (conversations table):', payload);
+          queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'conversation_participants', filter: `user_id=eq.${user.id}` },
+        (payload) => {
+          console.log('Realtime: Participant change (conversation_participants table):', payload);
+          queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages' },
+        async (payload) => {
+          console.log('Realtime: New message inserted:', payload);
+          queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
+
+          // Check if the message is from another user and we are not on the messenger page
+          if (payload.new.sender_id !== user.id && !isMessengerPage) {
+            console.log('Realtime: Conditions met for showing toast notification.');
+            const { data: senderProfile, error: profileError } = await supabase
+              .from('profiles')
+              .select('first_name, last_name')
+              .eq('id', payload.new.sender_id)
+              .single();
+
+            const senderName = senderProfile?.first_name || senderProfile?.last_name || 'Новое сообщение';
+            showSuccess(`${senderName}: ${payload.new.content}`, {
+              duration: 5000,
+              action: {
+                label: 'Открыть чат',
+                onClick: () => window.location.href = '/messenger',
+              },
+            });
+          } else {
+            console.log('Realtime: Not showing toast. Sender is current user or on messenger page.');
+          }
+        }
+      )
+      .subscribe();
+
+    channelRef.current = channel;
 
     return () => {
       if (channelRef.current) {
@@ -295,6 +316,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
 
   const markConversationAsRead = useCallback(async (conversationId: string, messageId: string) => {
     if (!user) return;
+    console.log(`markConversationAsRead: Attempting to mark conv ${conversationId} as read up to message ${messageId} for user ${user.id}`);
 
     try {
       const { error } = await supabase
@@ -304,12 +326,13 @@ export const useConversations = (isMessengerPage: boolean = false) => {
         .eq('user_id', user.id);
 
       if (error) {
-        console.error('Ошибка при отметке беседы как прочитанной:', error);
+        console.error('markConversationAsRead: Ошибка при отметке беседы как прочитанной:', error);
       } else {
+        console.log(`markConversationAsRead: Successfully updated last_read_message_id for conv ${conversationId}. Invalidating queries.`);
         queryClient.invalidateQueries({ queryKey: ['conversations', user.id] }); // Принудительная инвалидация
       }
     } catch (err) {
-      console.error('Исключение при отметке беседы как прочитанной:', err);
+      console.error('markConversationAsRead: Исключение при отметке беседы как прочитанной:', err);
     }
   }, [user, queryClient]);
 
@@ -345,7 +368,9 @@ export const useConversations = (isMessengerPage: boolean = false) => {
   }, [user, queryClient]);
 
   const totalUnreadCount = useMemo(() => {
-    return conversations.reduce((sum, conv) => sum + (conv.unread_count || 0), 0);
+    const count = conversations.reduce((sum, conv) => sum + (conv.unread_count || 0), 0);
+    console.log("useConversations: Calculated total unread count:", count);
+    return count;
   }, [conversations]);
 
   return {
