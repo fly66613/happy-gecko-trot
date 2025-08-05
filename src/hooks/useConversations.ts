@@ -55,7 +55,7 @@ export const useConversations = () => {
         // Шаг 3: Для каждой беседы получаем всех её участников и их профили
         const { data: allParticipants, error: allParticipantsError } = await supabase
           .from('conversation_participants')
-          .select('*, profiles(id, first_name, last_name, avatar_url, email)') // Явно указываем поля профиля
+          .select('*, profiles(id, first_name, last_name, avatar_url)') // УДАЛЕНО: email
           .eq('conversation_id', conv.id);
 
         if (allParticipantsError) {
@@ -70,7 +70,7 @@ export const useConversations = () => {
         if (conv.type === 'direct') {
           const otherParticipant = conv.participants.find(p => p.user_id !== user.id);
           if (otherParticipant?.profiles) {
-            conv.display_name = otherParticipant.profiles.first_name || otherParticipant.profiles.email || 'Неизвестный';
+            conv.display_name = otherParticipant.profiles.first_name || otherParticipant.profiles.last_name || 'Неизвестный'; // Изменено: убран fallback на email
             conv.display_avatar_url = otherParticipant.profiles.avatar_url;
           } else {
             conv.display_name = 'Прямой чат';
