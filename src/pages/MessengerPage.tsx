@@ -51,7 +51,6 @@ export default function MessengerPage() {
         setSelectedConversationId(conversations[0].id);
       }
     } else if (!isLoadingConversations && conversations.length === 0 && selectedConversationId) {
-      // Если выбранная беседа была удалена или больше не существует
       setSelectedConversationId(null);
     }
   }, [conversations, isLoadingConversations, selectedConversationId]);
@@ -93,85 +92,13 @@ export default function MessengerPage() {
     }
   };
 
-  if (isLoadingConversations) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center bg-background">
-        <Skeleton className="w-full max-w-lg h-[500px]" />
-      </div>
-    );
-  }
-
+  // ВРЕМЕННОЕ ИЗМЕНЕНИЕ ДЛЯ ДИАГНОСТИКИ
   return (
-    <div className="flex-1 flex flex-col h-full bg-background">
-      <ResizablePanelGroup direction={isMobile ? "vertical" : "horizontal"} className="w-full h-full max-w-full rounded-lg border bg-card">
-        <ResizablePanel defaultSize={isMobile ? 30 : 25} minSize={isMobile ? 20 : 20} maxSize={isMobile ? 40 : 35}>
-          <div className="flex flex-col h-full bg-background">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-xl">Беседы</CardTitle>
-              <Button size="sm" onClick={() => setIsNewConversationDialogOpen(true)}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Новая
-              </Button>
-            </CardHeader>
-            <CardContent className="flex-1 p-0 overflow-hidden">
-              <ConversationList
-                conversations={conversations}
-                isLoading={isLoadingConversations}
-                selectedConversationId={selectedConversationId}
-                onSelectConversation={setSelectedConversationId}
-              />
-            </CardContent>
-          </div>
-        </ResizablePanel>
-        <ResizableHandle withHandle />
-        <ResizablePanel defaultSize={isMobile ? 70 : 75}>
-          <div className="flex flex-col h-full bg-background">
-            <ConversationHeader
-              conversation={selectedConversation}
-              isLoading={isLoadingConversations}
-              onDeleteConversation={handleDeleteConversationClick}
-            />
-            <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
-              {messagesError && <div className="text-red-500 p-4">{messagesError}</div>}
-              <MessagesDisplay
-                messages={messages}
-                isLoading={isLoadingMessages}
-                onDeleteForSelf={deleteMessageForSelf}
-                onDeleteForAll={deleteMessageForAll}
-                onMarkAsRead={handleMarkMessageAsRead}
-                participants={participants}
-                conversationType={selectedConversation?.type || 'direct'}
-              />
-              <MessageInput onSendMessage={sendMessage} isSending={isLoadingMessages} />
-            </CardContent>
-          </div>
-        </ResizablePanel>
-      </ResizablePanelGroup>
-
-      <NewConversationDialog
-        isOpen={isNewConversationDialogOpen}
-        onOpenChange={setIsNewConversationDialogOpen}
-        onConversationCreated={handleConversationCreated}
-      />
-
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Подтвердите удаление беседы</AlertDialogTitle>
-            <AlertDialogDescription>
-              Вы уверены, что хотите удалить эту беседу? Это действие необратимо и удалит все сообщения для всех участников.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel asChild>
-              <Button variant="ghost">Отмена</Button>
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDeleteConversation}>
-              Удалить
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+    <div className="flex-1 flex flex-col h-full bg-red-500 text-white items-center justify-center">
+      <h1 className="text-4xl font-bold">Тестовая страница Мессенджера</h1>
+      <p className="mt-4">Если вы видите это, значит, проблема не в корневой странице.</p>
+      {isLoadingConversations && <p>Загрузка бесед...</p>}
     </div>
   );
+  // КОНЕЦ ВРЕМЕННОГО ИЗМЕНЕНИЯ
 }
