@@ -1,19 +1,29 @@
 import React, { useRef, useEffect } from 'react';
 import { Message } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { User as UserIcon } from 'lucide-react';
+import { User as UserIcon, MoreHorizontal, Trash2, EyeOff } from 'lucide-react';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/components/Auth';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import { Button } from '@/components/ui/button';
 
 interface ChatMessagesProps {
   messages: Message[];
   isLoading: boolean;
+  onDeleteForSelf: (messageId: string) => void;
+  onDeleteForAll: (messageId: string) => void;
 }
 
-export function ChatMessages({ messages, isLoading }: ChatMessagesProps) {
+export function ChatMessages({ messages, isLoading, onDeleteForSelf, onDeleteForAll }: ChatMessagesProps) {
   const { user } = useAuth();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -53,11 +63,16 @@ export function ChatMessages({ messages, isLoading }: ChatMessagesProps) {
         const senderName = message.sender_profile?.first_name || message.sender_profile?.email || 'Неизвестный';
         const senderAvatar = message.sender_profile?.avatar_url;
 
+        // Filter out messages deleted by the current user
+        if (user && message.deleted_by_users && message.deleted_by_users.includes(user.id)) {
+          return null;
+        }
+
         return (
           <div
             key={message.id}
             className={cn(
-              "flex items-start gap-2",
+              "flex items-start gap-2 group", // Added group for hover effects
               isMyMessage ? "justify-end" : "justify-start"
             )}
           >
@@ -83,13 +98,43 @@ export function ChatMessages({ messages, isLoading }: ChatMessagesProps) {
               </span>
               <div
                 className={cn(
-                  "rounded-lg px-3 py-1.5",
+                  "rounded-lg px-3 py-1.5 relative", // Added relative for dropdown positioning
                   isMyMessage
                     ? "bg-primary text-primary-foreground rounded-br-none"
                     : "bg-muted text-muted-foreground rounded-bl-none"
                 )}
               >
                 <p className="text-sm break-words">{message.content}</p>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className={cn(
+                        "absolute top-0.5 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6",
+                        isMyMessage ? "-left-7" : "-right-7"
+                      )}
+                    >
+                      <MoreHorizontal className="h-3 w-3" />
+                      <span className="sr-only">Действия с сообщением</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align={isMyMessage ? "end" : "start"} side="top">
+                    <DropdownMenuItem onClick={() => onDeleteForSelf(message.id)}>
+                      <EyeOff className="mr-2 h-4 w-4" />
+                      Удалить для меня
+                    </DropdownMenuItem>
+                    {isMyMessage && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => onDeleteForAll(message.id)} className="text-red-600 focus:text-red-600">
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Удалить для всех
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
             {isMyMessage && (

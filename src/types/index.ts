@@ -71,6 +71,7 @@ export interface Message {
   sender_id: string;
   content: string;
   created_at: string;
+  deleted_by_users?: string[] | null; // НОВОЕ ПОЛЕ
   // Дополнительные поля для отображения информации об отправителе
   sender_profile?: Profile | null;
 }

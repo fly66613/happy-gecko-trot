@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 import { useUnreadMessages } from '@/components/UnreadMessagesProvider';
 
 export default function ChatPage() {
-  const { messages, isLoading, error, sendMessage } = useChat();
+  const { messages, isLoading, error, sendMessage, deleteMessageForSelf, deleteMessageForAll } = useChat();
   const { resetUnread } = useUnreadMessages();
 
   useEffect(() => {
@@ -22,7 +22,12 @@ export default function ChatPage() {
         </CardHeader>
         <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
           {error && <div className="text-red-500 p-4">{error}</div>}
-          <ChatMessages messages={messages} isLoading={isLoading} />
+          <ChatMessages 
+            messages={messages} 
+            isLoading={isLoading} 
+            onDeleteForSelf={deleteMessageForSelf}
+            onDeleteForAll={deleteMessageForAll}
+          />
           <MessageInput onSendMessage={sendMessage} isSending={false} />
         </CardContent>
       </Card>

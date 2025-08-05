@@ -1,12 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Message, Profile } from '@/types';
-import { showError } from '@/utils/toast';
+import { showError, showSuccess } from '@/utils/toast';
 import { useAuth } from '@/components/Auth';
-// Удалены импорты useUnreadMessages и useLocation, так как логика перенесена
+import { useUnreadMessages } from '@/components/UnreadMessagesProvider';
+import { useLocation } from 'react-router-dom';
 
 export const useChat = () => {
   const { user } = useAuth();
+  const { incrementUnread } = useUnreadMessages();
+  const location = useLocation();
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +26,11 @@ export const useChat = () => {
 
       if (messagesError) throw messagesError;
 
-      setMessages(messagesData as Message[]);
+      // Filter out messages deleted by the current user on initial fetch
+      const filteredMessages = messagesData.filter(msg => 
+        !user || !msg.deleted_by_users || !msg.deleted_by_users.includes(user.id)
+      );
+      setMessages(filteredMessages as Message[]);
     } catch (err: any) {
       console.error('Ошибка загрузки сообщений:', err);
       setError(err.message || 'Не удалось загрузить сообщения.');
@@ -31,20 +38,18 @@ export const useChat = () => {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     fetchMessages();
 
-    // Этот канал предназначен только для отображения сообщений на странице чата
     const channel = supabase
-      .channel('chat_room_display') // Отдельный канал для отображения
+      .channel('chat_room_display')
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'messages' },
         (payload) => {
           if (payload.eventType === 'INSERT') {
-            // Получаем профиль для нового сообщения и добавляем в состояние
             supabase
               .from('profiles')
               .select('id, first_name, last_name, avatar_url')
@@ -56,13 +61,30 @@ export const useChat = () => {
                   console.error('Ошибка получения профиля для нового сообщения:', profileError);
                   newMessage.sender_profile = null;
                 }
-                setMessages((prev) => [...prev, newMessage]);
+                
+                // Only add if not deleted by current user
+                if (!user || !newMessage.deleted_by_users || !newMessage.deleted_by_users.includes(user.id)) {
+                  setMessages((prev) => [...prev, newMessage]);
+                }
+
+                if (user && newMessage.sender_id !== user.id && location.pathname !== '/chat') {
+                  incrementUnread();
+                }
               });
           } else if (payload.eventType === 'DELETE') {
             setMessages((prev) => prev.filter((msg) => msg.id !== payload.old.id));
           } else if (payload.eventType === 'UPDATE') {
             setMessages((prev) =>
-              prev.map((msg) => (msg.id === payload.new.id ? { ...msg, ...payload.new } : msg))
+              prev.map((msg) => {
+                if (msg.id === payload.new.id) {
+                  // If updated message is now deleted by current user, remove it from view
+                  if (user && payload.new.deleted_by_users && payload.new.deleted_by_users.includes(user.id)) {
+                    return null; // Mark for removal
+                  }
+                  return { ...msg, ...payload.new };
+                }
+                return msg;
+              }).filter(Boolean) as Message[] // Remove nulls
             );
           }
         }
@@ -72,7 +94,7 @@ export const useChat = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [fetchMessages, user]);
+  }, [fetchMessages, user, incrementUnread, location.pathname]);
 
   const sendMessage = async (content: string) => {
     if (!user) {
@@ -107,5 +129,75 @@ export const useChat = () => {
     }
   };
 
-  return { messages, isLoading, error, sendMessage };
+  const deleteMessageForSelf = async (messageId: string) => {
+    if (!user) {
+      showError('Вы не авторизованы для удаления сообщений.');
+      return;
+    }
+    try {
+      // Fetch current message to get existing deleted_by_users
+      const { data: currentMessage, error: fetchError } = await supabase
+        .from('messages')
+        .select('deleted_by_users')
+        .eq('id', messageId)
+        .single();
+
+      if (fetchError) throw fetchError;
+
+      const currentDeletedByUsers = currentMessage?.deleted_by_users || [];
+      if (currentDeletedByUsers.includes(user.id)) {
+        showSuccess('Сообщение уже удалено для вас.');
+        return;
+      }
+
+      const newDeletedByUsers = [...currentDeletedByUsers, user.id];
+
+      const { error: updateError } = await supabase
+        .from('messages')
+        .update({ deleted_by_users: newDeletedByUsers })
+        .eq('id', messageId);
+
+      if (updateError) throw updateError;
+      showSuccess('Сообщение удалено для вас.');
+      // The realtime listener will handle updating the local state
+    } catch (err: any) {
+      console.error('Ошибка удаления сообщения для себя:', err);
+      showError(err.message || 'Не удалось удалить сообщение для себя.');
+    }
+  };
+
+  const deleteMessageForAll = async (messageId: string) => {
+    if (!user) {
+      showError('Вы не авторизованы для удаления сообщений.');
+      return;
+    }
+    try {
+      // Verify sender_id before deleting for all
+      const { data: messageToDelete, error: fetchError } = await supabase
+        .from('messages')
+        .select('sender_id')
+        .eq('id', messageId)
+        .single();
+
+      if (fetchError) throw fetchError;
+      if (!messageToDelete || messageToDelete.sender_id !== user.id) {
+        showError('Вы можете удалить для всех только свои сообщения.');
+        return;
+      }
+
+      const { error: deleteError } = await supabase
+        .from('messages')
+        .delete()
+        .eq('id', messageId);
+
+      if (deleteError) throw deleteError;
+      showSuccess('Сообщение удалено для всех.');
+      // The realtime listener will handle updating the local state
+    } catch (err: any) {
+      console.error('Ошибка удаления сообщения для всех:', err);
+      showError(err.message || 'Не удалось удалить сообщение для всех.');
+    }
+  };
+
+  return { messages, isLoading, error, sendMessage, deleteMessageForSelf, deleteMessageForAll };
 };
