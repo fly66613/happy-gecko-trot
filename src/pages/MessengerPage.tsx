@@ -124,9 +124,27 @@ export default function MessengerPage() {
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={isMobile ? 70 : 75}>
-          <div className="flex flex-col h-full bg-red-500 text-white items-center justify-center">
-            <h2 className="text-2xl font-bold">Правая панель</h2>
-            <p className="mt-2">Здесь будут сообщения.</p>
+          <div className="flex flex-col h-full bg-background">
+            <ConversationHeader
+              conversation={selectedConversation}
+              isLoading={isLoadingConversations}
+              onDeleteConversation={handleDeleteConversationClick}
+            />
+            <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
+              {/* {messagesError && <div className="text-red-500 p-4">{messagesError}</div>}
+              <MessagesDisplay
+                messages={messages}
+                isLoading={isLoadingMessages}
+                onDeleteForSelf={deleteMessageForSelf}
+                onDeleteForAll={deleteMessageForAll}
+                onMarkAsRead={handleMarkMessageAsRead}
+                participants={participants}
+                conversationType={selectedConversation?.type || 'direct'}
+              />
+              <MessageInput onSendMessage={sendMessage} isSending={isLoadingMessages} /> */}
+              <div className="flex-1 p-4 text-muted-foreground">Сообщения (заглушка)</div>
+              <div className="p-3 border-t bg-background text-muted-foreground">Поле ввода (заглушка)</div>
+            </CardContent>
           </div>
         </ResizablePanel>
       </ResizablePanelGroup>
