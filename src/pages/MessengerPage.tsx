@@ -29,11 +29,10 @@ export default function MessengerPage() {
     sendMessage,
     deleteMessageForSelf,
     deleteMessageForAll,
-    markConversationAsRead: markMessageAsReadHook, // Переименовано, чтобы избежать конфликта
-    participants, // Получаем участников из useMessages
+    markConversationAsRead: markMessageAsReadHook,
+    participants,
   } = useMessages(selectedConversationId);
 
-  // Отладочное сообщение: Проверяем, что загружается в conversations
   useEffect(() => {
     console.log("MessengerPage: isLoadingConversations", isLoadingConversations);
     console.log("MessengerPage: conversations", conversations);
@@ -42,22 +41,20 @@ export default function MessengerPage() {
     }
   }, [conversations, isLoadingConversations]);
 
-  // Автоматически выбираем "Общий чат" при загрузке страницы
   useEffect(() => {
     if (!isLoadingConversations && conversations.length > 0 && !selectedConversationId) {
       const generalChat = conversations.find(conv => conv.id === '00000000-0000-0000-0000-000000000000');
       if (generalChat) {
         setSelectedConversationId(generalChat.id);
       } else {
-        setSelectedConversationId(conversations[0].id); // Fallback to first conversation
+        setSelectedConversationId(conversations[0].id);
       }
     }
   }, [conversations, isLoadingConversations, selectedConversationId]);
 
-  // Сбрасываем счетчик непрочитанных сообщений для выбранной беседы
   useEffect(() => {
     if (selectedConversationId) {
-      resetUnread(); // Reset global unread count when on messenger page
+      resetUnread();
       const selectedConv = conversations.find(c => c.id === selectedConversationId);
       if (selectedConv && selectedConv.unread_count && selectedConv.unread_count > 0 && messages.length > 0) {
         const lastMessage = messages[messages.length - 1];
@@ -102,7 +99,7 @@ export default function MessengerPage() {
             </CardHeader>
             <CardContent className="flex-1 p-0 overflow-hidden">
               <ConversationList
-                conversations={conversations} {/* Исправлено с conversversations на conversations */}
+                conversations={conversations}
                 isLoading={isLoadingConversations}
                 selectedConversationId={selectedConversationId}
                 onSelectConversation={setSelectedConversationId}
