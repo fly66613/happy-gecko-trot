@@ -11,7 +11,6 @@ export default function ChatPage() {
   const { resetUnread } = useUnreadMessages();
 
   useEffect(() => {
-    console.log('ChatPage: resetUnread called on mount.'); // Лог 7: Сброс счетчика при монтировании
     resetUnread();
   }, [resetUnread]);
 

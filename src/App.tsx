@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import NotFound from "./pages/NotFound";
 import { ThemeProvider, useTheme } from "next-themes";
 import { Layout } from "./components/Layout";
@@ -14,15 +14,13 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import SettingsPage from "./pages/SettingsPage";
 import { CategoryProvider } from "./components/CategoryProvider";
 import { ProjectProvider } from "./components/ProjectProvider";
-import { useEffect, useCallback } from "react";
+import { useEffect } from "react";
 import { requestNotificationPermissions } from "./utils/notifications";
 import ProjectsPage from "./pages/ProjectsPage";
 import ProjectDetailsPage from "./pages/ProjectDetailsPage";
 import UsersPage from "./pages/UsersPage";
 import ChatPage from "./pages/ChatPage";
-// import { useChat } from "./hooks/useChat"; // Больше не нужен здесь
-// import { showSuccess } from "./utils/toast"; // Больше не нужен здесь
-import { UnreadMessagesProvider } from "./components/UnreadMessagesProvider"; // Импорт нового провайдера
+import { UnreadMessagesProvider } from "./components/UnreadMessagesProvider";
 
 const queryClient = new QueryClient();
 
@@ -73,8 +71,6 @@ const themeColors = {
 const AppContent = () => {
   const { profile } = useAuth();
   const { theme } = useTheme();
-  // const location = useLocation(); // Больше не нужен здесь
-  // const navigate = useNavigate(); // Больше не нужен здесь
 
   useEffect(() => {
     const selectedThemeName = profile?.theme_color || 'blue';
@@ -91,9 +87,6 @@ const AppContent = () => {
     requestNotificationPermissions();
   }, []);
 
-  // handleNewChatMessage и useChat({ onNewMessage: handleNewChatMessage }) больше не нужны здесь
-  // Логика уведомлений теперь в useChat и UnreadMessagesProvider
-
   return (
     <>
       <Toaster />
@@ -106,7 +99,7 @@ const AppContent = () => {
           <Route element={
             <CategoryProvider>
               <ProjectProvider>
-                <UnreadMessagesProvider> {/* Оборачиваем Layout новым провайдером */}
+                <UnreadMessagesProvider>
                   <Layout />
                 </UnreadMessagesProvider>
               </ProjectProvider>

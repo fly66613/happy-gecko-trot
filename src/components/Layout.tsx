@@ -19,8 +19,6 @@ export function Layout() {
   const { unreadCount } = useUnreadMessages();
   const navigate = useNavigate();
 
-  console.log('Layout: Current unreadCount:', unreadCount); // Лог 6: Текущий unreadCount в Layout
-
   const handleLogout = async () => {
     await signOut();
     navigate('/login');
