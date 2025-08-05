@@ -65,3 +65,12 @@ export interface Profile {
   theme_color?: string | null; // Новое поле для выбора цветовой темы
   email?: string | null; // Добавлено новое поле для email
 }
+
+export interface Message {
+  id: string;
+  sender_id: string;
+  content: string;
+  created_at: string;
+  // Дополнительные поля для отображения информации об отправителе
+  sender_profile?: Profile | null;
+}

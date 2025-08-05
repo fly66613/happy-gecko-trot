@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import NotFound from "./pages/NotFound";
 import { ThemeProvider, useTheme } from "next-themes";
-import { Layout } from "./components/Layout"; // Исправлено: => заменено на from
+import { Layout } from "./components/Layout";
 import DashboardPage from "./pages/DashboardPage";
 import { AuthProvider, useAuth } from "./components/Auth";
 import LoginPage from "./pages/LoginPage";
@@ -19,6 +19,7 @@ import { requestNotificationPermissions } from "./utils/notifications";
 import ProjectsPage from "./pages/ProjectsPage";
 import ProjectDetailsPage from "./pages/ProjectDetailsPage";
 import UsersPage from "./pages/UsersPage";
+import ChatPage from "./pages/ChatPage"; // Импорт новой страницы чата
 
 const queryClient = new QueryClient();
 
@@ -107,6 +108,7 @@ const AppContent = () => {
             <Route path="projects" element={<ProjectsPage />} />
             <Route path="projects/:projectId" element={<ProjectDetailsPage />} />
             <Route path="users" element={<UsersPage />} />
+            <Route path="chat" element={<ChatPage />} /> {/* Новый маршрут для чата */}
             {/* <Route path="calendar" element={<CalendarPage />} /> */}
             <Route path="settings" element={<SettingsPage />} />
           </Route>
