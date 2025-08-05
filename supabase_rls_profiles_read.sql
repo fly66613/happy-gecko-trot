@@ -1,8 +1,10 @@
--- Включить RLS для таблицы profiles, если еще не включено
+-- Включаем RLS для таблицы profiles
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
--- Создать политику, разрешающую авторизованным пользователям читать все профили
-CREATE POLICY "Allow authenticated users to read all profiles"
-ON public.profiles FOR SELECT
+-- Политика для profiles: разрешаем всем пользователям читать все профили
+DROP POLICY IF EXISTS "Allow all authenticated users to read profiles" ON public.profiles;
+CREATE POLICY "Allow all authenticated users to read profiles"
+ON public.profiles
+FOR SELECT
 TO authenticated
-USING (true);
+USING (TRUE);

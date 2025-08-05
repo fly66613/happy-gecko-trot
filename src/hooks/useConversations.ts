@@ -14,7 +14,10 @@ export const useConversations = () => {
   const { data: conversations = [], isLoading, error } = useQuery<Conversation[]>({
     queryKey: ['conversations', user?.id],
     queryFn: async () => {
-      if (!user) return [];
+      if (!user) {
+        console.log("useConversations: User not authenticated, returning empty array.");
+        return [];
+      }
 
       // Шаг 1: Получаем все записи об участии текущего пользователя в беседах
       const { data: participantEntries, error: participantsError } = await supabase
@@ -22,10 +25,17 @@ export const useConversations = () => {
         .select('conversation_id, last_read_message_id')
         .eq('user_id', user.id);
 
-      if (participantsError) throw participantsError;
+      if (participantsError) {
+        console.error("useConversations: Error fetching participant entries:", participantsError);
+        throw participantsError;
+      }
+      console.log("useConversations: Fetched participant entries:", participantEntries);
 
       const conversationIds = participantEntries.map(p => p.conversation_id);
-      if (conversationIds.length === 0) return [];
+      if (conversationIds.length === 0) {
+        console.log("useConversations: No conversation IDs found for user, returning empty array.");
+        return [];
+      }
 
       // Шаг 2: Получаем детали всех этих бесед
       const { data: conversationsData, error: conversationsError } = await supabase
@@ -33,7 +43,11 @@ export const useConversations = () => {
         .select('*')
         .in('id', conversationIds);
 
-      if (conversationsError) throw conversationsError;
+      if (conversationsError) {
+        console.error("useConversations: Error fetching conversations data:", conversationsError);
+        throw conversationsError;
+      }
+      console.log("useConversations: Fetched conversations data:", conversationsData);
 
       const fetchedConversations: Conversation[] = [];
 
@@ -45,9 +59,10 @@ export const useConversations = () => {
           .eq('conversation_id', conv.id);
 
         if (allParticipantsError) {
-          console.error(`Error fetching participants for conversation ${conv.id}:`, allParticipantsError);
+          console.error(`useConversations: Error fetching participants for conversation ${conv.id}:`, allParticipantsError);
           continue;
         }
+        console.log(`useConversations: Participants for ${conv.id}:`, allParticipants);
 
         conv.participants = allParticipants as ConversationParticipant[];
 
@@ -76,7 +91,7 @@ export const useConversations = () => {
           .single();
 
         if (lastMessageError && lastMessageError.code !== 'PGRST116') { // PGRST116 означает, что строка не найдена
-          console.error(`Error fetching last message for conversation ${conv.id}:`, lastMessageError);
+          console.error(`useConversations: Error fetching last message for conversation ${conv.id}:`, lastMessageError);
         }
         
         // Вычисляем количество непрочитанных сообщений
@@ -95,7 +110,7 @@ export const useConversations = () => {
                 .neq('sender_id', user.id); // Не учитываем сообщения, отправленные самим собой, как непрочитанные
 
             if (unreadError) {
-                console.error('Error fetching unread messages:', unreadError);
+                console.error('useConversations: Error fetching unread messages:', unreadError);
             } else {
                 unreadCount = unreadMessages?.length || 0;
             }
@@ -107,7 +122,9 @@ export const useConversations = () => {
       }
 
       // Сортируем беседы по времени последнего сообщения
-      return fetchedConversations.sort((a, b) => new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime());
+      const sortedConversations = fetchedConversations.sort((a, b) => new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime());
+      console.log("useConversations: Final sorted conversations:", sortedConversations);
+      return sortedConversations;
     },
     enabled: !!user,
     staleTime: 1000 * 60 * 5, // 5 минут
