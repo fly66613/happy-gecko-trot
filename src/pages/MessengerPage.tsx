@@ -115,7 +115,7 @@ export default function MessengerPage() {
                 Новая
               </Button>
             </CardHeader>
-            <CardContent className="flex-1 p-0"> {/* Убрано overflow-hidden */}
+            <CardContent className="flex-1 p-0">
               <ConversationList
                 conversations={conversations}
                 isLoading={isLoadingConversations}
@@ -127,25 +127,23 @@ export default function MessengerPage() {
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={isMobile ? 70 : 75}>
-          <div className="flex flex-col h-full bg-background">
+          <div className="flex flex-col h-full bg-background"> {/* Этот div является flex-контейнером */}
             <ConversationHeader
               conversation={selectedConversation}
               isLoading={isLoadingConversations}
               onDeleteConversation={handleDeleteConversationClick}
             />
-            <CardContent className="flex-1 flex flex-col p-0"> {/* Убрано overflow-hidden */}
-              {messagesError && <div className="text-red-500 p-4">{messagesError}</div>}
-              <MessagesDisplay
-                messages={messages}
-                isLoading={isLoadingMessages}
-                onDeleteForSelf={deleteMessageForSelf}
-                onDeleteForAll={deleteMessageForAll}
-                onMarkAsRead={handleMarkMessageAsRead}
-                participants={participants}
-                conversationType={selectedConversation?.type || 'direct'}
-              />
-              <MessageInput onSendMessage={sendMessage} isSending={isLoadingMessages} />
-            </CardContent>
+            {messagesError && <div className="text-red-500 p-4">{messagesError}</div>}
+            <MessagesDisplay
+              messages={messages}
+              isLoading={isLoadingMessages}
+              onDeleteForSelf={deleteMessageForSelf}
+              onDeleteForAll={deleteMessageForAll}
+              onMarkAsRead={handleMarkMessageAsRead}
+              participants={participants}
+              conversationType={selectedConversation?.type || 'direct'}
+            />
+            <MessageInput onSendMessage={sendMessage} isSending={isLoadingMessages} />
           </div>
         </ResizablePanel>
       </ResizablePanelGroup>
