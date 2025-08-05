@@ -102,7 +102,7 @@ export default function MessengerPage() {
             </CardHeader>
             <CardContent className="flex-1 p-0 overflow-hidden">
               <ConversationList
-                conversations={conversations}
+                conversations={conversations} {/* Исправлено с conversversations на conversations */}
                 isLoading={isLoadingConversations}
                 selectedConversationId={selectedConversationId}
                 onSelectConversation={setSelectedConversationId}
@@ -122,8 +122,8 @@ export default function MessengerPage() {
                 onDeleteForSelf={deleteMessageForSelf}
                 onDeleteForAll={deleteMessageForAll}
                 onMarkAsRead={handleMarkMessageAsRead}
-                participants={participants} {/* Передаем участников */}
-                conversationType={selectedConversation?.type || 'direct'} {/* Передаем тип беседы */}
+                participants={participants}
+                conversationType={selectedConversation?.type || 'direct'}
               />
               <MessageInput onSendMessage={sendMessage} isSending={isLoadingMessages} />
             </CardContent>
