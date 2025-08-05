@@ -165,6 +165,7 @@ export const useConversations = () => {
 
   const createDirectConversation = useCallback(async (otherUserId: string) => {
     if (!user) throw new Error("Пользователь не авторизован");
+    console.log("Attempting to create direct conversation. Current user ID:", user.id); // Log user ID
     if (user.id === otherUserId) throw new Error("Нельзя создать прямой чат с самим собой.");
 
     // Проверяем, существует ли уже прямой чат
@@ -202,7 +203,7 @@ export const useConversations = () => {
     const { data: newConversationRows, error: convoError } = await supabase
       .from('conversations')
       .insert({ type: 'direct' })
-      .select('id'); // Изменено: убран .single()
+      .select('id');
 
     if (convoError) throw convoError;
     if (!newConversationRows || newConversationRows.length === 0) throw new Error("Не удалось создать новую беседу: нет данных о беседе.");
@@ -226,6 +227,7 @@ export const useConversations = () => {
 
   const createGroupConversation = useCallback(async (name: string, participantIds: string[]) => {
     if (!user) throw new Error("Пользователь не авторизован");
+    console.log("Attempting to create group conversation. Current user ID:", user.id); // Log user ID
     if (!name.trim()) throw new Error("Название группы не может быть пустым.");
     
     const finalParticipantIds = Array.from(new Set([...participantIds, user.id])); // Убедимся, что текущий пользователь включен и нет дубликатов
@@ -234,7 +236,7 @@ export const useConversations = () => {
     const { data: newConversationRows, error: convoError } = await supabase
       .from('conversations')
       .insert({ type: 'group', name: name.trim() })
-      .select('id'); // Изменено: убран .single()
+      .select('id');
 
     if (convoError) throw convoError;
     if (!newConversationRows || newConversationRows.length === 0) throw new Error("Не удалось создать новую беседу: нет данных о беседе.");
