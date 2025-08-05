@@ -19,7 +19,7 @@ import { requestNotificationPermissions } from "./utils/notifications";
 import ProjectsPage from "./pages/ProjectsPage";
 import ProjectDetailsPage from "./pages/ProjectDetailsPage";
 import UsersPage from "./pages/UsersPage";
-import ChatPage from "./pages/ChatPage";
+import MessengerPage from "./pages/MessengerPage"; // Изменено с ChatPage на MessengerPage
 import { UnreadMessagesProvider } from "./components/UnreadMessagesProvider";
 
 const queryClient = new QueryClient();
@@ -110,7 +110,7 @@ const AppContent = () => {
             <Route path="projects" element={<ProjectsPage />} />
             <Route path="projects/:projectId" element={<ProjectDetailsPage />} />
             <Route path="users" element={<UsersPage />} />
-            <Route path="chat" element={<ChatPage />} />
+            <Route path="messenger" element={<MessengerPage />} /> {/* Изменено с chat на messenger */}
             <Route path="settings" element={<SettingsPage />} />
           </Route>
         </Route>

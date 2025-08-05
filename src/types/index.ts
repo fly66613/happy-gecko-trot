@@ -69,9 +69,28 @@ export interface Profile {
 export interface Message {
   id: string;
   sender_id: string;
+  conversation_id: string; // Добавлено
   content: string;
   created_at: string;
-  deleted_by_users?: string[] | null; // НОВОЕ ПОЛЕ
-  // Дополнительные поля для отображения информации об отправителе
+  deleted_by_users?: string[] | null;
   sender_profile?: Profile | null;
+}
+
+export interface Conversation {
+  id: string;
+  created_at: string;
+  type: 'direct' | 'group';
+  name: string | null;
+  last_message_at: string;
+  participants?: ConversationParticipant[]; // Добавлено для удобства
+  unread_count?: number; // Для фронтенда
+  display_name?: string; // Для фронтенда
+  display_avatar_url?: string | null; // Для фронтенда
+}
+
+export interface ConversationParticipant {
+  conversation_id: string;
+  user_id: string;
+  last_read_message_id: string | null;
+  profiles?: Profile; // Для удобства, чтобы получить данные профиля участника
 }

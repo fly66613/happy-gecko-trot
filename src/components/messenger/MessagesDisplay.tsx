@@ -16,16 +16,18 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from '@/components/ui/button';
 
-interface ChatMessagesProps {
+interface MessagesDisplayProps {
   messages: Message[];
   isLoading: boolean;
   onDeleteForSelf: (messageId: string) => void;
   onDeleteForAll: (messageId: string) => void;
+  onMarkAsRead: (messageId: string) => void; // Новое свойство
 }
 
-export function ChatMessages({ messages, isLoading, onDeleteForSelf, onDeleteForAll }: ChatMessagesProps) {
+export function MessagesDisplay({ messages, isLoading, onDeleteForSelf, onDeleteForAll, onMarkAsRead }: MessagesDisplayProps) {
   const { user } = useAuth();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const lastMessageRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -34,6 +36,27 @@ export function ChatMessages({ messages, isLoading, onDeleteForSelf, onDeleteFor
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  // Отмечаем последнее сообщение как прочитанное, когда оно становится видимым
+  useEffect(() => {
+    if (lastMessageRef.current && messages.length > 0) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries[0].isIntersecting) {
+            const lastMessage = messages[messages.length - 1];
+            if (lastMessage && lastMessage.sender_id !== user?.id) {
+              onMarkAsRead(lastMessage.id);
+            }
+            observer.disconnect();
+          }
+        },
+        { threshold: 0.5 } // Когда 50% элемента видно
+      );
+      observer.observe(lastMessageRef.current);
+      return () => observer.disconnect();
+    }
+  }, [messages, user, onMarkAsRead]);
+
 
   if (isLoading) {
     return (
@@ -58,7 +81,7 @@ export function ChatMessages({ messages, isLoading, onDeleteForSelf, onDeleteFor
           <p className="text-muted-foreground text-sm">Начните общение! Сообщений пока нет.</p>
         </div>
       )}
-      {messages.map((message) => {
+      {messages.map((message, index) => {
         const isMyMessage = user?.id === message.sender_id;
         const senderName = message.sender_profile?.first_name || message.sender_profile?.email || 'Неизвестный';
         const senderAvatar = message.sender_profile?.avatar_url;
@@ -75,6 +98,7 @@ export function ChatMessages({ messages, isLoading, onDeleteForSelf, onDeleteFor
               "flex items-start gap-2 group", // Added group for hover effects
               isMyMessage ? "justify-end" : "justify-start"
             )}
+            ref={index === messages.length - 1 ? lastMessageRef : null} // Отмечаем последнее сообщение
           >
             {!isMyMessage && (
               <Avatar className="h-7 w-7">

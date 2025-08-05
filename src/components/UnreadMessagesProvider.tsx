@@ -1,13 +1,10 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { supabase } from '@/lib/supabase';
 import { useAuth } from './Auth';
-import { Message } from '@/types';
-import { RealtimeChannel } from '@supabase/supabase-js';
+import { useConversations } from '@/hooks/useConversations'; // Импорт useConversations
 
 interface UnreadMessagesContextType {
   unreadCount: number;
-  incrementUnread: () => void;
   resetUnread: () => void;
 }
 
@@ -16,71 +13,34 @@ const UnreadMessagesContext = createContext<UnreadMessagesContextType | undefine
 export const UnreadMessagesProvider = ({ children }: { children: ReactNode }) => {
   const { user, loading: authLoading } = useAuth();
   const location = useLocation();
-  const [unreadCount, setUnreadCount] = useState(0);
-  const channelRef = useRef<RealtimeChannel | null>(null);
+  const { conversations, isLoading: isLoadingConversations, totalUnreadCount } = useConversations(); // Используем useConversations
 
-  const incrementUnread = () => {
-    setUnreadCount(prev => prev + 1);
-  };
+  const [currentUnreadCount, setCurrentUnreadCount] = useState(0);
+
+  // Обновляем локальный счетчик при изменении totalUnreadCount из хука
+  useEffect(() => {
+    if (!isLoadingConversations) {
+      setCurrentUnreadCount(totalUnreadCount);
+    }
+  }, [totalUnreadCount, isLoadingConversations]);
+
+  // Сбрасываем счетчик, когда пользователь переходит на страницу мессенджера
+  useEffect(() => {
+    if (location.pathname === '/messenger') {
+      // На странице мессенджера счетчик должен быть 0, так как все беседы считаются просмотренными
+      // Логика отметки прочитанных сообщений теперь в useMessages и ConversationList
+      setCurrentUnreadCount(0);
+    }
+  }, [location.pathname]);
 
   const resetUnread = () => {
-    setUnreadCount(0);
+    // Эта функция теперь может быть использована для сброса, если потребуется,
+    // но основная логика чтения теперь в useConversations/useMessages
+    setCurrentUnreadCount(0);
   };
 
-  // Сбрасываем счетчик, когда пользователь переходит на страницу чата
-  useEffect(() => {
-    if (location.pathname === '/chat') {
-      resetUnread();
-    }
-  }, [location.pathname, resetUnread]);
-
-  // Подписка на новые сообщения для отслеживания непрочитанных
-  useEffect(() => {
-    // Отписываемся от предыдущего канала, если он существует
-    if (channelRef.current) {
-      supabase.removeChannel(channelRef.current);
-      channelRef.current = null;
-    }
-
-    // Если пользователь не загружен или не авторизован, не подписываемся
-    if (authLoading || !user) {
-      setUnreadCount(0); // Убедимся, что счетчик сброшен, если пользователь вышел
-      return;
-    }
-
-    const channel = supabase
-      .channel('chat_room_unread_tracker')
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'messages' },
-        (payload) => {
-          const newMessage = payload.new as Message;
-
-          // Если сообщение от текущего пользователя, не увеличиваем счетчик
-          if (newMessage.sender_id === user.id) {
-            return;
-          }
-
-          // Если пользователь не на странице чата, увеличиваем счетчик
-          if (location.pathname !== '/chat') {
-            setUnreadCount(prev => prev + 1);
-          }
-        }
-      )
-      .subscribe();
-
-    channelRef.current = channel; // Сохраняем ссылку на канал
-
-    return () => {
-      if (channelRef.current) {
-        supabase.removeChannel(channelRef.current);
-        channelRef.current = null;
-      }
-    };
-  }, [user, authLoading, location.pathname]); // Зависим от user, authLoading и location.pathname
-
   return (
-    <UnreadMessagesContext.Provider value={{ unreadCount, incrementUnread, resetUnread }}>
+    <UnreadMessagesContext.Provider value={{ unreadCount: currentUnreadCount, resetUnread }}>
       {children}
     </UnreadMessagesContext.Provider>
   );

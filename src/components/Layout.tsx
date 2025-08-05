@@ -16,7 +16,7 @@ import { useUnreadMessages } from './UnreadMessagesProvider';
 
 export function Layout() {
   const { signOut, user, profile, loading: authLoading } = useAuth();
-  const { unreadCount } = useUnreadMessages();
+  const { unreadCount } = useUnreadMessages(); // Теперь это общий счетчик непрочитанных
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -56,11 +56,11 @@ export function Layout() {
             <span>Пользователи</span>
           </NavLink>
           <NavLink
-            to="/chat"
+            to="/messenger" {/* Изменено с /chat на /messenger */}
             className={({ isActive }) => cn("flex items-center gap-2 transition-colors hover:text-foreground relative", isActive ? "text-foreground font-semibold" : "text-muted-foreground")}
           >
             <MessageSquare className="h-5 w-5" />
-            <span>Чат</span>
+            <span>Мессенджер</span> {/* Изменено с Чат на Мессенджер */}
             {unreadCount > 0 && (
               <span className="absolute -top-1 -right-2 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-red-100 bg-red-600 rounded-full">
                 {unreadCount}
