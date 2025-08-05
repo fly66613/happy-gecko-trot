@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Message, Profile } from '@/types';
 import { showError, showSuccess } from '@/utils/toast';
 import { useAuth } from '@/components/Auth';
 import { useUnreadMessages } from '@/components/UnreadMessagesProvider';
 import { useLocation } from 'react-router-dom';
+import { RealtimeChannel } from '@supabase/supabase-js';
 
 export const useChat = () => {
   const { user } = useAuth();
@@ -13,6 +14,7 @@ export const useChat = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const channelRef = useRef<RealtimeChannel | null>(null); // Добавляем useRef для канала
 
   const fetchMessages = useCallback(async () => {
     setIsLoading(true);
@@ -38,11 +40,19 @@ export const useChat = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [user]);
+  }, [user]); // Зависимость от user, так как фильтрация зависит от него
 
   useEffect(() => {
+    // Очищаем предыдущий канал, если он существует
+    if (channelRef.current) {
+      supabase.removeChannel(channelRef.current);
+      channelRef.current = null;
+    }
+
+    // Перезагружаем сообщения при изменении пользователя
     fetchMessages();
 
+    // Настраиваем новый канал Realtime
     const channel = supabase
       .channel('chat_room_display')
       .on(
@@ -62,11 +72,12 @@ export const useChat = () => {
                   newMessage.sender_profile = null;
                 }
                 
-                // Only add if not deleted by current user
+                // Добавляем только если не удалено текущим пользователем
                 if (!user || !newMessage.deleted_by_users || !newMessage.deleted_by_users.includes(user.id)) {
                   setMessages((prev) => [...prev, newMessage]);
                 }
 
+                // Логика счетчика непрочитанных сообщений (остается в UnreadMessagesProvider)
                 if (user && newMessage.sender_id !== user.id && location.pathname !== '/chat') {
                   incrementUnread();
                 }
@@ -77,24 +88,29 @@ export const useChat = () => {
             setMessages((prev) =>
               prev.map((msg) => {
                 if (msg.id === payload.new.id) {
-                  // If updated message is now deleted by current user, remove it from view
+                  // Если обновленное сообщение теперь удалено текущим пользователем, удаляем его из отображения
                   if (user && payload.new.deleted_by_users && payload.new.deleted_by_users.includes(user.id)) {
-                    return null; // Mark for removal
+                    return null; // Помечаем для удаления
                   }
                   return { ...msg, ...payload.new };
                 }
                 return msg;
-              }).filter(Boolean) as Message[] // Remove nulls
+              }).filter(Boolean) as Message[] // Удаляем помеченные как null
             );
           }
         }
       )
       .subscribe();
 
+    channelRef.current = channel; // Сохраняем ссылку на канал в useRef
+
     return () => {
-      supabase.removeChannel(channel);
+      if (channelRef.current) {
+        supabase.removeChannel(channelRef.current);
+        channelRef.current = null;
+      }
     };
-  }, [fetchMessages, user, incrementUnread, location.pathname]);
+  }, [fetchMessages, user, incrementUnread, location.pathname]); // Зависимости: fetchMessages (которая зависит от user), user, incrementUnread, location.pathname
 
   const sendMessage = async (content: string) => {
     if (!user) {
@@ -159,7 +175,7 @@ export const useChat = () => {
 
       if (updateError) throw updateError;
       showSuccess('Сообщение удалено для вас.');
-      // The realtime listener will handle updating the local state
+      // Realtime listener will handle updating the local state
     } catch (err: any) {
       console.error('Ошибка удаления сообщения для себя:', err);
       showError(err.message || 'Не удалось удалить сообщение для себя.');
@@ -192,7 +208,7 @@ export const useChat = () => {
 
       if (deleteError) throw deleteError;
       showSuccess('Сообщение удалено для всех.');
-      // The realtime listener will handle updating the local state
+      // Realtime listener will handle updating the local state
     } catch (err: any) {
       console.error('Ошибка удаления сообщения для всех:', err);
       showError(err.message || 'Не удалось удалить сообщение для всех.');
