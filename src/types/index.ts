@@ -94,3 +94,9 @@ export interface ConversationParticipant {
   last_read_message_id: string | null;
   profiles?: Profile; // Для удобства, чтобы получить данные профиля участника
 }
+
+// Временный интерфейс для данных из нового представления all_auth_users
+export interface AllAuthUser {
+  id: string;
+  email: string;
+}

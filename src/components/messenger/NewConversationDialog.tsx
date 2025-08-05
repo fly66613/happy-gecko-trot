@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
-import { Profile } from '@/types';
+import { Profile, AllAuthUser } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { User as UserIcon, Check } from 'lucide-react';
 import { useAuth } from '@/components/Auth';
@@ -36,34 +36,61 @@ export function NewConversationDialog({ isOpen, onOpenChange, onConversationCrea
   const [searchTerm, setSearchTerm] = useState('');
   const [isCreating, setIsCreating] = useState(false);
 
-  const { data: allUsers, isLoading: isLoadingUsers } = useQuery<Profile[]>({
-    queryKey: ['all_users_for_chat'],
+  // Fetch profiles (without email, as it's not in the profiles table)
+  const { data: profiles, isLoading: isLoadingProfiles } = useQuery<Profile[]>({
+    queryKey: ['profiles_for_chat'],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, first_name, last_name, avatar_url, email');
+        .select('id, first_name, last_name, avatar_url');
       if (error) {
-        console.error("Error fetching all users for chat:", error); // Добавлено отладочное сообщение
+        console.error("Error fetching profiles for chat:", error);
         throw error;
       }
-      console.log("Fetched all users for chat:", data); // Добавлено отладочное сообщение
       return data || [];
     },
     enabled: isOpen,
   });
 
+  // Fetch auth users (with email) from the all_auth_users view
+  const { data: authUsers, isLoading: isLoadingAuthUsers } = useQuery<AllAuthUser[]>({
+    queryKey: ['auth_users_for_chat'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('all_auth_users')
+        .select('id, email');
+      if (error) {
+        console.error("Error fetching auth users for chat:", error);
+        throw error;
+      }
+      return data || [];
+    },
+    enabled: isOpen,
+  });
+
+  const isLoadingUsers = isLoadingProfiles || isLoadingAuthUsers;
+
+  // Combine profiles and auth users to get full user data including email
+  const combinedUsers = useMemo(() => {
+    if (!profiles || !authUsers) return [];
+    const authMap = new Map(authUsers.map(au => [au.id, au.email]));
+    return profiles.map(profile => ({
+      ...profile,
+      email: authMap.get(profile.id) || null,
+    }));
+  }, [profiles, authUsers]);
+
   const filteredUsers = useMemo(() => {
-    if (!allUsers) return [];
+    if (!combinedUsers) return [];
     const lowerCaseSearchTerm = searchTerm.toLowerCase();
-    const filtered = allUsers.filter(profile =>
+    const filtered = combinedUsers.filter(profile =>
       profile.id !== currentUser?.id &&
       (profile.first_name?.toLowerCase().includes(lowerCaseSearchTerm) ||
        profile.last_name?.toLowerCase().includes(lowerCaseSearchTerm) ||
        profile.email?.toLowerCase().includes(lowerCaseSearchTerm))
     );
-    console.log("Filtered users:", filtered); // Добавлено отладочное сообщение
     return filtered;
-  }, [allUsers, searchTerm, currentUser]);
+  }, [combinedUsers, searchTerm, currentUser]);
 
   useEffect(() => {
     if (!isOpen) {
