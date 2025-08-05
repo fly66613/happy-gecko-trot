@@ -191,15 +191,21 @@ export const useConversations = () => {
       .select('conversation_id')
       .in('user_id', [user.id, otherUserId]);
 
-    if (existingError) throw existingError;
+    if (existingError) {
+      console.error("createDirectConversation: Error fetching existing participant entries:", existingError);
+      throw existingError;
+    }
+    console.log("createDirectConversation: existingParticipants check result:", existingParticipants); // NEW LOG
 
     const conversationCounts: Record<string, number> = {};
     existingParticipants.forEach(p => {
       conversationCounts[p.conversation_id] = (conversationCounts[p.conversation_id] || 0) + 1;
     });
+    console.log("createDirectConversation: conversationCounts:", conversationCounts); // NEW LOG
 
     for (const convId in conversationCounts) {
       if (conversationCounts[convId] === 2) { // Найдена беседа с обоими участниками
+        console.log("createDirectConversation: Found potential existing conversation ID:", convId); // NEW LOG
         const { data: existingConversation, error: convoTypeError } = await supabase
           .from('conversations')
           .select('id, type')
@@ -207,14 +213,21 @@ export const useConversations = () => {
           .eq('type', 'direct')
           .single();
         
-        if (convoTypeError && convoTypeError.code !== 'PGRST116') throw convoTypeError;
+        if (convoTypeError && convoTypeError.code !== 'PGRST116') {
+          console.error("createDirectConversation: Error fetching existing conversation type:", convoTypeError); // NEW LOG
+          throw convoTypeError;
+        }
 
         if (existingConversation) {
+          console.log("createDirectConversation: Found existing direct conversation:", existingConversation); // NEW LOG
           showSuccess('Прямой чат с этим пользователем уже существует.');
           return existingConversation.id;
+        } else {
+          console.log("createDirectConversation: Found participant entries but no matching direct conversation in 'conversations' table for ID:", convId); // NEW LOG
         }
       }
     }
+    console.log("createDirectConversation: No existing direct conversation found, proceeding to create new."); // NEW LOG
 
     // Создаем новую прямую беседу
     const { data: newConversationRows, error: convoError } = await supabase
@@ -222,10 +235,17 @@ export const useConversations = () => {
       .insert({ type: 'direct' })
       .select('id');
 
-    if (convoError) throw convoError;
-    if (!newConversationRows || newConversationRows.length === 0) throw new Error("Не удалось создать новую беседу: нет данных о беседе.");
+    if (convoError) {
+      console.error("createDirectConversation: Error inserting new conversation:", convoError); // NEW LOG
+      throw convoError;
+    }
+    if (!newConversationRows || newConversationRows.length === 0) {
+      console.error("createDirectConversation: No data returned after inserting new conversation."); // NEW LOG
+      throw new Error("Не удалось создать новую беседу: нет данных о беседе.");
+    }
 
     const newConversationId = newConversationRows[0].id;
+    console.log("createDirectConversation: Successfully created new conversation with ID:", newConversationId); // NEW LOG
 
     // Добавляем участников
     const { error: participantsError } = await supabase
@@ -235,7 +255,11 @@ export const useConversations = () => {
         { conversation_id: newConversationId, user_id: otherUserId }
       ]);
 
-    if (participantsError) throw participantsError;
+    if (participantsError) {
+      console.error("createDirectConversation: Error inserting participants:", participantsError); // NEW LOG
+      throw participantsError;
+    }
+    console.log("createDirectConversation: Successfully inserted participants for conversation ID:", newConversationId); // NEW LOG
 
     queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
     showSuccess('Прямой чат создан.');
@@ -255,10 +279,17 @@ export const useConversations = () => {
       .insert({ type: 'group', name: name.trim() })
       .select('id');
 
-    if (convoError) throw convoError;
-    if (!newConversationRows || newConversationRows.length === 0) throw new Error("Не удалось создать новую беседу: нет данных о беседе.");
+    if (convoError) {
+      console.error("createGroupConversation: Error inserting new conversation:", convoError); // NEW LOG
+      throw convoError;
+    }
+    if (!newConversationRows || newConversationRows.length === 0) {
+      console.error("createGroupConversation: No data returned after inserting new conversation."); // NEW LOG
+      throw new Error("Не удалось создать новую беседу: нет данных о беседе.");
+    }
 
     const newConversationId = newConversationRows[0].id;
+    console.log("createGroupConversation: Successfully created new conversation with ID:", newConversationId); // NEW LOG
 
     const participantsToInsert = finalParticipantIds.map(pId => ({
       conversation_id: newConversationId,
@@ -269,7 +300,11 @@ export const useConversations = () => {
       .from('conversation_participants')
       .insert(participantsToInsert);
 
-    if (participantsError) throw participantsError;
+    if (participantsError) {
+      console.error("createGroupConversation: Error inserting participants:", participantsError); // NEW LOG
+      throw participantsError;
+    }
+    console.log("createGroupConversation: Successfully inserted participants for conversation ID:", newConversationId); // NEW LOG
 
     queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
     showSuccess('Групповой чат создан.');
