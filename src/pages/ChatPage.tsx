@@ -3,15 +3,15 @@ import { ChatMessages } from '@/components/chat/ChatMessages';
 import { MessageInput } from '@/components/chat/MessageInput';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useEffect } from 'react'; // Импорт useEffect
-import { useUnreadMessages } from '@/components/UnreadMessagesProvider'; // Импорт useUnreadMessages
+import { useEffect } from 'react';
+import { useUnreadMessages } from '@/components/UnreadMessagesProvider';
 
 export default function ChatPage() {
   const { messages, isLoading, error, sendMessage } = useChat();
-  const { resetUnread } = useUnreadMessages(); // Получаем функцию сброса
+  const { resetUnread } = useUnreadMessages();
 
-  // Сбрасываем счетчик непрочитанных сообщений при монтировании страницы чата
   useEffect(() => {
+    console.log('ChatPage: resetUnread called on mount.'); // Лог 7: Сброс счетчика при монтировании
     resetUnread();
   }, [resetUnread]);
 

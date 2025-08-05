@@ -3,8 +3,8 @@ import { supabase } from '@/lib/supabase';
 import { Message, Profile } from '@/types';
 import { showError } from '@/utils/toast';
 import { useAuth } from '@/components/Auth';
-import { useUnreadMessages } from '@/components/UnreadMessagesProvider'; // Импорт нового хука
-import { useLocation } from 'react-router-dom'; // Импорт useLocation
+import { useUnreadMessages } from '@/components/UnreadMessagesProvider';
+import { useLocation } from 'react-router-dom';
 
 interface UseChatOptions {
   // onNewMessage?: (message: Message) => void; // Больше не нужен
@@ -12,8 +12,8 @@ interface UseChatOptions {
 
 export const useChat = (options?: UseChatOptions) => {
   const { user } = useAuth();
-  const { incrementUnread } = useUnreadMessages(); // Используем хук для обновления счетчика
-  const location = useLocation(); // Получаем текущий путь
+  const { incrementUnread } = useUnreadMessages();
+  const location = useLocation();
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -49,9 +49,11 @@ export const useChat = (options?: UseChatOptions) => {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'messages' },
         (payload) => {
+          console.log('useChat: Realtime payload received:', payload); // Лог 1: Получен payload
+
           if (payload.eventType === 'INSERT') {
             if (user && payload.new.sender_id === user.id) {
-              // Сообщение от текущего пользователя, оно уже добавлено функцией sendMessage.
+              console.log('useChat: Message is from current user, skipping unread increment.'); // Лог 2: Сообщение от текущего пользователя
               return;
             }
 
@@ -63,14 +65,17 @@ export const useChat = (options?: UseChatOptions) => {
               .then(({ data: profileData, error: profileError }) => {
                 const newMessage: Message = { ...payload.new, sender_profile: profileData as Profile } as Message;
                 if (profileError) {
-                  console.error('Ошибка получения профиля для нового сообщения:', profileError);
+                  console.error('useChat: Ошибка получения профиля для нового сообщения:', profileError);
                   newMessage.sender_profile = null;
                 }
                 setMessages((prev) => [...prev, newMessage]);
 
-                // Увеличиваем счетчик непрочитанных, если пользователь не на странице чата
+                console.log('useChat: Current path for unread check:', location.pathname); // Лог 3: Текущий путь
                 if (location.pathname !== '/chat') {
+                  console.log('useChat: Incrementing unread count.'); // Лог 4: Увеличение счетчика
                   incrementUnread();
+                } else {
+                  console.log('useChat: On chat page, not incrementing unread count.'); // Лог 5: На странице чата
                 }
               });
           } else if (payload.eventType === 'DELETE') {
@@ -87,7 +92,7 @@ export const useChat = (options?: UseChatOptions) => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [fetchMessages, user, incrementUnread, location.pathname]); // Добавлено incrementUnread и location.pathname в зависимости
+  }, [fetchMessages, user, incrementUnread, location.pathname]);
 
   const sendMessage = async (content: string) => {
     if (!user) {

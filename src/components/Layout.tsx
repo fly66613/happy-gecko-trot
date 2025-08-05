@@ -12,22 +12,21 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "./ui/skeleton";
-import { useUnreadMessages } from './UnreadMessagesProvider'; // Импорт нового хука
+import { useUnreadMessages } from './UnreadMessagesProvider';
 
 export function Layout() {
   const { signOut, user, profile, loading: authLoading } = useAuth();
-  const { unreadCount } = useUnreadMessages(); // Получаем счетчик непрочитанных сообщений
+  const { unreadCount } = useUnreadMessages();
   const navigate = useNavigate();
+
+  console.log('Layout: Current unreadCount:', unreadCount); // Лог 6: Текущий unreadCount в Layout
 
   const handleLogout = async () => {
     await signOut();
     navigate('/login');
   };
 
-  // Имя для отображения в заголовке "Привет, ..."
   const displayGreetingName = profile?.first_name || user?.email || "Пользователь";
-
-  // Имя для отображения в выпадающем меню (Фамилия Имя, если есть, иначе Имя, иначе email)
   const displayFullName = profile?.last_name && profile?.first_name
     ? `${profile.last_name} ${profile.first_name}`
     : profile?.first_name || user?.email || "Пользователь";
