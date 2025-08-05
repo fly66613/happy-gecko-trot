@@ -1,8 +1,9 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from './Auth';
 import { Message } from '@/types';
+import { RealtimeChannel } from '@supabase/supabase-js';
 
 interface UnreadMessagesContextType {
   unreadCount: number;
@@ -13,9 +14,10 @@ interface UnreadMessagesContextType {
 const UnreadMessagesContext = createContext<UnreadMessagesContextType | undefined>(undefined);
 
 export const UnreadMessagesProvider = ({ children }: { children: ReactNode }) => {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const location = useLocation();
   const [unreadCount, setUnreadCount] = useState(0);
+  const channelRef = useRef<RealtimeChannel | null>(null);
 
   const incrementUnread = () => {
     setUnreadCount(prev => prev + 1);
@@ -34,14 +36,20 @@ export const UnreadMessagesProvider = ({ children }: { children: ReactNode }) =>
 
   // Подписка на новые сообщения для отслеживания непрочитанных
   useEffect(() => {
-    if (!user) {
-      // Если пользователь вышел, сбрасываем счетчик
-      setUnreadCount(0);
+    // Отписываемся от предыдущего канала, если он существует
+    if (channelRef.current) {
+      supabase.removeChannel(channelRef.current);
+      channelRef.current = null;
+    }
+
+    // Если пользователь не загружен или не авторизован, не подписываемся
+    if (authLoading || !user) {
+      setUnreadCount(0); // Убедимся, что счетчик сброшен, если пользователь вышел
       return;
     }
 
     const channel = supabase
-      .channel('chat_room_unread_tracker') // Отдельный канал для отслеживания непрочитанных
+      .channel('chat_room_unread_tracker')
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages' },
@@ -61,10 +69,15 @@ export const UnreadMessagesProvider = ({ children }: { children: ReactNode }) =>
       )
       .subscribe();
 
+    channelRef.current = channel; // Сохраняем ссылку на канал
+
     return () => {
-      supabase.removeChannel(channel);
+      if (channelRef.current) {
+        supabase.removeChannel(channelRef.current);
+        channelRef.current = null;
+      }
     };
-  }, [user, location.pathname]); // Зависим от user и location.pathname
+  }, [user, authLoading, location.pathname]); // Зависим от user, authLoading и location.pathname
 
   return (
     <UnreadMessagesContext.Provider value={{ unreadCount, incrementUnread, resetUnread }}>
