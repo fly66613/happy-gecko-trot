@@ -20,7 +20,7 @@ export function MessageInput({ onSendMessage, isSending }: MessageInputProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex items-center gap-2 p-4 border-t bg-background">
+    <form onSubmit={handleSubmit} className="flex items-center gap-1.5 p-3 border-t bg-background">
       <Input
         placeholder="Введите сообщение..."
         value={message}
@@ -28,7 +28,7 @@ export function MessageInput({ onSendMessage, isSending }: MessageInputProps) {
         className="flex-1"
         disabled={isSending}
       />
-      <Button type="submit" size="icon" disabled={isSending}>
+      <Button type="submit" size="icon" className="h-8 w-8" disabled={isSending}>
         <Send className="h-4 w-4" />
         <span className="sr-only">Отправить</span>
       </Button>

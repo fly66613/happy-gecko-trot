@@ -27,13 +27,13 @@ export function ChatMessages({ messages, isLoading }: ChatMessagesProps) {
 
   if (isLoading) {
     return (
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto p-3 space-y-2">
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="flex items-start gap-3">
-            <Skeleton className="h-10 w-10 rounded-full" />
-            <div className="flex-1 space-y-2">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-10 w-full" />
+          <div key={i} className="flex items-start gap-2">
+            <Skeleton className="h-7 w-7 rounded-full" />
+            <div className="flex-1 space-y-1">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-8 w-full" />
             </div>
           </div>
         ))}
@@ -42,10 +42,10 @@ export function ChatMessages({ messages, isLoading }: ChatMessagesProps) {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 space-y-4">
+    <div className="flex-1 overflow-y-auto p-3 space-y-2">
       {messages.length === 0 && (
         <div className="flex items-center justify-center h-full">
-          <p className="text-muted-foreground">Начните общение! Сообщений пока нет.</p>
+          <p className="text-muted-foreground text-sm">Начните общение! Сообщений пока нет.</p>
         </div>
       )}
       {messages.map((message) => {
@@ -57,17 +57,17 @@ export function ChatMessages({ messages, isLoading }: ChatMessagesProps) {
           <div
             key={message.id}
             className={cn(
-              "flex items-start gap-3",
+              "flex items-start gap-2",
               isMyMessage ? "justify-end" : "justify-start"
             )}
           >
             {!isMyMessage && (
-              <Avatar className="h-8 w-8">
+              <Avatar className="h-7 w-7">
                 {senderAvatar ? (
                   <AvatarImage src={senderAvatar} alt={senderName} />
                 ) : (
                   <AvatarFallback>
-                    <UserIcon className="h-4 w-4" />
+                    <UserIcon className="h-3.5 w-3.5" />
                   </AvatarFallback>
                 )}
               </Avatar>
@@ -78,12 +78,12 @@ export function ChatMessages({ messages, isLoading }: ChatMessagesProps) {
                 isMyMessage ? "items-end" : "items-start"
               )}
             >
-              <span className="text-xs text-muted-foreground mb-1">
+              <span className="text-xs text-muted-foreground mb-0.5">
                 {isMyMessage ? "Вы" : senderName} &bull; {format(new Date(message.created_at), "HH:mm", { locale: ru })}
               </span>
               <div
                 className={cn(
-                  "rounded-lg px-4 py-2",
+                  "rounded-lg px-3 py-1.5",
                   isMyMessage
                     ? "bg-primary text-primary-foreground rounded-br-none"
                     : "bg-muted text-muted-foreground rounded-bl-none"
@@ -93,12 +93,12 @@ export function ChatMessages({ messages, isLoading }: ChatMessagesProps) {
               </div>
             </div>
             {isMyMessage && (
-              <Avatar className="h-8 w-8">
+              <Avatar className="h-7 w-7">
                 {senderAvatar ? (
                   <AvatarImage src={senderAvatar} alt={senderName} />
                 ) : (
                   <AvatarFallback>
-                    <UserIcon className="h-4 w-4" />
+                    <UserIcon className="h-3.5 w-3.5" />
                   </AvatarFallback>
                 )}
               </Avatar>
