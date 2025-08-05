@@ -46,13 +46,16 @@ export function MessagesDisplay({ messages, isLoading, onDeleteForSelf, onDelete
         (entries) => {
           if (entries[0].isIntersecting) {
             const lastMessage = messages[messages.length - 1];
+            console.log(`MessagesDisplay: IntersectionObserver triggered. isIntersecting: ${entries[0].isIntersecting}`);
             if (lastMessage && lastMessage.sender_id !== user.id) {
-              console.log(`MessagesDisplay: Last message from other user is visible. Marking as read: ${lastMessage.id}`);
+              console.log(`MessagesDisplay: Last message from other user (${lastMessage.sender_id}) is visible. Current user: ${user.id}. Marking as read: ${lastMessage.id}`);
               onMarkAsRead(lastMessage.id);
             } else {
               console.log(`MessagesDisplay: Last message is from current user or no last message. Not marking as read.`);
             }
             observer.disconnect();
+          } else {
+            console.log(`MessagesDisplay: IntersectionObserver triggered. isIntersecting: ${entries[0].isIntersecting}`);
           }
         },
         { threshold: 0.5 } // Когда 50% элемента видно
@@ -99,7 +102,7 @@ export function MessagesDisplay({ messages, isLoading, onDeleteForSelf, onDelete
   let lastDate: string | null = null;
 
   return (
-    <div className="flex-1 overflow-y-auto p-3 space-y-2">
+    <div className="flex-1 overflow-y-auto p-3 space-y-2 h-0"> {/* Добавлен h-0 */}
       {messages.length === 0 && (
         <div className="flex items-center justify-center h-full">
           <p className="text-muted-foreground text-sm">Начните общение! Сообщений пока нет.</p>

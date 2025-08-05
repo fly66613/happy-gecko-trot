@@ -15,7 +15,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
     queryKey: ['conversations', user?.id],
     queryFn: async () => {
       if (!user) {
-        console.log("useConversations: User not authenticated, returning empty array.");
+        console.log("useConversations (queryFn): User not authenticated, returning empty array.");
         return [];
       }
 
@@ -25,13 +25,14 @@ export const useConversations = (isMessengerPage: boolean = false) => {
         .eq('user_id', user.id);
 
       if (participantsError) {
-        console.error("useConversations: Error fetching participant entries:", participantsError);
+        console.error("useConversations (queryFn): Error fetching participant entries:", participantsError);
         throw participantsError;
       }
+      console.log("useConversations (queryFn): Fetched participant entries:", participantEntries);
 
       const conversationIds = participantEntries.map(p => p.conversation_id);
       if (conversationIds.length === 0) {
-        console.log("useConversations: No participant entries found, returning empty conversations array.");
+        console.log("useConversations (queryFn): No participant entries found, returning empty conversations array.");
         return [];
       }
 
@@ -41,9 +42,10 @@ export const useConversations = (isMessengerPage: boolean = false) => {
         .in('id', conversationIds);
 
       if (conversationsError) {
-        console.error("useConversations: Error fetching conversations data:", conversationsError);
+        console.error("useConversations (queryFn): Error fetching conversations data:", conversationsError);
         throw conversationsError;
       }
+      console.log("useConversations (queryFn): Fetched raw conversations data:", conversationsData);
 
       const fetchedConversations: Conversation[] = [];
 
@@ -54,7 +56,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
           .eq('conversation_id', conv.id);
 
         if (allParticipantsError) {
-          console.error(`useConversations: Error fetching participants for conversation ${conv.id}:`, allParticipantsError);
+          console.error(`useConversations (queryFn): Error fetching participants for conversation ${conv.id}:`, allParticipantsError);
           continue;
         }
         conv.participants = allParticipants as ConversationParticipant[];
@@ -82,7 +84,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
           .single();
 
         if (lastMessageError && lastMessageError.code !== 'PGRST116') {
-          console.error(`useConversations: Error fetching last message for conversation ${conv.id}:`, lastMessageError);
+          console.error(`useConversations (queryFn): Error fetching last message for conversation ${conv.id}:`, lastMessageError);
         }
         
         let unreadCount = 0;
@@ -98,12 +100,12 @@ export const useConversations = (isMessengerPage: boolean = false) => {
                     .eq('id', lastReadMessageId)
                     .single();
                 if (readMessageError && readMessageError.code !== 'PGRST116') {
-                    console.error(`useConversations: Error fetching last read message created_at for ${lastReadMessageId}:`, readMessageError);
+                    console.error(`useConversations (queryFn): Error fetching last read message created_at for ${lastReadMessageId}:`, readMessageError);
                 } else if (readMessageData) {
                     lastReadMessageCreatedAt = readMessageData.created_at;
                 }
             }
-            console.log(`useConversations: Conversation ${conv.id}, lastReadMessageId: ${lastReadMessageId}, lastReadMessageCreatedAt: ${lastReadMessageCreatedAt}`);
+            console.log(`useConversations (queryFn): Conversation ${conv.id}, lastReadMessageId: ${lastReadMessageId}, lastReadMessageCreatedAt: ${lastReadMessageCreatedAt}`);
 
             const { data: unreadMessages, error: unreadError } = await supabase
                 .from('messages')
@@ -113,10 +115,10 @@ export const useConversations = (isMessengerPage: boolean = false) => {
                 .neq('sender_id', user.id); // Only count messages from others
 
             if (unreadError) {
-                console.error('useConversations: Error fetching unread messages:', unreadError);
+                console.error('useConversations (queryFn): Error fetching unread messages:', unreadError);
             } else {
                 unreadCount = unreadMessages?.length || 0;
-                console.log(`useConversations: Conversation ${conv.id} has ${unreadCount} unread messages.`);
+                console.log(`useConversations (queryFn): Conversation ${conv.id} has ${unreadCount} unread messages.`);
             }
         }
         conv.unread_count = unreadCount;
@@ -126,7 +128,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
       }
 
       const sortedConversations = fetchedConversations.sort((a, b) => new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime());
-      console.log("useConversations: Fetched and sorted conversations:", sortedConversations);
+      console.log("useConversations (queryFn): Fetched and sorted conversations:", sortedConversations);
       return sortedConversations;
     },
     enabled: !!user,
@@ -135,6 +137,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
 
   useEffect(() => {
     if (!user) {
+      console.log("useConversations (useEffect realtime): User not authenticated. Unsubscribing from channel.");
       if (channelRef.current) {
         supabase.removeChannel(channelRef.current);
         channelRef.current = null;
@@ -143,7 +146,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
     }
 
     if (channelRef.current) {
-      // If channel exists but is for a different user or needs re-subscription, remove it first
+      console.log("useConversations (useEffect realtime): Existing channel found. Removing and re-subscribing.");
       supabase.removeChannel(channelRef.current);
       channelRef.current = null;
     }
@@ -174,8 +177,9 @@ export const useConversations = (isMessengerPage: boolean = false) => {
           queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
 
           // Check if the message is from another user and we are not on the messenger page
+          console.log(`Realtime: Toast check - sender_id: ${payload.new.sender_id}, user.id: ${user.id}, isMessengerPage: ${isMessengerPage}`);
           if (payload.new.sender_id !== user.id && !isMessengerPage) {
-            console.log('Realtime: Conditions met for showing toast notification.');
+            console.log('Realtime: Conditions met for showing toast notification. Attempting to show toast.');
             const { data: senderProfile, error: profileError } = await supabase
               .from('profiles')
               .select('first_name, last_name')
@@ -198,9 +202,11 @@ export const useConversations = (isMessengerPage: boolean = false) => {
       .subscribe();
 
     channelRef.current = channel;
+    console.log("useConversations (useEffect realtime): Subscribed to realtime changes.");
 
     return () => {
       if (channelRef.current) {
+        console.log("useConversations (useEffect cleanup): Unsubscribing from channel.");
         supabase.removeChannel(channelRef.current);
         channelRef.current = null;
       }
@@ -369,7 +375,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
 
   const totalUnreadCount = useMemo(() => {
     const count = conversations.reduce((sum, conv) => sum + (conv.unread_count || 0), 0);
-    console.log("useConversations: Calculated total unread count:", count);
+    console.log("useConversations (useMemo): Calculated total unread count:", count);
     return count;
   }, [conversations]);
 
