@@ -88,14 +88,25 @@ export const useChat = () => {
             setMessages((prev) =>
               prev.map((msg) => {
                 if (msg.id === payload.new.id) {
-                  // Если обновленное сообщение теперь удалено текущим пользователем, удаляем его из отображения
-                  if (user && payload.new.deleted_by_users && payload.new.deleted_by_users.includes(user.id)) {
-                    return null; // Помечаем для удаления
+                  const updatedMessageData = payload.new as Partial<Message>;
+                  const deletedByUsers = updatedMessageData.deleted_by_users || [];
+                  
+                  console.log('Realtime UPDATE event for message:', msg.id);
+                  console.log('Payload new deleted_by_users:', deletedByUsers);
+                  console.log('Current user ID:', user?.id);
+
+                  // If the message is now marked as deleted for the current user, remove it from display
+                  if (user && deletedByUsers.includes(user.id)) {
+                    console.log('Message should be removed for current user:', msg.id);
+                    return null;
                   }
-                  return { ...msg, ...payload.new };
+                  
+                  // Preserve sender_profile if it's not part of the update payload
+                  const senderProfile = msg.sender_profile; 
+                  return { ...msg, ...updatedMessageData, sender_profile: senderProfile };
                 }
                 return msg;
-              }).filter(Boolean) as Message[] // Удаляем помеченные как null
+              }).filter(Boolean) as Message[]
             );
           }
         }
