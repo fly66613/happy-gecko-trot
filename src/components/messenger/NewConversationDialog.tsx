@@ -7,7 +7,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/components/ui/input'; // Оставляем Input, если он нужен для других целей, но для поиска используем CommandInput
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useQuery } from '@tanstack/react-query';
@@ -19,6 +19,7 @@ import { useAuth } from '@/components/Auth';
 import { useConversations } from '@/hooks/useConversations';
 import { showError } from '@/utils/toast';
 import { cn } from '@/lib/utils';
+import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
 
 interface NewConversationDialogProps {
   isOpen: boolean;
@@ -35,6 +36,7 @@ export function NewConversationDialog({ isOpen, onOpenChange, onConversationCrea
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [isCreating, setIsCreating] = useState(false);
+  const [isSearchInputFocused, setIsSearchInputFocused] = useState(false); // Новое состояние для фокуса
 
   // Fetch profiles (without email, as it's not in the profiles table)
   const { data: profiles, isLoading: isLoadingProfiles } = useQuery<Profile[]>({
@@ -99,16 +101,31 @@ export function NewConversationDialog({ isOpen, onOpenChange, onConversationCrea
       setSelectedUsers([]);
       setSearchTerm('');
       setIsCreating(false);
+      setIsSearchInputFocused(false); // Сброс фокуса при закрытии
     }
   }, [isOpen]);
 
   const handleUserSelect = (userId: string) => {
     if (tab === 'direct') {
-      setSelectedUsers(prev => (prev.includes(userId) ? [] : [userId]));
-    } else {
+      setSelectedUsers(prev => {
+        const newSelection = prev.includes(userId) ? [] : [userId];
+        if (newSelection.length > 0) {
+          const selectedProfile = filteredUsers.find(p => p.id === userId);
+          if (selectedProfile) {
+            setSearchTerm(selectedProfile.first_name || selectedProfile.email || '');
+          }
+        } else {
+          setSearchTerm('');
+        }
+        setIsSearchInputFocused(false); // Закрыть список после выбора в прямом чате
+        return newSelection;
+      });
+    } else { // group
       setSelectedUsers(prev =>
         prev.includes(userId) ? prev.filter(id => id !== userId) : [...prev, userId]
       );
+      setSearchTerm(''); // Очистить поле поиска после добавления в группу
+      // Не скрываем список, чтобы можно было добавить еще пользователей
     }
   };
 
@@ -159,43 +176,52 @@ export function NewConversationDialog({ isOpen, onOpenChange, onConversationCrea
           </TabsList>
           <TabsContent value="direct" className="mt-4 space-y-4">
             <p className="text-sm text-muted-foreground">Выберите пользователя для прямого чата.</p>
-            <Input
-              placeholder="Поиск пользователей..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-            <div className="max-h-60 overflow-y-auto border rounded-md">
-              {isLoadingUsers ? (
-                <div className="p-4 text-center text-muted-foreground">Загрузка пользователей...</div>
-              ) : filteredUsers.length === 0 ? (
-                <div className="p-4 text-center text-muted-foreground">Пользователи не найдены.</div>
-              ) : (
-                filteredUsers.map(profile => (
-                  <div
-                    key={profile.id}
-                    className={cn(
-                      "flex items-center gap-3 p-2 cursor-pointer hover:bg-muted/50",
-                      selectedUsers.includes(profile.id) && "bg-muted"
-                    )}
-                    onClick={() => handleUserSelect(profile.id)}
-                  >
-                    <Avatar className="h-8 w-8">
-                      {profile.avatar_url ? (
-                        <AvatarImage src={profile.avatar_url} alt={profile.first_name || profile.email || 'Пользователь'} />
-                      ) : (
-                        <AvatarFallback>
-                          <UserIcon className="h-4 w-4" />
-                        </AvatarFallback>
-                      )}
-                    </Avatar>
-                    <span className="flex-1 text-sm">
-                      {profile.first_name || profile.email} {profile.last_name}
-                    </span>
-                    {selectedUsers.includes(profile.id) && <Check className="h-4 w-4 text-primary" />}
-                  </div>
-                ))
+            <Command shouldFilter={false} className="rounded-lg border">
+              <CommandInput
+                placeholder="Поиск пользователей..."
+                value={searchTerm}
+                onValueChange={setSearchTerm}
+                onFocus={() => setIsSearchInputFocused(true)}
+                onBlur={() => setTimeout(() => setIsSearchInputFocused(false), 150)} // Небольшая задержка для обработки клика
+                className="h-9"
+              />
+              {(isSearchInputFocused || searchTerm) && (
+                <CommandList className="max-h-60 overflow-y-auto">
+                  {isLoadingUsers ? (
+                    <CommandEmpty>Загрузка пользователей...</CommandEmpty>
+                  ) : filteredUsers.length === 0 ? (
+                    <CommandEmpty>Пользователи не найдены.</CommandEmpty>
+                  ) : (
+                    <CommandGroup>
+                      {filteredUsers.map(profile => (
+                        <CommandItem
+                          key={profile.id}
+                          onSelect={() => handleUserSelect(profile.id)}
+                          className={cn(
+                            "flex items-center gap-3 p-2 cursor-pointer",
+                            selectedUsers.includes(profile.id) && "bg-muted"
+                          )}
+                        >
+                          <Avatar className="h-8 w-8">
+                            {profile.avatar_url ? (
+                              <AvatarImage src={profile.avatar_url} alt={profile.first_name || profile.email || 'Пользователь'} />
+                            ) : (
+                              <AvatarFallback>
+                                <UserIcon className="h-4 w-4" />
+                              </AvatarFallback>
+                            )}
+                          </Avatar>
+                          <span className="flex-1 text-sm">
+                            {profile.first_name || profile.last_name || profile.email}
+                          </span>
+                          {selectedUsers.includes(profile.id) && <Check className="h-4 w-4 text-primary" />}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  )}
+                </CommandList>
               )}
-            </div>
+            </Command>
           </TabsContent>
           <TabsContent value="group" className="mt-4 space-y-4">
             <div className="space-y-2">
@@ -208,43 +234,52 @@ export function NewConversationDialog({ isOpen, onOpenChange, onConversationCrea
               />
             </div>
             <p className="text-sm text-muted-foreground">Выберите участников группы.</p>
-            <Input
-              placeholder="Поиск пользователей..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-            <div className="max-h-60 overflow-y-auto border rounded-md">
-              {isLoadingUsers ? (
-                <div className="p-4 text-center text-muted-foreground">Загрузка пользователей...</div>
-              ) : filteredUsers.length === 0 ? (
-                <div className="p-4 text-center text-muted-foreground">Пользователи не найдены.</div>
-              ) : (
-                filteredUsers.map(profile => (
-                  <div
-                    key={profile.id}
-                    className={cn(
-                      "flex items-center gap-3 p-2 cursor-pointer hover:bg-muted/50",
-                      selectedUsers.includes(profile.id) && "bg-muted"
-                    )}
-                    onClick={() => handleUserSelect(profile.id)}
-                  >
-                    <Avatar className="h-8 w-8">
-                      {profile.avatar_url ? (
-                        <AvatarImage src={profile.avatar_url} alt={profile.first_name || profile.email || 'Пользователь'} />
-                      ) : (
-                        <AvatarFallback>
-                          <UserIcon className="h-4 w-4" />
-                        </AvatarFallback>
-                      )}
-                    </Avatar>
-                    <span className="flex-1 text-sm">
-                      {profile.first_name || profile.email} {profile.last_name}
-                    </span>
-                    {selectedUsers.includes(profile.id) && <Check className="h-4 w-4 text-primary" />}
-                  </div>
-                ))
+            <Command shouldFilter={false} className="rounded-lg border">
+              <CommandInput
+                placeholder="Поиск пользователей..."
+                value={searchTerm}
+                onValueChange={setSearchTerm}
+                onFocus={() => setIsSearchInputFocused(true)}
+                onBlur={() => setTimeout(() => setIsSearchInputFocused(false), 150)} // Небольшая задержка для обработки клика
+                className="h-9"
+              />
+              {(isSearchInputFocused || searchTerm) && (
+                <CommandList className="max-h-60 overflow-y-auto">
+                  {isLoadingUsers ? (
+                    <CommandEmpty>Загрузка пользователей...</CommandEmpty>
+                  ) : filteredUsers.length === 0 ? (
+                    <CommandEmpty>Пользователи не найдены.</CommandEmpty>
+                  ) : (
+                    <CommandGroup>
+                      {filteredUsers.map(profile => (
+                        <CommandItem
+                          key={profile.id}
+                          onSelect={() => handleUserSelect(profile.id)}
+                          className={cn(
+                            "flex items-center gap-3 p-2 cursor-pointer",
+                            selectedUsers.includes(profile.id) && "bg-muted"
+                          )}
+                        >
+                          <Avatar className="h-8 w-8">
+                            {profile.avatar_url ? (
+                              <AvatarImage src={profile.avatar_url} alt={profile.first_name || profile.email || 'Пользователь'} />
+                            ) : (
+                              <AvatarFallback>
+                                <UserIcon className="h-4 w-4" />
+                              </AvatarFallback>
+                            )}
+                          </Avatar>
+                          <span className="flex-1 text-sm">
+                            {profile.first_name || profile.last_name || profile.email}
+                          </span>
+                          {selectedUsers.includes(profile.id) && <Check className="h-4 w-4 text-primary" />}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  )}
+                </CommandList>
               )}
-            </div>
+            </Command>
           </TabsContent>
         </Tabs>
         <DialogFooter>
