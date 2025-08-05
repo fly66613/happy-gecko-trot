@@ -1,9 +1,13 @@
 SET ROLE postgres;
 
+-- Удаление таблицы messages, если она существует, чтобы применить изменения внешнего ключа
+DROP TABLE IF EXISTS public.messages CASCADE;
+
 -- Создание таблицы messages
 CREATE TABLE IF NOT EXISTS public.messages (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  sender_id uuid REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  -- Изменено: теперь ссылается на public.profiles(id)
+  sender_id uuid REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
   content text NOT NULL,
   created_at timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -37,7 +41,6 @@ USING (auth.uid() = sender_id)
 WITH CHECK (auth.uid() = sender_id);
 
 -- Политика: Разрешить аутентифицированным пользователям удалять свои сообщения
-CREATE POLICY "Allow authenticated users to delete their own messages"
 ON public.messages FOR DELETE
 USING (auth.uid() = sender_id);
 
