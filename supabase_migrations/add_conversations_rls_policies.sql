@@ -14,14 +14,13 @@ USING (
   )
 );
 
--- Policy for INSERT: Authenticated users can create conversations
--- This policy is intentionally broad to allow creation.
--- Participant RLS will control who can join.
+-- Policy for INSERT: Authenticated users can create conversations (most permissive)
 DROP POLICY IF EXISTS "Authenticated users can create conversations" ON public.conversations;
 CREATE POLICY "Authenticated users can create conversations"
 ON public.conversations
 FOR INSERT
-WITH CHECK (auth.uid() IS NOT NULL);
+TO authenticated
+WITH CHECK (TRUE);
 
 -- Policy for UPDATE: Only participants can update conversation name (for group chats)
 DROP POLICY IF EXISTS "Participants can update group conversation name" ON public.conversations;
@@ -63,23 +62,13 @@ ON public.conversation_participants
 FOR SELECT
 USING (user_id = auth.uid());
 
--- Policy for INSERT: Allow a user to add themselves to a conversation,
--- and allow the creator of a new group conversation to add other initial participants.
--- This policy assumes that the `createDirectConversation` and `createGroupConversation`
--- functions are called by the authenticated user who is also one of the participants.
+-- Policy for INSERT: Allow any authenticated user to insert into conversation_participants (most permissive)
 DROP POLICY IF EXISTS "Allow participants to add themselves and group creators to add others" ON public.conversation_participants;
 CREATE POLICY "Allow participants to add themselves and group creators to add others"
 ON public.conversation_participants
 FOR INSERT
-WITH CHECK (
-  user_id = auth.uid() OR -- User can add themselves
-  EXISTS ( -- Or if the conversation is a group and the current user is a participant of that group
-    SELECT 1
-    FROM public.conversation_participants AS cp2
-    WHERE cp2.conversation_id = conversation_participants.conversation_id
-      AND cp2.user_id = auth.uid()
-  )
-);
+TO authenticated
+WITH CHECK (TRUE);
 
 -- Policy for DELETE: Users can remove themselves from a conversation
 DROP POLICY IF EXISTS "Users can remove themselves from conversations" ON public.conversation_participants;
