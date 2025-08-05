@@ -42,7 +42,11 @@ export function NewConversationDialog({ isOpen, onOpenChange, onConversationCrea
       const { data, error } = await supabase
         .from('profiles')
         .select('id, first_name, last_name, avatar_url, email');
-      if (error) throw error;
+      if (error) {
+        console.error("Error fetching all users for chat:", error); // Добавлено отладочное сообщение
+        throw error;
+      }
+      console.log("Fetched all users for chat:", data); // Добавлено отладочное сообщение
       return data || [];
     },
     enabled: isOpen,
@@ -51,12 +55,14 @@ export function NewConversationDialog({ isOpen, onOpenChange, onConversationCrea
   const filteredUsers = useMemo(() => {
     if (!allUsers) return [];
     const lowerCaseSearchTerm = searchTerm.toLowerCase();
-    return allUsers.filter(profile =>
+    const filtered = allUsers.filter(profile =>
       profile.id !== currentUser?.id &&
       (profile.first_name?.toLowerCase().includes(lowerCaseSearchTerm) ||
        profile.last_name?.toLowerCase().includes(lowerCaseSearchTerm) ||
        profile.email?.toLowerCase().includes(lowerCaseSearchTerm))
     );
+    console.log("Filtered users:", filtered); // Добавлено отладочное сообщение
+    return filtered;
   }, [allUsers, searchTerm, currentUser]);
 
   useEffect(() => {
