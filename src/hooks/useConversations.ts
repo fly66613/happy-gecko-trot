@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Conversation, ConversationParticipant, Profile, Message } from '@/types';
-import { showError } from '@/utils/toast';
+import { showError, showSuccess } from '@/utils/toast';
 import { useAuth } from '@/components/Auth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RealtimeChannel } from '@supabase/supabase-js';
@@ -16,69 +16,83 @@ export const useConversations = () => {
     queryFn: async () => {
       if (!user) return [];
 
-      const { data: participantsData, error: participantsError } = await supabase
+      // Шаг 1: Получаем все записи об участии текущего пользователя в беседах
+      const { data: participantEntries, error: participantsError } = await supabase
         .from('conversation_participants')
-        .select('*, conversations(*), profiles(*)')
+        .select('conversation_id, last_read_message_id')
         .eq('user_id', user.id);
 
       if (participantsError) throw participantsError;
 
+      const conversationIds = participantEntries.map(p => p.conversation_id);
+      if (conversationIds.length === 0) return [];
+
+      // Шаг 2: Получаем детали всех этих бесед
+      const { data: conversationsData, error: conversationsError } = await supabase
+        .from('conversations')
+        .select('*')
+        .in('id', conversationIds);
+
+      if (conversationsError) throw conversationsError;
+
       const fetchedConversations: Conversation[] = [];
 
-      for (const participant of participantsData) {
-        const conversation = participant.conversations as Conversation;
-        if (!conversation) continue;
-
-        // Fetch all participants for this conversation
+      for (const conv of conversationsData) {
+        // Шаг 3: Для каждой беседы получаем всех её участников и их профили
         const { data: allParticipants, error: allParticipantsError } = await supabase
           .from('conversation_participants')
-          .select('*, profiles(*)')
-          .eq('conversation_id', conversation.id);
+          .select('*, profiles(id, first_name, last_name, avatar_url, email)') // Явно указываем поля профиля
+          .eq('conversation_id', conv.id);
 
         if (allParticipantsError) {
-          console.error(`Error fetching participants for conversation ${conversation.id}:`, allParticipantsError);
+          console.error(`Error fetching participants for conversation ${conv.id}:`, allParticipantsError);
           continue;
         }
 
-        conversation.participants = allParticipants as ConversationParticipant[];
+        conv.participants = allParticipants as ConversationParticipant[];
 
-        // Determine display name and avatar
-        if (conversation.type === 'direct') {
-          const otherParticipant = conversation.participants.find(p => p.user_id !== user.id);
+        // Определяем отображаемое имя и аватар
+        if (conv.type === 'direct') {
+          const otherParticipant = conv.participants.find(p => p.user_id !== user.id);
           if (otherParticipant?.profiles) {
-            conversation.display_name = otherParticipant.profiles.first_name || otherParticipant.profiles.email || 'Неизвестный';
-            conversation.display_avatar_url = otherParticipant.profiles.avatar_url;
+            conv.display_name = otherParticipant.profiles.first_name || otherParticipant.profiles.email || 'Неизвестный';
+            conv.display_avatar_url = otherParticipant.profiles.avatar_url;
           } else {
-            conversation.display_name = 'Прямой чат';
-            conversation.display_avatar_url = null;
+            conv.display_name = 'Прямой чат';
+            conv.display_avatar_url = null;
           }
         } else { // group chat
-          conversation.display_name = conversation.name || 'Групповой чат';
-          conversation.display_avatar_url = null; // Group chats don't have a single avatar
+          conv.display_name = conv.name || 'Групповой чат';
+          conv.display_avatar_url = null; // Групповые чаты не имеют единого аватара
         }
 
-        // Fetch last message and unread count
+        // Шаг 4: Получаем последнее сообщение для определения last_message_at и unread_count
         const { data: lastMessage, error: lastMessageError } = await supabase
           .from('messages')
           .select('id, created_at')
-          .eq('conversation_id', conversation.id)
+          .eq('conversation_id', conv.id)
           .order('created_at', { ascending: false })
           .limit(1)
           .single();
 
-        if (lastMessageError && lastMessageError.code !== 'PGRST116') { // PGRST116 means no row found
-          console.error(`Error fetching last message for conversation ${conversation.id}:`, lastMessageError);
+        if (lastMessageError && lastMessageError.code !== 'PGRST116') { // PGRST116 означает, что строка не найдена
+          console.error(`Error fetching last message for conversation ${conv.id}:`, lastMessageError);
         }
         
-        // Calculate unread count
+        // Вычисляем количество непрочитанных сообщений
         let unreadCount = 0;
-        if (lastMessage) {
+        const currentUserParticipantEntry = participantEntries.find(p => p.conversation_id === conv.id);
+        if (lastMessage && currentUserParticipantEntry) {
+            const lastReadMessageCreatedAt = currentUserParticipantEntry.last_read_message_id
+                ? (await supabase.from('messages').select('created_at').eq('id', currentUserParticipantEntry.last_read_message_id).single()).data?.created_at || '1970-01-01T00:00:00Z'
+                : '1970-01-01T00:00:00Z';
+
             const { data: unreadMessages, error: unreadError } = await supabase
                 .from('messages')
                 .select('id')
-                .eq('conversation_id', conversation.id)
-                .gt('created_at', participant.last_read_message_id ? (await supabase.from('messages').select('created_at').eq('id', participant.last_read_message_id).single()).data?.created_at || '1970-01-01T00:00:00Z' : '1970-01-01T00:00:00Z')
-                .neq('sender_id', user.id); // Don't count messages sent by self as unread
+                .eq('conversation_id', conv.id)
+                .gt('created_at', lastReadMessageCreatedAt)
+                .neq('sender_id', user.id); // Не учитываем сообщения, отправленные самим собой, как непрочитанные
 
             if (unreadError) {
                 console.error('Error fetching unread messages:', unreadError);
@@ -86,16 +100,17 @@ export const useConversations = () => {
                 unreadCount = unreadMessages?.length || 0;
             }
         }
-        conversation.unread_count = unreadCount;
+        conv.unread_count = unreadCount;
+        conv.last_message_at = lastMessage?.created_at || conv.created_at; // Используем created_at беседы, если нет сообщений
         
-        fetchedConversations.push(conversation);
+        fetchedConversations.push(conv);
       }
 
-      // Sort conversations by last message time
+      // Сортируем беседы по времени последнего сообщения
       return fetchedConversations.sort((a, b) => new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime());
     },
     enabled: !!user,
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    staleTime: 1000 * 60 * 5, // 5 минут
   });
 
   useEffect(() => {
@@ -107,7 +122,7 @@ export const useConversations = () => {
       return;
     }
 
-    // Subscribe to changes in conversations and conversation_participants
+    // Подписываемся на изменения в conversations и conversation_participants
     if (!channelRef.current) {
       const channel = supabase
         .channel('conversations_tracker')
@@ -115,7 +130,7 @@ export const useConversations = () => {
           'postgres_changes',
           { event: '*', schema: 'public', table: 'conversations' },
           (payload) => {
-            console.log('Conversation change:', payload);
+            console.log('Conversation change (realtime):', payload);
             queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
           }
         )
@@ -123,7 +138,7 @@ export const useConversations = () => {
           'postgres_changes',
           { event: '*', schema: 'public', table: 'conversation_participants' },
           (payload) => {
-            console.log('Participant change:', payload);
+            console.log('Participant change (realtime):', payload);
             queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
           }
         )
@@ -131,7 +146,7 @@ export const useConversations = () => {
           'postgres_changes',
           { event: 'INSERT', schema: 'public', table: 'messages' },
           (payload) => {
-            // Invalidate conversations query to update last_message_at and unread counts
+            // Инвалидируем запрос бесед для обновления last_message_at и счетчиков непрочитанных сообщений
             queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
           }
         )
@@ -152,43 +167,38 @@ export const useConversations = () => {
     if (!user) throw new Error("Пользователь не авторизован");
     if (user.id === otherUserId) throw new Error("Нельзя создать прямой чат с самим собой.");
 
-    // Check if a direct conversation already exists
-    const { data: existingConversations, error: existingError } = await supabase
+    // Проверяем, существует ли уже прямой чат
+    const { data: existingParticipants, error: existingError } = await supabase
       .from('conversation_participants')
       .select('conversation_id')
-      .eq('user_id', user.id);
+      .in('user_id', [user.id, otherUserId]);
 
     if (existingError) throw existingError;
 
-    const myConversationIds = existingConversations.map(p => p.conversation_id);
+    const conversationCounts: Record<string, number> = {};
+    existingParticipants.forEach(p => {
+      conversationCounts[p.conversation_id] = (conversationCounts[p.conversation_id] || 0) + 1;
+    });
 
-    const { data: otherUserConversations, error: otherError } = await supabase
-      .from('conversation_participants')
-      .select('conversation_id')
-      .eq('user_id', otherUserId)
-      .in('conversation_id', myConversationIds);
+    for (const convId in conversationCounts) {
+      if (conversationCounts[convId] === 2) { // Найдена беседа с обоими участниками
+        const { data: existingConversation, error: convoTypeError } = await supabase
+          .from('conversations')
+          .select('id, type')
+          .eq('id', convId)
+          .eq('type', 'direct')
+          .single();
+        
+        if (convoTypeError && convoTypeError.code !== 'PGRST116') throw convoTypeError;
 
-    if (otherError) throw otherError;
-
-    const commonConversationIds = otherUserConversations.map(p => p.conversation_id);
-
-    if (commonConversationIds.length > 0) {
-      // Check if any of these common conversations are direct chats
-      const { data: directConvos, error: directConvosError } = await supabase
-        .from('conversations')
-        .select('id, type')
-        .in('id', commonConversationIds)
-        .eq('type', 'direct');
-
-      if (directConvosError) throw directConvosError;
-
-      if (directConvos && directConvos.length > 0) {
-        showSuccess('Прямой чат с этим пользователем уже существует.');
-        return directConvos[0].id; // Return existing conversation ID
+        if (existingConversation) {
+          showSuccess('Прямой чат с этим пользователем уже существует.');
+          return existingConversation.id;
+        }
       }
     }
 
-    // Create new direct conversation
+    // Создаем новую прямую беседу
     const { data: newConversation, error: convoError } = await supabase
       .from('conversations')
       .insert({ type: 'direct' })
@@ -197,7 +207,7 @@ export const useConversations = () => {
 
     if (convoError) throw convoError;
 
-    // Add participants
+    // Добавляем участников
     const { error: participantsError } = await supabase
       .from('conversation_participants')
       .insert([
@@ -215,10 +225,9 @@ export const useConversations = () => {
   const createGroupConversation = useCallback(async (name: string, participantIds: string[]) => {
     if (!user) throw new Error("Пользователь не авторизован");
     if (!name.trim()) throw new Error("Название группы не может быть пустым.");
-    if (!participantIds.includes(user.id)) {
-      participantIds.push(user.id); // Ensure current user is always a participant
-    }
-    if (participantIds.length < 2) throw new Error("Групповой чат должен иметь как минимум двух участников.");
+    
+    const finalParticipantIds = Array.from(new Set([...participantIds, user.id])); // Убедимся, что текущий пользователь включен и нет дубликатов
+    if (finalParticipantIds.length < 2) throw new Error("Групповой чат должен иметь как минимум двух участников.");
 
     const { data: newConversation, error: convoError } = await supabase
       .from('conversations')
@@ -228,7 +237,7 @@ export const useConversations = () => {
 
     if (convoError) throw convoError;
 
-    const participantsToInsert = participantIds.map(pId => ({
+    const participantsToInsert = finalParticipantIds.map(pId => ({
       conversation_id: newConversation.id,
       user_id: pId
     }));
@@ -257,7 +266,7 @@ export const useConversations = () => {
       if (error) {
         console.error('Ошибка при отметке беседы как прочитанной:', error);
       } else {
-        // Optimistically update the unread count in the cache
+        // Оптимистично обновляем счетчик непрочитанных сообщений в кеше
         queryClient.setQueryData(['conversations', user.id], (oldData: Conversation[] | undefined) => {
           if (!oldData) return oldData;
           return oldData.map(conv =>

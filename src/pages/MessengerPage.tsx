@@ -32,6 +32,15 @@ export default function MessengerPage() {
     markConversationAsRead: markMessageAsReadHook, // Переименовано, чтобы избежать конфликта
   } = useMessages(selectedConversationId);
 
+  // Отладочное сообщение: Проверяем, что загружается в conversations
+  useEffect(() => {
+    console.log("MessengerPage: isLoadingConversations", isLoadingConversations);
+    console.log("MessengerPage: conversations", conversations);
+    if (conversations.length === 0 && !isLoadingConversations) {
+      console.log("MessengerPage: Нет загруженных бесед. Возможно, проблема с RLS или нет данных.");
+    }
+  }, [conversations, isLoadingConversations]);
+
   // Автоматически выбираем "Общий чат" при загрузке страницы
   useEffect(() => {
     if (!isLoadingConversations && conversations.length > 0 && !selectedConversationId) {
@@ -79,8 +88,8 @@ export default function MessengerPage() {
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full"> {/* Изменено с h-[calc(100vh-80px)] на h-full */}
-      <ResizablePanelGroup direction={isMobile ? "vertical" : "horizontal"} className="w-full h-full max-w-full rounded-lg border bg-card"> {/* Добавлено h-full */}
+    <div className="flex-1 flex flex-col h-full">
+      <ResizablePanelGroup direction={isMobile ? "vertical" : "horizontal"} className="w-full h-full max-w-full rounded-lg border bg-card">
         <ResizablePanel defaultSize={isMobile ? 30 : 25} minSize={isMobile ? 20 : 20} maxSize={isMobile ? 40 : 35}>
           <div className="flex flex-col h-full bg-background">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
