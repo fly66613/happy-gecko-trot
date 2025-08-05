@@ -1,17 +1,24 @@
 import React from 'react';
 import { Conversation } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { User as UserIcon, Users, Info } from 'lucide-react';
+import { User as UserIcon, Users, Info, Trash2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface ConversationHeaderProps {
   conversation: Conversation | null;
   isLoading: boolean;
+  onDeleteConversation: (conversationId: string) => void; // Новое свойство
 }
 
-export function ConversationHeader({ conversation, isLoading }: ConversationHeaderProps) {
+export function ConversationHeader({ conversation, isLoading, onDeleteConversation }: ConversationHeaderProps) {
   if (isLoading) {
     return (
       <div className="flex items-center gap-3 p-3 border-b bg-background">
@@ -54,18 +61,25 @@ export function ConversationHeader({ conversation, isLoading }: ConversationHead
           <p className="text-sm text-muted-foreground truncate">{participantNames}</p>
         )}
       </div>
-      {conversation.type === 'group' && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon">
-              <Info className="h-5 w-5 text-muted-foreground" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            <p>Участники: {participantNames}</p>
-          </TooltipContent>
-        </Tooltip>
-      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon">
+            <MoreHorizontal className="h-5 w-5 text-muted-foreground" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {conversation.type === 'group' && (
+            <DropdownMenuItem>
+              <Info className="mr-2 h-4 w-4" />
+              Информация о группе
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onClick={() => onDeleteConversation(conversation.id)} className="text-red-600 focus:text-red-600">
+            <Trash2 className="mr-2 h-4 w-4" />
+            Удалить беседу
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

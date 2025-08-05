@@ -10,13 +10,13 @@ export const useMessages = (conversationId: string | null) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [participants, setParticipants] = useState<ConversationParticipant[]>([]); // Новое состояние для участников
+  const [participants, setParticipants] = useState<ConversationParticipant[]>([]);
   const channelRef = useRef<RealtimeChannel | null>(null);
 
-  const fetchMessagesAndParticipants = useCallback(async () => { // Переименована функция
+  const fetchMessagesAndParticipants = useCallback(async () => {
     if (!conversationId) {
       setMessages([]);
-      setParticipants([]); // Очищаем участников
+      setParticipants([]);
       setIsLoading(false);
       return;
     }
@@ -24,7 +24,6 @@ export const useMessages = (conversationId: string | null) => {
     setIsLoading(true);
     setError(null);
     try {
-      // Получаем сообщения
       const { data: messagesData, error: messagesError } = await supabase
         .from('messages')
         .select('*, sender_profile:profiles(id, first_name, last_name, avatar_url)')
@@ -39,7 +38,6 @@ export const useMessages = (conversationId: string | null) => {
       );
       setMessages(filteredMessages as Message[]);
 
-      // Получаем участников для текущей беседы
       const { data: participantsData, error: participantsError } = await supabase
         .from('conversation_participants')
         .select('*, profiles(id, first_name, last_name, avatar_url)')
@@ -69,15 +67,13 @@ export const useMessages = (conversationId: string | null) => {
       return;
     }
 
-    // Очищаем предыдущий канал, если он существует и относится к другой беседе
     if (channelRef.current && channelRef.current.topic !== `realtime:public:messages:conversation_id=eq.${conversationId}`) {
       supabase.removeChannel(channelRef.current);
       channelRef.current = null;
     }
 
-    fetchMessagesAndParticipants(); // Вызываем новую функцию
+    fetchMessagesAndParticipants();
 
-    // Настраиваем новый канал Realtime, если его нет
     if (!channelRef.current) {
       const channel = supabase
         .channel(`chat_room_display_${conversationId}`)
@@ -160,7 +156,6 @@ export const useMessages = (conversationId: string | null) => {
 
       if (insertError) throw insertError;
 
-      // Обновляем last_message_at для беседы
       await supabase
         .from('conversations')
         .update({ last_message_at: new Date().toISOString() })
@@ -246,24 +241,7 @@ export const useMessages = (conversationId: string | null) => {
     }
   };
 
-  const markConversationAsRead = useCallback(async (messageId: string) => {
-    if (!user || !conversationId) return;
+  // Удалена функция markConversationAsRead из этого хука, так как она теперь централизована в useConversations
 
-    try {
-      // Обновляем last_read_message_id для текущего пользователя в этой беседе
-      const { error } = await supabase
-        .from('conversation_participants')
-        .update({ last_read_message_id: messageId })
-        .eq('conversation_id', conversationId)
-        .eq('user_id', user.id);
-
-      if (error) {
-        console.error('Ошибка при отметке сообщения как прочитанного:', error);
-      }
-    } catch (err) {
-      console.error('Исключение при отметке сообщения как прочитанного:', err);
-    }
-  }, [user, conversationId]);
-
-  return { messages, isLoading, error, sendMessage, deleteMessageForSelf, deleteMessageForAll, markConversationAsRead, participants };
+  return { messages, isLoading, error, sendMessage, deleteMessageForSelf, deleteMessageForAll, participants };
 };

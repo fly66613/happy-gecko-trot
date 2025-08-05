@@ -13,14 +13,25 @@ import { PlusCircle } from 'lucide-react';
 import { NewConversationDialog } from '@/components/messenger/NewConversationDialog';
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
 import { useIsMobile } from '@/hooks/use-mobile';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function MessengerPage() {
-  // const { resetUnread } = useUnreadMessages(); // Удалена эта строка
-  const { conversations, isLoading: isLoadingConversations, markConversationAsRead } = useConversations();
+  const { conversations, isLoading: isLoadingConversations, markConversationAsRead, deleteConversation } = useConversations(true); // Передаем true, так как это страница мессенджера
   const isMobile = useIsMobile();
 
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [isNewConversationDialogOpen, setIsNewConversationDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [conversationToDeleteId, setConversationToDeleteId] = useState<string | null>(null);
 
   const {
     messages,
@@ -29,17 +40,8 @@ export default function MessengerPage() {
     sendMessage,
     deleteMessageForSelf,
     deleteMessageForAll,
-    markConversationAsRead: markMessageAsReadHook,
     participants,
   } = useMessages(selectedConversationId);
-
-  useEffect(() => {
-    console.log("MessengerPage: isLoadingConversations", isLoadingConversations);
-    console.log("MessengerPage: conversations", conversations);
-    if (conversations.length === 0 && !isLoadingConversations) {
-      console.log("MessengerPage: Нет загруженных бесед. Возможно, проблема с RLS или нет данных.");
-    }
-  }, [conversations, isLoadingConversations]);
 
   useEffect(() => {
     if (!isLoadingConversations && conversations.length > 0 && !selectedConversationId) {
@@ -49,19 +51,22 @@ export default function MessengerPage() {
       } else {
         setSelectedConversationId(conversations[0].id);
       }
+    } else if (!isLoadingConversations && conversations.length === 0 && selectedConversationId) {
+      // Если выбранная беседа была удалена или больше не существует
+      setSelectedConversationId(null);
     }
   }, [conversations, isLoadingConversations, selectedConversationId]);
 
   useEffect(() => {
-    if (selectedConversationId) {
-      // resetUnread(); // Удален вызов resetUnread
+    if (selectedConversationId && messages.length > 0) {
       const selectedConv = conversations.find(c => c.id === selectedConversationId);
-      if (selectedConv && selectedConv.unread_count && selectedConv.unread_count > 0 && messages.length > 0) {
-        const lastMessage = messages[messages.length - 1];
+      // Отмечаем как прочитанное только если есть непрочитанные сообщения и последнее сообщение не от текущего пользователя
+      const lastMessage = messages[messages.length - 1];
+      if (selectedConv && selectedConv.unread_count && selectedConv.unread_count > 0 && lastMessage.sender_id !== selectedConv.participants?.find(p => p.user_id === selectedConv.user_id)?.user_id) {
         markConversationAsRead(selectedConversationId, lastMessage.id);
       }
     }
-  }, [selectedConversationId, messages, conversations, markConversationAsRead]); // Удален resetUnread из зависимостей
+  }, [selectedConversationId, messages, conversations, markConversationAsRead]);
 
   const selectedConversation = useMemo(() => {
     return conversations.find(conv => conv.id === selectedConversationId) || null;
@@ -74,6 +79,19 @@ export default function MessengerPage() {
   const handleMarkMessageAsRead = (messageId: string) => {
     if (selectedConversationId) {
       markConversationAsRead(selectedConversationId, messageId);
+    }
+  };
+
+  const handleDeleteConversationClick = (convId: string) => {
+    setConversationToDeleteId(convId);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const confirmDeleteConversation = () => {
+    if (conversationToDeleteId) {
+      deleteConversation(conversationToDeleteId);
+      setConversationToDeleteId(null);
+      setIsDeleteDialogOpen(false);
     }
   };
 
@@ -110,7 +128,11 @@ export default function MessengerPage() {
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={isMobile ? 70 : 75}>
           <div className="flex flex-col h-full bg-background">
-            <ConversationHeader conversation={selectedConversation} isLoading={isLoadingConversations} />
+            <ConversationHeader
+              conversation={selectedConversation}
+              isLoading={isLoadingConversations}
+              onDeleteConversation={handleDeleteConversationClick}
+            />
             <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
               {messagesError && <div className="text-red-500 p-4">{messagesError}</div>}
               <MessagesDisplay
@@ -133,6 +155,25 @@ export default function MessengerPage() {
         onOpenChange={setIsNewConversationDialogOpen}
         onConversationCreated={handleConversationCreated}
       />
+
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Подтвердите удаление беседы</AlertDialogTitle>
+            <AlertDialogDescription>
+              Вы уверены, что хотите удалить эту беседу? Это действие необратимо и удалит все сообщения для всех участников.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel asChild>
+              <Button variant="ghost">Отмена</Button>
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDeleteConversation}>
+              Удалить
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
