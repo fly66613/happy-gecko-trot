@@ -131,7 +131,7 @@ export default function MessengerPage() {
               onDeleteConversation={handleDeleteConversationClick}
             />
             <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
-              {/* {messagesError && <div className="text-red-500 p-4">{messagesError}</div>}
+              {messagesError && <div className="text-red-500 p-4">{messagesError}</div>}
               <MessagesDisplay
                 messages={messages}
                 isLoading={isLoadingMessages}
@@ -141,9 +141,7 @@ export default function MessengerPage() {
                 participants={participants}
                 conversationType={selectedConversation?.type || 'direct'}
               />
-              <MessageInput onSendMessage={sendMessage} isSending={isLoadingMessages} /> */}
-              <div className="flex-1 p-4 text-muted-foreground">Сообщения (заглушка)</div>
-              <div className="p-3 border-t bg-background text-muted-foreground">Поле ввода (заглушка)</div>
+              <MessageInput onSendMessage={sendMessage} isSending={isLoadingMessages} />
             </CardContent>
           </div>
         </ResizablePanel>
