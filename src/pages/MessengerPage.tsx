@@ -79,10 +79,10 @@ export default function MessengerPage() {
   }
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-80px)]"> {/* Adjust height to fit header */}
-      <ResizablePanelGroup direction={isMobile ? "vertical" : "horizontal"} className="w-full max-w-full rounded-lg border">
+    <div className="flex-1 flex flex-col h-[calc(100vh-80px)]">
+      <ResizablePanelGroup direction={isMobile ? "vertical" : "horizontal"} className="w-full max-w-full rounded-lg border bg-card">
         <ResizablePanel defaultSize={isMobile ? 30 : 25} minSize={isMobile ? 20 : 20} maxSize={isMobile ? 40 : 35}>
-          <div className="flex flex-col h-full">
+          <div className="flex flex-col h-full bg-background">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-xl">Беседы</CardTitle>
               <Button size="sm" onClick={() => setIsNewConversationDialogOpen(true)}>
@@ -102,7 +102,7 @@ export default function MessengerPage() {
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={isMobile ? 70 : 75}>
-          <div className="flex flex-col h-full">
+          <div className="flex flex-col h-full bg-background">
             <ConversationHeader conversation={selectedConversation} isLoading={isLoadingConversations} />
             <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
               {messagesError && <div className="text-red-500 p-4">{messagesError}</div>}
