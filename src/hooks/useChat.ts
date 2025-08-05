@@ -45,14 +45,14 @@ export const useChat = (options?: UseChatOptions) => {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'messages' },
         (payload) => {
+          console.log('Realtime message payload received:', payload); // Лог 1: Получен payload от Realtime
+
           if (payload.eventType === 'INSERT') {
-            // Если сообщение от текущего пользователя, оно уже добавлено функцией sendMessage.
-            // Поэтому обрабатываем здесь только сообщения от других пользователей.
             if (user && payload.new.sender_id === user.id) {
+              console.log('Realtime: Message is from current user, skipping notification.'); // Лог 2: Сообщение от текущего пользователя
               return;
             }
 
-            // Для сообщений от других пользователей, получаем их профиль и добавляем сообщение
             supabase
               .from('profiles')
               .select('id, first_name, last_name, avatar_url')
@@ -62,10 +62,11 @@ export const useChat = (options?: UseChatOptions) => {
                 const newMessage: Message = { ...payload.new, sender_profile: profileData as Profile } as Message;
                 if (profileError) {
                   console.error('Ошибка получения профиля для нового сообщения:', profileError);
-                  newMessage.sender_profile = null; // Устанавливаем null, если профиль не найден
+                  newMessage.sender_profile = null;
                 }
                 setMessages((prev) => [...prev, newMessage]);
-                options?.onNewMessage?.(newMessage); // Вызываем колбэк для нового сообщения
+                console.log('Realtime: Calling onNewMessage callback with:', newMessage); // Лог 3: Вызов onNewMessage
+                options?.onNewMessage?.(newMessage);
               });
           } else if (payload.eventType === 'DELETE') {
             setMessages((prev) => prev.filter((msg) => msg.id !== payload.old.id));
@@ -81,7 +82,7 @@ export const useChat = (options?: UseChatOptions) => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [fetchMessages, user, options?.onNewMessage]); // Добавлено 'options?.onNewMessage' в зависимости
+  }, [fetchMessages, user, options?.onNewMessage]);
 
   const sendMessage = async (content: string) => {
     if (!user) {
@@ -94,7 +95,6 @@ export const useChat = (options?: UseChatOptions) => {
     }
 
     try {
-      // Немедленно вставляем и выбираем сообщение с профилем отправителя
       const { data, error: insertError } = await supabase
         .from('messages')
         .insert({ sender_id: user.id, content: content.trim() })
@@ -103,10 +103,8 @@ export const useChat = (options?: UseChatOptions) => {
 
       if (insertError) throw insertError;
 
-      // Если успешно, немедленно добавляем сообщение в состояние
       if (data) {
         setMessages((prev) => {
-          // Проверяем на дубликаты, если Realtime также сработает быстро
           if (prev.some(msg => msg.id === data.id)) {
             return prev;
           }

@@ -20,8 +20,8 @@ import ProjectsPage from "./pages/ProjectsPage";
 import ProjectDetailsPage from "./pages/ProjectDetailsPage";
 import UsersPage from "./pages/UsersPage";
 import ChatPage from "./pages/ChatPage";
-import { useChat } from "./hooks/useChat"; // Импорт useChat
-import { showSuccess } from "./utils/toast"; // Импорт showSuccess для уведомлений
+import { useChat } from "./hooks/useChat";
+import { showSuccess } from "./utils/toast";
 
 const queryClient = new QueryClient();
 
@@ -76,7 +76,7 @@ const AppContent = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const selectedThemeName = profile?.theme_color || 'blue'; // По умолчанию 'blue'
+    const selectedThemeName = profile?.theme_color || 'blue';
     const currentMode = theme === 'dark' ? 'dark' : 'light';
     const colors = themeColors[selectedThemeName]?.[currentMode] || themeColors.blue[currentMode];
 
@@ -91,20 +91,25 @@ const AppContent = () => {
   }, []);
 
   const handleNewChatMessage = useCallback((message: any) => {
+    console.log('AppContent: handleNewChatMessage called with:', message); // Лог 4: Вызов handleNewChatMessage
+    console.log('AppContent: Current path:', location.pathname, 'User ID:', user?.id, 'Sender ID:', message.sender_id); // Лог 5: Проверка условий
+
     if (location.pathname !== '/chat' && user?.id !== message.sender_id) {
       const senderName = message.sender_profile?.first_name || message.sender_profile?.email || 'Неизвестный';
+      console.log('AppContent: Showing success toast for new message.'); // Лог 6: Показ уведомления
       showSuccess('Новое сообщение в чате!', {
         description: `${senderName}: ${message.content}`,
         action: {
           label: 'Открыть чат',
           onClick: () => navigate('/chat'),
         },
-        duration: 5000, // Уведомление будет видно 5 секунд
+        duration: 5000,
       });
+    } else {
+      console.log('AppContent: Conditions not met for showing toast.'); // Лог 7: Условия не выполнены
     }
   }, [location.pathname, user?.id, navigate]);
 
-  // Инициализируем useChat с колбэком для новых сообщений
   useChat({ onNewMessage: handleNewChatMessage });
 
   return (
