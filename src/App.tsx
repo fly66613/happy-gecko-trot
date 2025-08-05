@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import NotFound from "./pages/NotFound";
 import { ThemeProvider, useTheme } from "next-themes";
 import { Layout } from "./components/Layout";
@@ -14,12 +14,14 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import SettingsPage from "./pages/SettingsPage";
 import { CategoryProvider } from "./components/CategoryProvider";
 import { ProjectProvider } from "./components/ProjectProvider";
-import { useEffect } from "react";
+import { useEffect, useCallback } from "react";
 import { requestNotificationPermissions } from "./utils/notifications";
 import ProjectsPage from "./pages/ProjectsPage";
 import ProjectDetailsPage from "./pages/ProjectDetailsPage";
 import UsersPage from "./pages/UsersPage";
-import ChatPage from "./pages/ChatPage"; // Импорт новой страницы чата
+import ChatPage from "./pages/ChatPage";
+import { useChat } from "./hooks/useChat"; // Импорт useChat
+import { showSuccess } from "./utils/toast"; // Импорт showSuccess для уведомлений
 
 const queryClient = new QueryClient();
 
@@ -68,8 +70,10 @@ const themeColors = {
 };
 
 const AppContent = () => {
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
   const { theme } = useTheme();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const selectedThemeName = profile?.theme_color || 'blue'; // По умолчанию 'blue'
@@ -83,9 +87,25 @@ const AppContent = () => {
   }, [profile?.theme_color, theme]);
 
   useEffect(() => {
-    // Запрашиваем разрешения на уведомления при загрузке приложения
     requestNotificationPermissions();
   }, []);
+
+  const handleNewChatMessage = useCallback((message: any) => {
+    if (location.pathname !== '/chat' && user?.id !== message.sender_id) {
+      const senderName = message.sender_profile?.first_name || message.sender_profile?.email || 'Неизвестный';
+      showSuccess('Новое сообщение в чате!', {
+        description: `${senderName}: ${message.content}`,
+        action: {
+          label: 'Открыть чат',
+          onClick: () => navigate('/chat'),
+        },
+        duration: 5000, // Уведомление будет видно 5 секунд
+      });
+    }
+  }, [location.pathname, user?.id, navigate]);
+
+  // Инициализируем useChat с колбэком для новых сообщений
+  useChat({ onNewMessage: handleNewChatMessage });
 
   return (
     <>
@@ -108,8 +128,7 @@ const AppContent = () => {
             <Route path="projects" element={<ProjectsPage />} />
             <Route path="projects/:projectId" element={<ProjectDetailsPage />} />
             <Route path="users" element={<UsersPage />} />
-            <Route path="chat" element={<ChatPage />} /> {/* Новый маршрут для чата */}
-            {/* <Route path="calendar" element={<CalendarPage />} /> */}
+            <Route path="chat" element={<ChatPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
         </Route>

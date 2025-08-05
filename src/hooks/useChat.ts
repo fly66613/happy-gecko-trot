@@ -4,7 +4,11 @@ import { Message, Profile } from '@/types';
 import { showError } from '@/utils/toast';
 import { useAuth } from '@/components/Auth';
 
-export const useChat = () => {
+interface UseChatOptions {
+  onNewMessage?: (message: Message) => void;
+}
+
+export const useChat = (options?: UseChatOptions) => {
   const { user } = useAuth();
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -55,12 +59,13 @@ export const useChat = () => {
               .eq('id', payload.new.sender_id)
               .single()
               .then(({ data: profileData, error: profileError }) => {
+                const newMessage: Message = { ...payload.new, sender_profile: profileData as Profile } as Message;
                 if (profileError) {
                   console.error('Ошибка получения профиля для нового сообщения:', profileError);
-                  setMessages((prev) => [...prev, { ...payload.new, sender_profile: null } as Message]);
-                } else {
-                  setMessages((prev) => [...prev, { ...payload.new, sender_profile: profileData as Profile } as Message]);
+                  newMessage.sender_profile = null; // Устанавливаем null, если профиль не найден
                 }
+                setMessages((prev) => [...prev, newMessage]);
+                options?.onNewMessage?.(newMessage); // Вызываем колбэк для нового сообщения
               });
           } else if (payload.eventType === 'DELETE') {
             setMessages((prev) => prev.filter((msg) => msg.id !== payload.old.id));
@@ -76,7 +81,7 @@ export const useChat = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [fetchMessages, user]); // Добавлено 'user' в зависимости
+  }, [fetchMessages, user, options?.onNewMessage]); // Добавлено 'options?.onNewMessage' в зависимости
 
   const sendMessage = async (content: string) => {
     if (!user) {
