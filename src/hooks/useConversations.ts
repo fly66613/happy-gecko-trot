@@ -206,6 +206,7 @@ export const useConversations = () => {
       .single();
 
     if (convoError) throw convoError;
+    if (!newConversation) throw new Error("Не удалось создать новую беседу: нет данных о беседе."); // Добавлена проверка
 
     // Добавляем участников
     const { error: participantsError } = await supabase
@@ -236,6 +237,7 @@ export const useConversations = () => {
       .single();
 
     if (convoError) throw convoError;
+    if (!newConversation) throw new Error("Не удалось создать новую беседу: нет данных о беседе."); // Добавлена проверка
 
     const participantsToInsert = finalParticipantIds.map(pId => ({
       conversation_id: newConversation.id,
