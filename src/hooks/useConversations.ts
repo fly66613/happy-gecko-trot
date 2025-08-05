@@ -199,16 +199,15 @@ export const useConversations = () => {
     }
 
     // Создаем новую прямую беседу
-    const { data: newConversationData, error: convoError } = await supabase
+    const { data: newConversationRows, error: convoError } = await supabase
       .from('conversations')
       .insert({ type: 'direct' })
-      .select('id') // Выбираем только ID, чтобы избежать проблем с RLS на полных данных
-      .single();
+      .select('id'); // Изменено: убран .single()
 
     if (convoError) throw convoError;
-    if (!newConversationData) throw new Error("Не удалось создать новую беседу: нет данных о беседе.");
+    if (!newConversationRows || newConversationRows.length === 0) throw new Error("Не удалось создать новую беседу: нет данных о беседе.");
 
-    const newConversationId = newConversationData.id;
+    const newConversationId = newConversationRows[0].id;
 
     // Добавляем участников
     const { error: participantsError } = await supabase
@@ -220,19 +219,9 @@ export const useConversations = () => {
 
     if (participantsError) throw participantsError;
 
-    // Теперь, когда участники добавлены, можно безопасно получить полную информацию о беседе
-    const { data: fetchedConversation, error: fetchConvoError } = await supabase
-      .from('conversations')
-      .select('*')
-      .eq('id', newConversationId)
-      .single();
-
-    if (fetchConvoError) throw fetchConvoError;
-    if (!fetchedConversation) throw new Error("Не удалось получить созданную беседу после добавления участников.");
-
     queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
     showSuccess('Прямой чат создан.');
-    return fetchedConversation.id;
+    return newConversationId; // Возвращаем полученный ID
   }, [user, queryClient]);
 
   const createGroupConversation = useCallback(async (name: string, participantIds: string[]) => {
@@ -242,16 +231,15 @@ export const useConversations = () => {
     const finalParticipantIds = Array.from(new Set([...participantIds, user.id])); // Убедимся, что текущий пользователь включен и нет дубликатов
     if (finalParticipantIds.length < 2) throw new Error("Групповой чат должен иметь как минимум двух участников.");
 
-    const { data: newConversationData, error: convoError } = await supabase
+    const { data: newConversationRows, error: convoError } = await supabase
       .from('conversations')
       .insert({ type: 'group', name: name.trim() })
-      .select('id') // Выбираем только ID
-      .single();
+      .select('id'); // Изменено: убран .single()
 
     if (convoError) throw convoError;
-    if (!newConversationData) throw new Error("Не удалось создать новую беседу: нет данных о беседе.");
+    if (!newConversationRows || newConversationRows.length === 0) throw new Error("Не удалось создать новую беседу: нет данных о беседе.");
 
-    const newConversationId = newConversationData.id;
+    const newConversationId = newConversationRows[0].id;
 
     const participantsToInsert = finalParticipantIds.map(pId => ({
       conversation_id: newConversationId,
@@ -264,19 +252,9 @@ export const useConversations = () => {
 
     if (participantsError) throw participantsError;
 
-    // Теперь, когда участники добавлены, можно безопасно получить полную информацию о беседе
-    const { data: fetchedConversation, error: fetchConvoError } = await supabase
-      .from('conversations')
-      .select('*')
-      .eq('id', newConversationId)
-      .single();
-
-    if (fetchConvoError) throw fetchConvoError;
-    if (!fetchedConversation) throw new Error("Не удалось получить созданную беседу после добавления участников.");
-
     queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
     showSuccess('Групповой чат создан.');
-    return fetchedConversation.id;
+    return newConversationId; // Возвращаем полученный ID
   }, [user, queryClient]);
 
   const markConversationAsRead = useCallback(async (conversationId: string, messageId: string) => {
