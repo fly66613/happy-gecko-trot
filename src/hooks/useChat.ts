@@ -18,7 +18,7 @@ export const useChat = () => {
         .from('messages')
         .select('*, sender_profile:profiles(id, first_name, last_name, avatar_url)')
         .order('created_at', { ascending: true })
-        .limit(50); // Ограничим количество загружаемых сообщений
+        .limit(50);
 
       if (messagesError) throw messagesError;
 
@@ -42,8 +42,13 @@ export const useChat = () => {
         { event: '*', schema: 'public', table: 'messages' },
         (payload) => {
           if (payload.eventType === 'INSERT') {
-            // При вставке нового сообщения, нам нужно получить данные профиля отправителя
-            // Supabase Realtime не включает связанные данные по умолчанию
+            // Если сообщение от текущего пользователя, оно уже добавлено функцией sendMessage.
+            // Поэтому обрабатываем здесь только сообщения от других пользователей.
+            if (user && payload.new.sender_id === user.id) {
+              return;
+            }
+
+            // Для сообщений от других пользователей, получаем их профиль и добавляем сообщение
             supabase
               .from('profiles')
               .select('id, first_name, last_name, avatar_url')
@@ -52,7 +57,6 @@ export const useChat = () => {
               .then(({ data: profileData, error: profileError }) => {
                 if (profileError) {
                   console.error('Ошибка получения профиля для нового сообщения:', profileError);
-                  // Продолжаем без профиля, если не удалось получить
                   setMessages((prev) => [...prev, { ...payload.new, sender_profile: null } as Message]);
                 } else {
                   setMessages((prev) => [...prev, { ...payload.new, sender_profile: profileData as Profile } as Message]);
@@ -72,7 +76,7 @@ export const useChat = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [fetchMessages]);
+  }, [fetchMessages, user]); // Добавлено 'user' в зависимости
 
   const sendMessage = async (content: string) => {
     if (!user) {
@@ -85,20 +89,25 @@ export const useChat = () => {
     }
 
     try {
+      // Немедленно вставляем и выбираем сообщение с профилем отправителя
       const { data, error: insertError } = await supabase
         .from('messages')
         .insert({ sender_id: user.id, content: content.trim() })
-        .select('*, sender_profile:profiles(id, first_name, last_name, avatar_url)') // Запрашиваем профиль сразу
+        .select('*, sender_profile:profiles(id, first_name, last_name, avatar_url)')
         .single();
 
       if (insertError) throw insertError;
 
-      // Realtime уже добавит сообщение, но если мы хотим немедленно отобразить его
-      // (без ожидания Realtime), можно добавить его здесь.
-      // Однако, для простоты и избежания дублирования, полагаемся на Realtime.
-      // Если Realtime не сработает мгновенно, пользователь увидит задержку.
-      // Для более надежного UX, можно добавить сообщение в стейт, а затем удалить, когда придет Realtime.
-      // Пока оставим так, чтобы Realtime был единственным источником истины.
+      // Если успешно, немедленно добавляем сообщение в состояние
+      if (data) {
+        setMessages((prev) => {
+          // Проверяем на дубликаты, если Realtime также сработает быстро
+          if (prev.some(msg => msg.id === data.id)) {
+            return prev;
+          }
+          return [...prev, data as Message];
+        });
+      }
     } catch (err: any) {
       console.error('Ошибка отправки сообщения:', err);
       showError(err.message || 'Не удалось отправить сообщение.');
