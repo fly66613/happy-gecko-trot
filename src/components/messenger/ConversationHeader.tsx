@@ -1,21 +1,15 @@
 import React from 'react';
 import { Conversation } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { User as UserIcon, Users, Info, Trash2 } from 'lucide-react';
+import { User as UserIcon, Users } from 'lucide-react'; // Удалены Info, Trash2, MoreHorizontal
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+// Удалены импорты DropdownMenu и Tooltip
 
 interface ConversationHeaderProps {
   conversation: Conversation | null;
   isLoading: boolean;
-  onDeleteConversation: (conversationId: string) => void; // Новое свойство
+  onDeleteConversation: (conversationId: string) => void;
 }
 
 export function ConversationHeader({ conversation, isLoading, onDeleteConversation }: ConversationHeaderProps) {
@@ -39,10 +33,11 @@ export function ConversationHeader({ conversation, isLoading, onDeleteConversati
     );
   }
 
-  const participantNames = conversation.participants
-    ?.map(p => p.profiles?.first_name || p.profiles?.email?.split('@')[0])
-    .filter(Boolean)
-    .join(', ');
+  // Временно удаляем логику participantNames
+  // const participantNames = conversation.participants
+  //   ?.map(p => p.profiles?.first_name || p.profiles?.email?.split('@')[0])
+  //   .filter(Boolean)
+  //   .join(', ');
 
   return (
     <div className="flex items-center gap-3 p-3 border-b bg-background">
@@ -57,11 +52,13 @@ export function ConversationHeader({ conversation, isLoading, onDeleteConversati
       </Avatar>
       <div className="flex-1">
         <h2 className="text-lg font-semibold">{conversation.display_name}</h2>
-        {conversation.type === 'group' && participantNames && (
+        {/* Временно удаляем отображение participantNames */}
+        {/* {conversation.type === 'group' && participantNames && (
           <p className="text-sm text-muted-foreground truncate">{participantNames}</p>
-        )}
+        )} */}
       </div>
-      <DropdownMenu>
+      {/* Временно удаляем DropdownMenu */}
+      {/* <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon">
             <MoreHorizontal className="h-5 w-5 text-muted-foreground" />
@@ -79,7 +76,7 @@ export function ConversationHeader({ conversation, isLoading, onDeleteConversati
             Удалить беседу
           </DropdownMenuItem>
         </DropdownMenuContent>
-      </DropdownMenu>
+      </DropdownMenu> */}
     </div>
   );
 }
