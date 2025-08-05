@@ -30,6 +30,7 @@ export default function MessengerPage() {
     deleteMessageForSelf,
     deleteMessageForAll,
     markConversationAsRead: markMessageAsReadHook, // Переименовано, чтобы избежать конфликта
+    participants, // Получаем участников из useMessages
   } = useMessages(selectedConversationId);
 
   // Отладочное сообщение: Проверяем, что загружается в conversations
@@ -121,6 +122,8 @@ export default function MessengerPage() {
                 onDeleteForSelf={deleteMessageForSelf}
                 onDeleteForAll={deleteMessageForAll}
                 onMarkAsRead={handleMarkMessageAsRead}
+                participants={participants} {/* Передаем участников */}
+                conversationType={selectedConversation?.type || 'direct'} {/* Передаем тип беседы */}
               />
               <MessageInput onSendMessage={sendMessage} isSending={isLoadingMessages} />
             </CardContent>

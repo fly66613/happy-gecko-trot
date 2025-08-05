@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Message, Profile } from '@/types';
+import { Message, Profile, ConversationParticipant } from '@/types';
 import { showError, showSuccess } from '@/utils/toast';
 import { useAuth } from '@/components/Auth';
 import { RealtimeChannel } from '@supabase/supabase-js';
@@ -10,11 +10,13 @@ export const useMessages = (conversationId: string | null) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [participants, setParticipants] = useState<ConversationParticipant[]>([]); // Новое состояние для участников
   const channelRef = useRef<RealtimeChannel | null>(null);
 
-  const fetchMessages = useCallback(async () => {
+  const fetchMessagesAndParticipants = useCallback(async () => { // Переименована функция
     if (!conversationId) {
       setMessages([]);
+      setParticipants([]); // Очищаем участников
       setIsLoading(false);
       return;
     }
@@ -22,6 +24,7 @@ export const useMessages = (conversationId: string | null) => {
     setIsLoading(true);
     setError(null);
     try {
+      // Получаем сообщения
       const { data: messagesData, error: messagesError } = await supabase
         .from('messages')
         .select('*, sender_profile:profiles(id, first_name, last_name, avatar_url)')
@@ -35,10 +38,20 @@ export const useMessages = (conversationId: string | null) => {
         !user || !msg.deleted_by_users || !msg.deleted_by_users.includes(user.id)
       );
       setMessages(filteredMessages as Message[]);
+
+      // Получаем участников для текущей беседы
+      const { data: participantsData, error: participantsError } = await supabase
+        .from('conversation_participants')
+        .select('*, profiles(id, first_name, last_name, avatar_url)')
+        .eq('conversation_id', conversationId);
+
+      if (participantsError) throw participantsError;
+      setParticipants(participantsData as ConversationParticipant[]);
+
     } catch (err: any) {
-      console.error('Ошибка загрузки сообщений:', err);
-      setError(err.message || 'Не удалось загрузить сообщения.');
-      showError(err.message || 'Не удалось загрузить сообщения.');
+      console.error('Ошибка загрузки сообщений или участников:', err);
+      setError(err.message || 'Не удалось загрузить сообщения или участников.');
+      showError(err.message || 'Не удалось загрузить сообщения или участников.');
     } finally {
       setIsLoading(false);
     }
@@ -51,6 +64,7 @@ export const useMessages = (conversationId: string | null) => {
         channelRef.current = null;
       }
       setMessages([]);
+      setParticipants([]);
       setIsLoading(false);
       return;
     }
@@ -61,7 +75,7 @@ export const useMessages = (conversationId: string | null) => {
       channelRef.current = null;
     }
 
-    fetchMessages();
+    fetchMessagesAndParticipants(); // Вызываем новую функцию
 
     // Настраиваем новый канал Realtime, если его нет
     if (!channelRef.current) {
@@ -121,7 +135,7 @@ export const useMessages = (conversationId: string | null) => {
         channelRef.current = null;
       }
     };
-  }, [fetchMessages, conversationId, user]);
+  }, [fetchMessagesAndParticipants, conversationId, user]);
 
   const sendMessage = async (content: string) => {
     if (!user) {
@@ -251,5 +265,5 @@ export const useMessages = (conversationId: string | null) => {
     }
   }, [user, conversationId]);
 
-  return { messages, isLoading, error, sendMessage, deleteMessageForSelf, deleteMessageForAll, markConversationAsRead };
+  return { messages, isLoading, error, sendMessage, deleteMessageForSelf, deleteMessageForAll, markConversationAsRead, participants };
 };

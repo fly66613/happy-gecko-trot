@@ -1,8 +1,8 @@
-import React, { useRef, useEffect } from 'react';
-import { Message } from '@/types';
+import React, { useRef, useEffect, useCallback } from 'react';
+import { Message, ConversationParticipant } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { User as UserIcon, MoreHorizontal, Trash2, EyeOff } from 'lucide-react';
-import { format } from 'date-fns';
+import { User as UserIcon, MoreHorizontal, Trash2, EyeOff, CheckCheck } from 'lucide-react';
+import { format, parseISO, isSameDay, isToday, isYesterday } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/components/Auth';
@@ -21,10 +21,12 @@ interface MessagesDisplayProps {
   isLoading: boolean;
   onDeleteForSelf: (messageId: string) => void;
   onDeleteForAll: (messageId: string) => void;
-  onMarkAsRead: (messageId: string) => void; // Новое свойство
+  onMarkAsRead: (messageId: string) => void;
+  participants: ConversationParticipant[]; // Новое свойство
+  conversationType: 'direct' | 'group'; // Новое свойство
 }
 
-export function MessagesDisplay({ messages, isLoading, onDeleteForSelf, onDeleteForAll, onMarkAsRead }: MessagesDisplayProps) {
+export function MessagesDisplay({ messages, isLoading, onDeleteForSelf, onDeleteForAll, onMarkAsRead, participants, conversationType }: MessagesDisplayProps) {
   const { user } = useAuth();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const lastMessageRef = useRef<HTMLDivElement>(null);
@@ -57,6 +59,22 @@ export function MessagesDisplay({ messages, isLoading, onDeleteForSelf, onDelete
     }
   }, [messages, user, onMarkAsRead]);
 
+  // Определяем, прочитано ли последнее сообщение, отправленное текущим пользователем, другим участником
+  const getReadStatusForMyMessage = useCallback((messageId: string) => {
+    if (conversationType !== 'direct' || !user) return false;
+
+    const otherParticipant = participants.find(p => p.user_id !== user.id);
+    if (!otherParticipant || !otherParticipant.last_read_message_id) return false;
+
+    // Находим индекс текущего сообщения и индекс последнего прочитанного сообщения другим участником
+    const currentMessageIndex = messages.findIndex(msg => msg.id === messageId);
+    const lastReadIndexByOther = messages.findIndex(msg => msg.id === otherParticipant.last_read_message_id);
+
+    // Сообщение считается прочитанным, если его индекс меньше или равен индексу последнего прочитанного сообщения
+    return currentMessageIndex !== -1 && lastReadIndexByOther !== -1 && currentMessageIndex <= lastReadIndexByOther;
+
+  }, [messages, user, participants, conversationType]);
+
 
   if (isLoading) {
     return (
@@ -74,6 +92,8 @@ export function MessagesDisplay({ messages, isLoading, onDeleteForSelf, onDelete
     );
   }
 
+  let lastDate: string | null = null;
+
   return (
     <div className="flex-1 overflow-y-auto p-3 space-y-2">
       {messages.length === 0 && (
@@ -83,96 +103,123 @@ export function MessagesDisplay({ messages, isLoading, onDeleteForSelf, onDelete
       )}
       {messages.map((message, index) => {
         const isMyMessage = user?.id === message.sender_id;
-        const senderName = message.sender_profile?.first_name || message.sender_profile?.email || 'Неизвестный';
+        const senderName = message.sender_profile?.first_name || message.sender_profile?.email?.split('@')[0] || 'Неизвестный';
         const senderAvatar = message.sender_profile?.avatar_url;
 
-        // Filter out messages deleted by the current user
+        // Логика разделителя по дате
+        const messageDate = parseISO(message.created_at);
+        const showDateSeparator = lastDate === null || !isSameDay(messageDate, parseISO(lastDate));
+        lastDate = message.created_at; // Обновляем lastDate для следующей итерации
+
+        // Фильтруем сообщения, удаленные текущим пользователем
         if (user && message.deleted_by_users && message.deleted_by_users.includes(user.id)) {
           return null;
         }
 
+        const isLastMessageInConversation = index === messages.length - 1;
+        const isRead = isMyMessage && getReadStatusForMyMessage(message.id);
+
+        const formattedDate = isToday(messageDate)
+          ? 'Сегодня'
+          : isYesterday(messageDate)
+          ? 'Вчера'
+          : format(messageDate, "d MMMM yyyy", { locale: ru });
+
         return (
-          <div
-            key={message.id}
-            className={cn(
-              "flex items-start gap-2 group", // Added group for hover effects
-              isMyMessage ? "justify-end" : "justify-start"
-            )}
-            ref={index === messages.length - 1 ? lastMessageRef : null} // Отмечаем последнее сообщение
-          >
-            {!isMyMessage && (
-              <Avatar className="h-7 w-7">
-                {senderAvatar ? (
-                  <AvatarImage src={senderAvatar} alt={senderName} />
-                ) : (
-                  <AvatarFallback>
-                    <UserIcon className="h-3.5 w-3.5" />
-                  </AvatarFallback>
-                )}
-              </Avatar>
+          <React.Fragment key={message.id}>
+            {showDateSeparator && (
+              <div className="flex justify-center my-4">
+                <span className="bg-muted px-3 py-1 rounded-full text-xs text-muted-foreground">
+                  {formattedDate}
+                </span>
+              </div>
             )}
             <div
               className={cn(
-                "flex flex-col max-w-[70%]",
-                isMyMessage ? "items-end" : "items-start"
+                "flex items-start gap-2 group", // Added group for hover effects
+                isMyMessage ? "justify-end" : "justify-start"
               )}
+              ref={isLastMessageInConversation ? lastMessageRef : null} // Отмечаем последнее сообщение
             >
-              <span className="text-xs text-muted-foreground mb-0.5">
-                {isMyMessage ? "Вы" : senderName} &bull; {format(new Date(message.created_at), "HH:mm", { locale: ru })}
-              </span>
+              {!isMyMessage && (
+                <Avatar className="h-7 w-7">
+                  {senderAvatar ? (
+                    <AvatarImage src={senderAvatar} alt={senderName} />
+                  ) : (
+                    <AvatarFallback>
+                      <UserIcon className="h-3.5 w-3.5" />
+                    </AvatarFallback>
+                  )}
+                </Avatar>
+              )}
               <div
                 className={cn(
-                  "rounded-lg px-3 py-1.5 relative", // Added relative for dropdown positioning
-                  isMyMessage
-                    ? "bg-primary text-primary-foreground rounded-br-none"
-                    : "bg-muted text-muted-foreground rounded-bl-none"
+                  "flex flex-col max-w-[70%]",
+                  isMyMessage ? "items-end" : "items-start"
                 )}
               >
-                <p className="text-sm break-words">{message.content}</p>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className={cn(
-                        "absolute top-0.5 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6",
-                        isMyMessage ? "-left-7" : "-right-7"
+                <span className="text-xs text-muted-foreground mb-0.5">
+                  {isMyMessage ? "Вы" : senderName} &bull; {format(new Date(message.created_at), "HH:mm", { locale: ru })}
+                </span>
+                <div
+                  className={cn(
+                    "rounded-lg px-3 py-1.5 relative", // Added relative for dropdown positioning
+                    isMyMessage
+                      ? "bg-primary text-primary-foreground rounded-br-none"
+                      : "bg-muted text-muted-foreground rounded-bl-none"
+                  )}
+                >
+                  <p className="text-sm break-words">{message.content}</p>
+                  {isMyMessage && isRead && conversationType === 'direct' && (
+                    <div className="absolute bottom-0.5 right-1.5 text-primary-foreground/80">
+                      <CheckCheck className="h-3 w-3" />
+                    </div>
+                  )}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={cn(
+                          "absolute top-0.5 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6",
+                          isMyMessage ? "-left-7" : "-right-7"
+                        )}
+                      >
+                        <MoreHorizontal className="h-3 w-3" />
+                        <span className="sr-only">Действия с сообщением</span>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align={isMyMessage ? "end" : "start"} side="top">
+                      <DropdownMenuItem onClick={() => onDeleteForSelf(message.id)}>
+                        <EyeOff className="mr-2 h-4 w-4" />
+                        Удалить для меня
+                      </DropdownMenuItem>
+                      {isMyMessage && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => onDeleteForAll(message.id)} className="text-red-600 focus:text-red-600">
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Удалить для всех
+                          </DropdownMenuItem>
+                        </>
                       )}
-                    >
-                      <MoreHorizontal className="h-3 w-3" />
-                      <span className="sr-only">Действия с сообщением</span>
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align={isMyMessage ? "end" : "start"} side="top">
-                    <DropdownMenuItem onClick={() => onDeleteForSelf(message.id)}>
-                      <EyeOff className="mr-2 h-4 w-4" />
-                      Удалить для меня
-                    </DropdownMenuItem>
-                    {isMyMessage && (
-                      <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => onDeleteForAll(message.id)} className="text-red-600 focus:text-red-600">
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Удалить для всех
-                        </DropdownMenuItem>
-                      </>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </div>
+              {isMyMessage && (
+                <Avatar className="h-7 w-7">
+                  {senderAvatar ? (
+                    <AvatarImage src={senderAvatar} alt={senderName} />
+                  ) : (
+                    <AvatarFallback>
+                      <UserIcon className="h-3.5 w-3.5" />
+                    </AvatarFallback>
+                  )}
+                </Avatar>
+              )}
             </div>
-            {isMyMessage && (
-              <Avatar className="h-7 w-7">
-                {senderAvatar ? (
-                  <AvatarImage src={senderAvatar} alt={senderName} />
-                ) : (
-                  <AvatarFallback>
-                    <UserIcon className="h-3.5 w-3.5" />
-                  </AvatarFallback>
-                )}
-              </Avatar>
-            )}
-          </div>
+          </React.Fragment>
         );
       })}
       <div ref={messagesEndRef} />
