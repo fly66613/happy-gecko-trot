@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { LayoutDashboard, LogOut, Settings, User as UserIcon, FolderOpen, Users, MessageSquare } from "lucide-react"; // Добавлен MessageSquare
+import { LayoutDashboard, LogOut, Settings, User as UserIcon, FolderOpen, Users, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "./Auth";
 import { Button } from "./ui/button";
@@ -12,9 +12,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "./ui/skeleton";
+import { useUnreadMessages } from './UnreadMessagesProvider'; // Импорт нового хука
 
 export function Layout() {
   const { signOut, user, profile, loading: authLoading } = useAuth();
+  const { unreadCount } = useUnreadMessages(); // Получаем счетчик непрочитанных сообщений
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -58,10 +60,15 @@ export function Layout() {
           </NavLink>
           <NavLink
             to="/chat"
-            className={({ isActive }) => cn("flex items-center gap-2 transition-colors hover:text-foreground", isActive ? "text-foreground font-semibold" : "text-muted-foreground")}
+            className={({ isActive }) => cn("flex items-center gap-2 transition-colors hover:text-foreground relative", isActive ? "text-foreground font-semibold" : "text-muted-foreground")}
           >
             <MessageSquare className="h-5 w-5" />
             <span>Чат</span>
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-2 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-red-100 bg-red-600 rounded-full">
+                {unreadCount}
+              </span>
+            )}
           </NavLink>
         </nav>
         <div className="ml-auto flex items-center gap-2">

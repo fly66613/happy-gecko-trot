@@ -20,8 +20,9 @@ import ProjectsPage from "./pages/ProjectsPage";
 import ProjectDetailsPage from "./pages/ProjectDetailsPage";
 import UsersPage from "./pages/UsersPage";
 import ChatPage from "./pages/ChatPage";
-import { useChat } from "./hooks/useChat";
-import { showSuccess } from "./utils/toast";
+// import { useChat } from "./hooks/useChat"; // Больше не нужен здесь
+// import { showSuccess } from "./utils/toast"; // Больше не нужен здесь
+import { UnreadMessagesProvider } from "./components/UnreadMessagesProvider"; // Импорт нового провайдера
 
 const queryClient = new QueryClient();
 
@@ -70,10 +71,10 @@ const themeColors = {
 };
 
 const AppContent = () => {
-  const { profile, user } = useAuth();
+  const { profile } = useAuth();
   const { theme } = useTheme();
-  const location = useLocation();
-  const navigate = useNavigate();
+  // const location = useLocation(); // Больше не нужен здесь
+  // const navigate = useNavigate(); // Больше не нужен здесь
 
   useEffect(() => {
     const selectedThemeName = profile?.theme_color || 'blue';
@@ -90,27 +91,8 @@ const AppContent = () => {
     requestNotificationPermissions();
   }, []);
 
-  const handleNewChatMessage = useCallback((message: any) => {
-    console.log('AppContent: handleNewChatMessage called with:', message); // Лог 4: Вызов handleNewChatMessage
-    console.log('AppContent: Current path:', location.pathname, 'User ID:', user?.id, 'Sender ID:', message.sender_id); // Лог 5: Проверка условий
-
-    if (location.pathname !== '/chat' && user?.id !== message.sender_id) {
-      const senderName = message.sender_profile?.first_name || message.sender_profile?.email || 'Неизвестный';
-      console.log('AppContent: Showing success toast for new message.'); // Лог 6: Показ уведомления
-      showSuccess('Новое сообщение в чате!', {
-        description: `${senderName}: ${message.content}`,
-        action: {
-          label: 'Открыть чат',
-          onClick: () => navigate('/chat'),
-        },
-        duration: 5000,
-      });
-    } else {
-      console.log('AppContent: Conditions not met for showing toast.'); // Лог 7: Условия не выполнены
-    }
-  }, [location.pathname, user?.id, navigate]);
-
-  useChat({ onNewMessage: handleNewChatMessage });
+  // handleNewChatMessage и useChat({ onNewMessage: handleNewChatMessage }) больше не нужны здесь
+  // Логика уведомлений теперь в useChat и UnreadMessagesProvider
 
   return (
     <>
@@ -124,7 +106,9 @@ const AppContent = () => {
           <Route element={
             <CategoryProvider>
               <ProjectProvider>
-                <Layout />
+                <UnreadMessagesProvider> {/* Оборачиваем Layout новым провайдером */}
+                  <Layout />
+                </UnreadMessagesProvider>
               </ProjectProvider>
             </CategoryProvider>
           }>

@@ -3,13 +3,17 @@ import { supabase } from '@/lib/supabase';
 import { Message, Profile } from '@/types';
 import { showError } from '@/utils/toast';
 import { useAuth } from '@/components/Auth';
+import { useUnreadMessages } from '@/components/UnreadMessagesProvider'; // Импорт нового хука
+import { useLocation } from 'react-router-dom'; // Импорт useLocation
 
 interface UseChatOptions {
-  onNewMessage?: (message: Message) => void;
+  // onNewMessage?: (message: Message) => void; // Больше не нужен
 }
 
 export const useChat = (options?: UseChatOptions) => {
   const { user } = useAuth();
+  const { incrementUnread } = useUnreadMessages(); // Используем хук для обновления счетчика
+  const location = useLocation(); // Получаем текущий путь
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -45,11 +49,9 @@ export const useChat = (options?: UseChatOptions) => {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'messages' },
         (payload) => {
-          console.log('Realtime message payload received:', payload); // Лог 1: Получен payload от Realtime
-
           if (payload.eventType === 'INSERT') {
             if (user && payload.new.sender_id === user.id) {
-              console.log('Realtime: Message is from current user, skipping notification.'); // Лог 2: Сообщение от текущего пользователя
+              // Сообщение от текущего пользователя, оно уже добавлено функцией sendMessage.
               return;
             }
 
@@ -65,8 +67,11 @@ export const useChat = (options?: UseChatOptions) => {
                   newMessage.sender_profile = null;
                 }
                 setMessages((prev) => [...prev, newMessage]);
-                console.log('Realtime: Calling onNewMessage callback with:', newMessage); // Лог 3: Вызов onNewMessage
-                options?.onNewMessage?.(newMessage);
+
+                // Увеличиваем счетчик непрочитанных, если пользователь не на странице чата
+                if (location.pathname !== '/chat') {
+                  incrementUnread();
+                }
               });
           } else if (payload.eventType === 'DELETE') {
             setMessages((prev) => prev.filter((msg) => msg.id !== payload.old.id));
@@ -82,7 +87,7 @@ export const useChat = (options?: UseChatOptions) => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [fetchMessages, user, options?.onNewMessage]);
+  }, [fetchMessages, user, incrementUnread, location.pathname]); // Добавлено incrementUnread и location.pathname в зависимости
 
   const sendMessage = async (content: string) => {
     if (!user) {
