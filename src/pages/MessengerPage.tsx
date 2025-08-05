@@ -127,7 +127,7 @@ export default function MessengerPage() {
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={isMobile ? 70 : 75}>
-          <div className="flex flex-col h-full bg-background"> {/* Этот div является flex-контейнером */}
+          <div className="flex flex-col bg-background h-full"> {/* Убрал h-full, так как ResizablePanel уже управляет высотой */}
             <ConversationHeader
               conversation={selectedConversation}
               isLoading={isLoadingConversations}
