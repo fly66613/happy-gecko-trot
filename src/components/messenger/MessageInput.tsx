@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea'; // Импорт Textarea
+import { Textarea } from '@/components/ui/textarea';
 import { Send } from 'lucide-react';
 
 interface MessageInputProps {
@@ -28,18 +28,26 @@ export function MessageInput({ onSendMessage, isSending }: MessageInputProps) {
     }
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault(); // Предотвращаем новую строку
+      handleSubmit(e); // Вызываем функцию отправки
+    }
+  };
+
   return (
-    <form onSubmit={handleSubmit} className="flex items-end gap-1.5 p-3 border-t bg-background"> {/* Изменено items-center на items-end для лучшего выравнивания */}
+    <form onSubmit={handleSubmit} className="flex items-end gap-1.5 p-3 border-t bg-background">
       <Textarea
         ref={textareaRef}
         placeholder="Введите сообщение..."
         value={message}
         onChange={(e) => setMessage(e.target.value)}
-        className="flex-1 min-h-[38px] max-h-[120px] resize-none overflow-y-auto" // Добавлены мин/макс высота и отключено ручное изменение размера
+        onKeyDown={handleKeyDown} // Добавлен обработчик onKeyDown
+        className="flex-1 min-h-[38px] max-h-[120px] resize-none overflow-y-auto"
         disabled={isSending}
-        rows={1} // Начинаем с одной строки
+        rows={1}
       />
-      <Button type="submit" size="icon" className="h-9 w-9 shrink-0" disabled={isSending}> {/* Скорректирован размер и добавлен shrink-0 */}
+      <Button type="submit" size="icon" className="h-9 w-9 shrink-0" disabled={isSending || !message.trim()}>
         <Send className="h-4 w-4" />
         <span className="sr-only">Отправить</span>
       </Button>

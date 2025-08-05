@@ -6,7 +6,7 @@ import { useAuth } from '@/components/Auth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RealtimeChannel } from '@supabase/supabase-js';
 
-export const useConversations = () => {
+export const useConversations = (isMessengerPage: boolean = false) => { // Добавлен параметр isMessengerPage
   const { user, profile: myProfile } = useAuth();
   const queryClient = useQueryClient();
   const channelRef = useRef<RealtimeChannel | null>(null);
@@ -55,7 +55,7 @@ export const useConversations = () => {
         // Шаг 3: Для каждой беседы получаем всех её участников и их профили
         const { data: allParticipants, error: allParticipantsError } = await supabase
           .from('conversation_participants')
-          .select('*, profiles(id, first_name, last_name, avatar_url)') // УДАЛЕНО: email
+          .select('*, profiles(id, first_name, last_name, avatar_url)')
           .eq('conversation_id', conv.id);
 
         if (allParticipantsError) {
@@ -70,7 +70,7 @@ export const useConversations = () => {
         if (conv.type === 'direct') {
           const otherParticipant = conv.participants.find(p => p.user_id !== user.id);
           if (otherParticipant?.profiles) {
-            conv.display_name = otherParticipant.profiles.first_name || otherParticipant.profiles.last_name || 'Неизвестный'; // Изменено: убран fallback на email
+            conv.display_name = otherParticipant.profiles.first_name || otherParticipant.profiles.last_name || 'Неизвестный';
             conv.display_avatar_url = otherParticipant.profiles.avatar_url;
           } else {
             conv.display_name = 'Прямой чат';
@@ -78,7 +78,7 @@ export const useConversations = () => {
           }
         } else { // group chat
           conv.display_name = conv.name || 'Групповой чат';
-          conv.display_avatar_url = null; // Групповые чаты не имеют единого аватара
+          conv.display_avatar_url = null;
         }
 
         // Шаг 4: Получаем последнее сообщение для определения last_message_at и unread_count
@@ -90,7 +90,7 @@ export const useConversations = () => {
           .limit(1)
           .single();
 
-        if (lastMessageError && lastMessageError.code !== 'PGRST116') { // PGRST116 означает, что строка не найдена
+        if (lastMessageError && lastMessageError.code !== 'PGRST116') {
           console.error(`useConversations: Error fetching last message for conversation ${conv.id}:`, lastMessageError);
         }
         
@@ -107,7 +107,7 @@ export const useConversations = () => {
                 .select('id')
                 .eq('conversation_id', conv.id)
                 .gt('created_at', lastReadMessageCreatedAt)
-                .neq('sender_id', user.id); // Не учитываем сообщения, отправленные самим собой, как непрочитанные
+                .neq('sender_id', user.id);
 
             if (unreadError) {
                 console.error('useConversations: Error fetching unread messages:', unreadError);
@@ -116,7 +116,7 @@ export const useConversations = () => {
             }
         }
         conv.unread_count = unreadCount;
-        conv.last_message_at = lastMessage?.created_at || conv.created_at; // Используем created_at беседы, если нет сообщений
+        conv.last_message_at = lastMessage?.created_at || conv.created_at;
         
         fetchedConversations.push(conv);
       }
@@ -127,7 +127,7 @@ export const useConversations = () => {
       return sortedConversations;
     },
     enabled: !!user,
-    staleTime: 1000 * 60 * 5, // 5 минут
+    staleTime: 1000 * 60 * 5,
   });
 
   useEffect(() => {
@@ -162,9 +162,28 @@ export const useConversations = () => {
         .on(
           'postgres_changes',
           { event: 'INSERT', schema: 'public', table: 'messages' },
-          (payload) => {
+          async (payload) => { // Сделано async для получения профиля отправителя
             // Инвалидируем запрос бесед для обновления last_message_at и счетчиков непрочитанных сообщений
             queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
+
+            // Проверяем, нужно ли показывать уведомление
+            if (!isMessengerPage && payload.new.sender_id !== user.id) {
+              // Получаем профиль отправителя для уведомления
+              const { data: senderProfile, error: profileError } = await supabase
+                .from('profiles')
+                .select('first_name, last_name')
+                .eq('id', payload.new.sender_id)
+                .single();
+
+              const senderName = senderProfile?.first_name || senderProfile?.last_name || 'Новое сообщение';
+              showSuccess(`${senderName}: ${payload.new.content}`, {
+                duration: 5000, // Уведомление будет видно 5 секунд
+                action: {
+                  label: 'Открыть чат',
+                  onClick: () => window.location.href = '/messenger', // Переход на страницу мессенджера
+                },
+              });
+            }
           }
         )
         .subscribe();
@@ -178,11 +197,11 @@ export const useConversations = () => {
         channelRef.current = null;
       }
     };
-  }, [user, queryClient]);
+  }, [user, queryClient, isMessengerPage]); // Добавлен isMessengerPage в зависимости
 
   const createDirectConversation = useCallback(async (otherUserId: string) => {
     if (!user) throw new Error("Пользователь не авторизован");
-    console.log("Attempting to create direct conversation. Current user ID:", user.id); // Log user ID
+    console.log("Attempting to create direct conversation. Current user ID:", user.id);
     if (user.id === otherUserId) throw new Error("Нельзя создать прямой чат с самим собой.");
 
     // Проверяем, существует ли уже прямой чат
@@ -195,17 +214,17 @@ export const useConversations = () => {
       console.error("createDirectConversation: Error fetching existing participant entries:", existingError);
       throw existingError;
     }
-    console.log("createDirectConversation: existingParticipants check result:", existingParticipants); // NEW LOG
+    console.log("createDirectConversation: existingParticipants check result:", existingParticipants);
 
     const conversationCounts: Record<string, number> = {};
     existingParticipants.forEach(p => {
       conversationCounts[p.conversation_id] = (conversationCounts[p.conversation_id] || 0) + 1;
     });
-    console.log("createDirectConversation: conversationCounts:", conversationCounts); // NEW LOG
+    console.log("createDirectConversation: conversationCounts:", conversationCounts);
 
     for (const convId in conversationCounts) {
       if (conversationCounts[convId] === 2) { // Найдена беседа с обоими участниками
-        console.log("createDirectConversation: Found potential existing conversation ID:", convId); // NEW LOG
+        console.log("createDirectConversation: Found potential existing conversation ID:", convId);
         const { data: existingConversation, error: convoTypeError } = await supabase
           .from('conversations')
           .select('id, type')
@@ -214,20 +233,20 @@ export const useConversations = () => {
           .single();
         
         if (convoTypeError && convoTypeError.code !== 'PGRST116') {
-          console.error("createDirectConversation: Error fetching existing conversation type:", convoTypeError); // NEW LOG
+          console.error("createDirectConversation: Error fetching existing conversation type:", convoTypeError);
           throw convoTypeError;
         }
 
         if (existingConversation) {
-          console.log("createDirectConversation: Found existing direct conversation:", existingConversation); // NEW LOG
+          console.log("createDirectConversation: Found existing direct conversation:", existingConversation);
           showSuccess('Прямой чат с этим пользователем уже существует.');
           return existingConversation.id;
         } else {
-          console.log("createDirectConversation: Found participant entries but no matching direct conversation in 'conversations' table for ID:", convId); // NEW LOG
+          console.log("createDirectConversation: Found participant entries but no matching direct conversation in 'conversations' table for ID:", convId);
         }
       }
     }
-    console.log("createDirectConversation: No existing direct conversation found, proceeding to create new."); // NEW LOG
+    console.log("createDirectConversation: No existing direct conversation found, proceeding to create new.");
 
     // Создаем новую прямую беседу
     const { data: newConversationRows, error: convoError } = await supabase
@@ -236,16 +255,16 @@ export const useConversations = () => {
       .select('id');
 
     if (convoError) {
-      console.error("createDirectConversation: Error inserting new conversation:", convoError); // NEW LOG
+      console.error("createDirectConversation: Error inserting new conversation:", convoError);
       throw convoError;
     }
     if (!newConversationRows || newConversationRows.length === 0) {
-      console.error("createDirectConversation: No data returned after inserting new conversation."); // NEW LOG
+      console.error("createDirectConversation: No data returned after inserting new conversation.");
       throw new Error("Не удалось создать новую беседу: нет данных о беседе.");
     }
 
     const newConversationId = newConversationRows[0].id;
-    console.log("createDirectConversation: Successfully created new conversation with ID:", newConversationId); // NEW LOG
+    console.log("createDirectConversation: Successfully created new conversation with ID:", newConversationId);
 
     // Добавляем участников
     const { error: participantsError } = await supabase
@@ -256,22 +275,22 @@ export const useConversations = () => {
       ]);
 
     if (participantsError) {
-      console.error("createDirectConversation: Error inserting participants:", participantsError); // NEW LOG
+      console.error("createDirectConversation: Error inserting participants:", participantsError);
       throw participantsError;
     }
-    console.log("createDirectConversation: Successfully inserted participants for conversation ID:", newConversationId); // NEW LOG
+    console.log("createDirectConversation: Successfully inserted participants for conversation ID:", newConversationId);
 
     queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
     showSuccess('Прямой чат создан.');
-    return newConversationId; // Возвращаем полученный ID
+    return newConversationId;
   }, [user, queryClient]);
 
   const createGroupConversation = useCallback(async (name: string, participantIds: string[]) => {
     if (!user) throw new Error("Пользователь не авторизован");
-    console.log("Attempting to create group conversation. Current user ID:", user.id); // Log user ID
+    console.log("Attempting to create group conversation. Current user ID:", user.id);
     if (!name.trim()) throw new Error("Название группы не может быть пустым.");
     
-    const finalParticipantIds = Array.from(new Set([...participantIds, user.id])); // Убедимся, что текущий пользователь включен и нет дубликатов
+    const finalParticipantIds = Array.from(new Set([...participantIds, user.id]));
     if (finalParticipantIds.length < 2) throw new Error("Групповой чат должен иметь как минимум двух участников.");
 
     const { data: newConversationRows, error: convoError } = await supabase
@@ -280,16 +299,16 @@ export const useConversations = () => {
       .select('id');
 
     if (convoError) {
-      console.error("createGroupConversation: Error inserting new conversation:", convoError); // NEW LOG
+      console.error("createGroupConversation: Error inserting new conversation:", convoError);
       throw convoError;
     }
     if (!newConversationRows || newConversationRows.length === 0) {
-      console.error("createGroupConversation: No data returned after inserting new conversation."); // NEW LOG
+      console.error("createGroupConversation: No data returned after inserting new conversation.");
       throw new Error("Не удалось создать новую беседу: нет данных о беседе.");
     }
 
     const newConversationId = newConversationRows[0].id;
-    console.log("createGroupConversation: Successfully created new conversation with ID:", newConversationId); // NEW LOG
+    console.log("createGroupConversation: Successfully created new conversation with ID:", newConversationId);
 
     const participantsToInsert = finalParticipantIds.map(pId => ({
       conversation_id: newConversationId,
@@ -301,14 +320,14 @@ export const useConversations = () => {
       .insert(participantsToInsert);
 
     if (participantsError) {
-      console.error("createGroupConversation: Error inserting participants:", participantsError); // NEW LOG
+      console.error("createGroupConversation: Error inserting participants:", participantsError);
       throw participantsError;
     }
-    console.log("createGroupConversation: Successfully inserted participants for conversation ID:", newConversationId); // NEW LOG
+    console.log("createGroupConversation: Successfully inserted participants for conversation ID:", newConversationId);
 
     queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
     showSuccess('Групповой чат создан.');
-    return newConversationId; // Возвращаем полученный ID
+    return newConversationId;
   }, [user, queryClient]);
 
   const markConversationAsRead = useCallback(async (conversationId: string, messageId: string) => {

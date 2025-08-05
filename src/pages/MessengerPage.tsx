@@ -15,7 +15,7 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/componen
 import { useIsMobile } from '@/hooks/use-mobile';
 
 export default function MessengerPage() {
-  const { resetUnread } = useUnreadMessages();
+  // const { resetUnread } = useUnreadMessages(); // Удалена эта строка
   const { conversations, isLoading: isLoadingConversations, markConversationAsRead } = useConversations();
   const isMobile = useIsMobile();
 
@@ -54,14 +54,14 @@ export default function MessengerPage() {
 
   useEffect(() => {
     if (selectedConversationId) {
-      resetUnread();
+      // resetUnread(); // Удален вызов resetUnread
       const selectedConv = conversations.find(c => c.id === selectedConversationId);
       if (selectedConv && selectedConv.unread_count && selectedConv.unread_count > 0 && messages.length > 0) {
         const lastMessage = messages[messages.length - 1];
         markConversationAsRead(selectedConversationId, lastMessage.id);
       }
     }
-  }, [selectedConversationId, messages, conversations, markConversationAsRead, resetUnread]);
+  }, [selectedConversationId, messages, conversations, markConversationAsRead]); // Удален resetUnread из зависимостей
 
   const selectedConversation = useMemo(() => {
     return conversations.find(conv => conv.id === selectedConversationId) || null;
