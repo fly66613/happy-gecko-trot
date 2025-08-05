@@ -1,3 +1,5 @@
+"use client";
+
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { LayoutDashboard, LogOut, Settings, User as UserIcon, FolderOpen, Users, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
