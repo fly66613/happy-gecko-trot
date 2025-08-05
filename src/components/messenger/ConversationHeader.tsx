@@ -1,10 +1,15 @@
 import React from 'react';
 import { Conversation } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { User as UserIcon, Users } from 'lucide-react'; // Удалены Info, Trash2, MoreHorizontal
+import { User as UserIcon, Users, MoreHorizontal, Trash2 } from 'lucide-react'; // Добавлены MoreHorizontal, Trash2
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-// Удалены импорты DropdownMenu и Tooltip
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"; // Возвращены импорты DropdownMenu
 
 interface ConversationHeaderProps {
   conversation: Conversation | null;
@@ -33,7 +38,7 @@ export function ConversationHeader({ conversation, isLoading, onDeleteConversati
     );
   }
 
-  // Временно удаляем логику participantNames
+  // Логика participantNames пока остается закомментированной
   // const participantNames = conversation.participants
   //   ?.map(p => p.profiles?.first_name || p.profiles?.email?.split('@')[0])
   //   .filter(Boolean)
@@ -52,31 +57,25 @@ export function ConversationHeader({ conversation, isLoading, onDeleteConversati
       </Avatar>
       <div className="flex-1">
         <h2 className="text-lg font-semibold">{conversation.display_name}</h2>
-        {/* Временно удаляем отображение participantNames */}
+        {/* Отображение participantNames пока остается закомментированным */}
         {/* {conversation.type === 'group' && participantNames && (
           <p className="text-sm text-muted-foreground truncate">{participantNames}</p>
         )} */}
       </div>
-      {/* Временно удаляем DropdownMenu */}
-      {/* <DropdownMenu>
+      <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon">
             <MoreHorizontal className="h-5 w-5 text-muted-foreground" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {conversation.type === 'group' && (
-            <DropdownMenuItem>
-              <Info className="mr-2 h-4 w-4" />
-              Информация о группе
-            </DropdownMenuItem>
-          )}
+          {/* Временно оставляем только один пункт меню для удаления */}
           <DropdownMenuItem onClick={() => onDeleteConversation(conversation.id)} className="text-red-600 focus:text-red-600">
             <Trash2 className="mr-2 h-4 w-4" />
             Удалить беседу
           </DropdownMenuItem>
         </DropdownMenuContent>
-      </DropdownMenu> */}
+      </DropdownMenu>
     </div>
   );
 }
