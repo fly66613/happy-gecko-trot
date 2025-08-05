@@ -8,8 +8,8 @@ export default function ChatPage() {
   const { messages, isLoading, error, sendMessage } = useChat();
 
   return (
-    <div className="flex-1 space-y-4 p-4 pt-6 h-full flex flex-col">
-      <Card className="flex-1 flex flex-col overflow-hidden">
+    <div className="flex-1 flex flex-col items-center justify-center"> {/* Удалены p-4 pt-6, h-full */}
+      <Card className="flex-1 flex flex-col overflow-hidden w-full max-w-lg"> {/* Добавлены w-full max-w-lg */}
         <CardHeader>
           <CardTitle>Общий чат</CardTitle>
         </CardHeader>
