@@ -194,7 +194,7 @@ export function MessagesDisplay({
                       isMyMessage
                         ? "bg-primary text-primary-foreground rounded-br-none"
                         : "bg-muted text-muted-foreground rounded-bl-none",
-                      isSelected && "border-2 border-primary bg-primary/20 dark:bg-primary/30"
+                      // Удалены стили выделения при isSelected
                     )}
                   >
                     <p className="text-sm break-words">{message.content}</p>
@@ -240,7 +240,7 @@ export function MessagesDisplay({
 
                 {/* Чекбокс для режима выбора - всегда справа от сообщения */}
                 {selectionMode && (
-                  <div className="flex items-end justify-center h-7 w-7 flex-shrink-0" // Изменено items-center на items-end
+                  <div className="flex items-end justify-center h-7 w-7 flex-shrink-0"
                        onClick={(e) => e.stopPropagation()}>
                     <Checkbox
                       id={`msg-select-${message.id}`}
