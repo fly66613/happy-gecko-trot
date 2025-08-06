@@ -104,7 +104,13 @@ export const useMessages = (conversationId: string | null) => {
                   }
 
                   if (!user || !newMessage.deleted_by_users || !newMessage.deleted_by_users.includes(user.id)) {
-                    setMessages((prev) => [...prev, newMessage]);
+                    setMessages((prev) => {
+                        // Проверка на дубликаты перед добавлением
+                        if (prev.some(existingMsg => existingMsg.id === newMessage.id)) {
+                            return prev;
+                        }
+                        return [...prev, newMessage];
+                    });
                   }
                 });
             } else if (payload.eventType === 'DELETE') {
