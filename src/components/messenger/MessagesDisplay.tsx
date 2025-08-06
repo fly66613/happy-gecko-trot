@@ -151,7 +151,7 @@ export function MessagesDisplay({
                 className={cn(
                   "flex items-start gap-2 group relative",
                   isMyMessage ? "justify-end" : "justify-start",
-                  isSelected && "bg-primary/10 rounded-lg"
+                  selectionMode && "cursor-pointer" // Добавляем курсор-указатель, когда в режиме выбора
                 )}
                 ref={isLastMessageInConversation ? lastMessageRef : null}
                 onClick={() => onSelectMessage(message.id)}
@@ -160,13 +160,6 @@ export function MessagesDisplay({
                   onStartSelection(message.id);
                 }}
               >
-                {selectionMode && (
-                  <div className={cn(
-                    "absolute inset-0 rounded-lg border-2",
-                    isSelected ? "border-primary" : "border-transparent"
-                  )} />
-                )}
-
                 {!isMyMessage && (
                   <Avatar className="h-7 w-7">
                     {senderAvatar ? (
@@ -192,7 +185,8 @@ export function MessagesDisplay({
                       "rounded-lg px-3 py-1.5 relative",
                       isMyMessage
                         ? "bg-primary text-primary-foreground rounded-br-none"
-                        : "bg-muted text-muted-foreground rounded-bl-none"
+                        : "bg-muted text-muted-foreground rounded-bl-none",
+                      isSelected && "border-2 border-primary bg-primary/20 dark:bg-primary/30" // Применяем стили выделения здесь
                     )}
                   >
                     <p className="text-sm break-words">{message.content}</p>
