@@ -150,8 +150,8 @@ export function MessagesDisplay({
               )}
               <div
                 className={cn(
-                  "flex items-start gap-2 group relative py-1", // Добавлен py-1 для вертикального отступа
-                  isMyMessage ? "justify-end pr-8" : "justify-start pl-8", // Добавлен padding для чекбокса
+                  "flex items-start gap-2 group relative py-1",
+                  isMyMessage ? "justify-end" : "justify-start",
                   selectionMode && "cursor-pointer"
                 )}
                 ref={isLastMessageInConversation ? lastMessageRef : null}
@@ -168,21 +168,21 @@ export function MessagesDisplay({
                 {/* Checkbox для режима выбора */}
                 {selectionMode && (
                   <div className={cn(
-                    "absolute top-1/2 -translate-y-1/2 z-10",
-                    isMyMessage ? "left-2" : "right-2" // Позиция в зависимости от отправителя
+                    "flex items-center justify-center h-7 w-7 flex-shrink-0", // flex-shrink-0 чтобы не сжимался
+                    isMyMessage ? "order-1" : "order-3" // Порядок: слева для моих, справа для чужих
                   )}
                   onClick={(e) => e.stopPropagation()} // Остановка распространения события
                   >
                     <Checkbox
                       id={`msg-select-${message.id}`}
                       checked={isSelected}
-                      onCheckedChange={() => onSelectMessage(message.id)} // Используем обработчик чекбокса
+                      onCheckedChange={() => onSelectMessage(message.id)}
                     />
                   </div>
                 )}
 
                 {!isMyMessage && (
-                  <Avatar className="h-7 w-7">
+                  <Avatar className={cn(selectionMode ? "order-2" : "order-1", "h-7 w-7 flex-shrink-0")}>
                     {senderAvatar ? (
                       <AvatarImage src={senderAvatar} alt={senderName} />
                     ) : (
@@ -194,7 +194,7 @@ export function MessagesDisplay({
                 )}
                 <div
                   className={cn(
-                    "flex flex-col max-w-[70%]",
+                    "flex flex-col max-w-[70%] order-2", // Всегда order-2 для контента сообщения
                     isMyMessage ? "items-end" : "items-start"
                   )}
                 >
@@ -207,7 +207,7 @@ export function MessagesDisplay({
                       isMyMessage
                         ? "bg-primary text-primary-foreground rounded-br-none"
                         : "bg-muted text-muted-foreground rounded-bl-none",
-                      isSelected && "border-2 border-primary bg-primary/20 dark:bg-primary/30" // Применяем стили выделения здесь
+                      isSelected && "border-2 border-primary bg-primary/20 dark:bg-primary/30"
                     )}
                   >
                     <p className="text-sm break-words">{message.content}</p>
@@ -216,7 +216,7 @@ export function MessagesDisplay({
                         <CheckCheck className="h-3 w-3" />
                       </div>
                     )}
-                    {!selectionMode && ( // Показываем DropdownMenu только если не в режиме выбора
+                    {!selectionMode && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button
@@ -251,7 +251,7 @@ export function MessagesDisplay({
                   </div>
                 </div>
                 {isMyMessage && (
-                  <Avatar className="h-7 w-7">
+                  <Avatar className={cn(selectionMode ? "order-3" : "order-2", "h-7 w-7 flex-shrink-0")}>
                     {senderAvatar ? (
                       <AvatarImage src={senderAvatar} alt={senderName} />
                     ) : (
