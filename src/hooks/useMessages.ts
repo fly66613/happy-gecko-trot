@@ -4,6 +4,15 @@ import { Message, Profile, ConversationParticipant } from '@/types';
 import { showError, showSuccess } from '@/utils/toast';
 import { useAuth } from '@/components/Auth';
 import { RealtimeChannel } from '@supabase/supabase-js';
+import { v4 as uuidv4 } from "uuid"; // Импорт uuid для уникальных имен файлов
+
+const getFileExtension = (filename: string) => {
+  const lastDot = filename.lastIndexOf('.');
+  if (lastDot === -1) {
+    return '';
+  }
+  return filename.substring(lastDot);
+};
 
 export const useMessages = (conversationId: string | null) => {
   const { user } = useAuth();
@@ -133,7 +142,7 @@ export const useMessages = (conversationId: string | null) => {
     };
   }, [fetchMessagesAndParticipants, conversationId, user]);
 
-  const sendMessage = async (content: string) => {
+  const sendMessage = async (content: string, file: File | null) => { // Изменено: добавлен file
     if (!user) {
       showError('Вы не авторизованы для отправки сообщений.');
       return;
@@ -142,15 +151,48 @@ export const useMessages = (conversationId: string | null) => {
       showError('Выберите беседу для отправки сообщения.');
       return;
     }
-    if (!content.trim()) {
-      showError('Сообщение не может быть пустым.');
+    if (!content.trim() && !file) { // Проверка, что есть либо текст, либо файл
+      showError('Сообщение не может быть пустым или без файла.');
       return;
+    }
+
+    let file_url: string | null = null;
+    let file_name: string | null = null;
+
+    if (file) {
+      try {
+        const extension = getFileExtension(file.name);
+        const storageKey = `${user.id}/${conversationId}/${uuidv4()}${extension}`; // Уникальный путь для файла
+        const { error: uploadError } = await supabase.storage
+          .from("chat-attachments") // Новый бакет для вложений чата
+          .upload(storageKey, file, {
+            cacheControl: '3600',
+            upsert: false
+          });
+        if (uploadError) throw new Error(`Ошибка загрузки файла: ${uploadError.message}`);
+
+        const { data: urlData } = supabase.storage
+          .from("chat-attachments")
+          .getPublicUrl(storageKey);
+        file_url = urlData.publicUrl;
+        file_name = file.name;
+      } catch (uploadErr: any) {
+        console.error('Ошибка при загрузке файла:', uploadErr);
+        showError(`Не удалось загрузить файл: ${uploadErr.message}`);
+        return; // Прерываем отправку сообщения, если файл не загружен
+      }
     }
 
     try {
       const { data, error: insertError } = await supabase
         .from('messages')
-        .insert({ sender_id: user.id, conversation_id: conversationId, content: content.trim() })
+        .insert({
+          sender_id: user.id,
+          conversation_id: conversationId,
+          content: content.trim(),
+          file_url, // Добавляем URL файла
+          file_name, // Добавляем имя файла
+        })
         .select('*, sender_profile:profiles(id, first_name, last_name, avatar_url)')
         .single();
 
@@ -252,7 +294,7 @@ export const useMessages = (conversationId: string | null) => {
     try {
       const { data: messagesToCheck, error: fetchError } = await supabase
         .from('messages')
-        .select('id, sender_id')
+        .select('id, sender_id, file_url') // Выбираем file_url для удаления из хранилища
         .in('id', messageIds);
 
       if (fetchError) throw fetchError;
@@ -261,6 +303,21 @@ export const useMessages = (conversationId: string | null) => {
       if (nonOwnedMessages && nonOwnedMessages.length > 0) {
         showError('Вы можете удалить для всех только свои сообщения.');
         return;
+      }
+
+      // Удаляем файлы из хранилища, если они есть
+      const filesToDelete = messagesToCheck
+        ?.filter(msg => msg.file_url)
+        .map(msg => `${user.id}/${conversationId}/${msg.file_url!.split('/').pop()}`); // Формируем путь для удаления
+
+      if (filesToDelete && filesToDelete.length > 0) {
+        const { error: storageError } = await supabase.storage
+          .from('chat-attachments')
+          .remove(filesToDelete);
+        if (storageError) {
+          console.error('Ошибка удаления файлов из хранилища:', storageError);
+          // Не выбрасываем ошибку, чтобы сообщение все равно удалилось из БД
+        }
       }
 
       const { error: deleteError } = await supabase

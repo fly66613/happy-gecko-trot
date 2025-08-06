@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useCallback } from 'react';
 import { Message, ConversationParticipant } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { User as UserIcon, Pencil, Trash2, EyeOff, CheckCheck } from 'lucide-react'; // Добавлен Pencil
+import { User as UserIcon, Pencil, Trash2, EyeOff, CheckCheck, Paperclip } from 'lucide-react'; // Добавлен Paperclip
 import { format, parseISO, isSameDay, isToday, isYesterday } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -9,6 +9,7 @@ import { useAuth } from '@/components/Auth';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { downloadFile } from '@/utils/file'; // Импорт утилиты для скачивания
 
 interface MessagesDisplayProps {
   messages: Message[];
@@ -23,7 +24,7 @@ interface MessagesDisplayProps {
   selectionMode: boolean;
   onSelectMessage: (messageId: string) => void;
   onStartSelection: (messageId: string) => void;
-  onEditMessage: (message: Message) => void; // Новое свойство для редактирования
+  onEditMessage: (message: Message) => void;
 }
 
 export function MessagesDisplay({
@@ -39,11 +40,11 @@ export function MessagesDisplay({
   selectionMode,
   onSelectMessage,
   onStartSelection,
-  onEditMessage, // Используем новое свойство
+  onEditMessage,
 }: MessagesDisplayProps) {
   const { user } = useAuth();
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const lastMessageRef = useRef<HTMLHTMLDivElement>(null);
+  const lastMessageRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -84,6 +85,11 @@ export function MessagesDisplay({
     const isRead = currentMessageIndex !== -1 && lastReadIndexByOther !== -1 && currentMessageIndex <= lastReadIndexByOther;
     return isRead;
   }, [messages, user, participants, conversationType]);
+
+  const handleDownload = (e: React.MouseEvent, fileUrl: string, fileName: string) => {
+    e.preventDefault();
+    downloadFile(fileUrl, fileName);
+  };
 
   if (isLoading) {
     return (
@@ -192,6 +198,21 @@ export function MessagesDisplay({
                     )}
                   >
                     <p className="text-sm break-words">{message.content}</p>
+                    {message.file_url && message.file_name && (
+                      <a
+                        href={message.file_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={cn(
+                          "flex items-center gap-1 text-xs mt-1 p-1 rounded-md",
+                          isMyMessage ? "bg-primary-foreground/20 hover:bg-primary-foreground/30" : "bg-background/50 hover:bg-background/70"
+                        )}
+                        onClick={(e) => handleDownload(e, message.file_url!, message.file_name!)}
+                      >
+                        <Paperclip className="h-3 w-3" />
+                        <span className="truncate">{message.file_name}</span>
+                      </a>
+                    )}
                     {isMyMessage && isRead && conversationType === 'direct' && (
                       <div className="absolute bottom-0.5 right-1.5 text-primary-foreground/80">
                         <CheckCheck className="h-3 w-3" />

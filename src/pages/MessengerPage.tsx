@@ -23,7 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useAuth } from '@/components/Auth';
-import { Message } from '@/types'; // Импорт типа Message
+import { Message } from '@/types';
 
 export default function MessengerPage() {
   const { conversations, isLoading: isLoadingConversations, markConversationAsRead, deleteConversation } = useConversations(true);
@@ -37,14 +37,14 @@ export default function MessengerPage() {
   const [conversationToDeleteId, setConversationToDeleteId] = useState<string | null>(null);
   const [selectedMessageIds, setSelectedMessageIds] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
-  const [editingMessage, setEditingMessage] = useState<Message | null>(null); // Новое состояние для редактирования
+  const [editingMessage, setEditingMessage] = useState<Message | null>(null);
 
   const {
     messages,
     isLoading: isLoadingMessages,
     error: messagesError,
     sendMessage,
-    updateMessage, // Получаем новую функцию
+    updateMessage,
     deleteMessageForSelf,
     deleteMessageForAll,
     participants,
@@ -98,7 +98,7 @@ export default function MessengerPage() {
   const handleStartSelection = (messageId: string) => {
     setSelectionMode(true);
     setSelectedMessageIds([messageId]);
-    setEditingMessage(null); // Отменяем редактирование при начале выделения
+    setEditingMessage(null);
   };
 
   const handleSelectMessage = (messageId: string) => {
@@ -136,7 +136,7 @@ export default function MessengerPage() {
 
   const handleEditMessage = (message: Message) => {
     setEditingMessage(message);
-    handleCancelSelection(); // Отменяем режим выделения при начале редактирования
+    handleCancelSelection();
   };
 
   const handleCancelEdit = () => {
@@ -230,14 +230,14 @@ export default function MessengerPage() {
                   selectionMode={selectionMode}
                   onSelectMessage={handleSelectMessage}
                   onStartSelection={handleStartSelection}
-                  onEditMessage={handleEditMessage} // Передаем функцию редактирования
+                  onEditMessage={handleEditMessage}
                 />
                 <MessageInput
                   onSendMessage={sendMessage}
-                  onUpdateMessage={updateMessage} // Передаем функцию обновления
+                  onUpdateMessage={updateMessage}
                   isSending={isLoadingMessages}
-                  editingMessage={editingMessage} // Передаем редактируемое сообщение
-                  onCancelEdit={handleCancelEdit} // Передаем функцию отмены редактирования
+                  editingMessage={editingMessage}
+                  onCancelEdit={handleCancelEdit}
                 />
               </div>
             ) : (

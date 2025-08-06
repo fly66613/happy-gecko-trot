@@ -74,6 +74,8 @@ export interface Message {
   created_at: string;
   deleted_by_users?: string[] | null;
   sender_profile?: Profile | null;
+  file_url?: string | null; // НОВОЕ ПОЛЕ ДЛЯ ВЛОЖЕНИЙ
+  file_name?: string | null; // НОВОЕ ПОЛЕ ДЛЯ ВЛОЖЕНИЙ
 }
 
 export interface Conversation {
