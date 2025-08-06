@@ -15,6 +15,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox'; // Импорт Checkbox
 
 interface MessagesDisplayProps {
   messages: Message[];
@@ -149,17 +150,35 @@ export function MessagesDisplay({
               )}
               <div
                 className={cn(
-                  "flex items-start gap-2 group relative",
-                  isMyMessage ? "justify-end" : "justify-start",
-                  selectionMode && "cursor-pointer" // Добавляем курсор-указатель, когда в режиме выбора
+                  "flex items-start gap-2 group relative py-1", // Добавлен py-1 для вертикального отступа
+                  isMyMessage ? "justify-end pr-8" : "justify-start pl-8", // Добавлен padding для чекбокса
+                  selectionMode && "cursor-pointer"
                 )}
                 ref={isLastMessageInConversation ? lastMessageRef : null}
-                onClick={() => onSelectMessage(message.id)}
+                onClick={() => {
+                  if (selectionMode) {
+                    onSelectMessage(message.id);
+                  }
+                }}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   onStartSelection(message.id);
                 }}
               >
+                {/* Checkbox для режима выбора */}
+                {selectionMode && (
+                  <div className={cn(
+                    "absolute top-1/2 -translate-y-1/2 z-10",
+                    isMyMessage ? "left-2" : "right-2" // Позиция в зависимости от отправителя
+                  )}>
+                    <Checkbox
+                      id={`msg-select-${message.id}`}
+                      checked={isSelected}
+                      onCheckedChange={() => onSelectMessage(message.id)} // Используем обработчик чекбокса
+                    />
+                  </div>
+                )}
+
                 {!isMyMessage && (
                   <Avatar className="h-7 w-7">
                     {senderAvatar ? (
@@ -195,7 +214,7 @@ export function MessagesDisplay({
                         <CheckCheck className="h-3 w-3" />
                       </div>
                     )}
-                    {!selectionMode && (
+                    {!selectionMode && ( // Показываем DropdownMenu только если не в режиме выбора
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button
