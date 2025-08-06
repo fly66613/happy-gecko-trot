@@ -1,7 +1,7 @@
 import React from 'react';
 import { Conversation } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { User as UserIcon, Users, MoreHorizontal, Trash2 } from 'lucide-react'; // Добавлены MoreHorizontal, Trash2
+import { User as UserIcon, Users, MoreHorizontal, Trash2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import {
@@ -9,7 +9,10 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"; // Возвращены импорты DropdownMenu
+} from "@/components/ui/dropdown-menu";
+import { useAuth } from '@/components/Auth'; // Импорт useAuth
+import { useUnreadMessages } from '@/components/UnreadMessagesProvider'; // Импорт useUnreadMessages
+import { cn } from '@/lib/utils'; // Импорт cn
 
 interface ConversationHeaderProps {
   conversation: Conversation | null;
@@ -18,6 +21,9 @@ interface ConversationHeaderProps {
 }
 
 export function ConversationHeader({ conversation, isLoading, onDeleteConversation }: ConversationHeaderProps) {
+  const { user: currentUser } = useAuth();
+  const { onlineUserIds } = useUnreadMessages();
+
   if (isLoading) {
     return (
       <div className="flex items-center gap-3 p-3 border-b bg-background">
@@ -38,25 +44,33 @@ export function ConversationHeader({ conversation, isLoading, onDeleteConversati
     );
   }
 
-  // Логика participantNames пока остается закомментированной
-  // const participantNames = conversation.participants
-  //   ?.map(p => p.profiles?.first_name || p.profiles?.email?.split('@')[0])
-  //   .filter(Boolean)
-  //   .join(', ');
+  const isDirectChat = conversation.type === 'direct';
+  const otherParticipant = isDirectChat
+    ? conversation.participants?.find(p => p.user_id !== currentUser?.id)
+    : null;
+  const isOnline = isDirectChat && otherParticipant ? onlineUserIds.has(otherParticipant.user_id) : false;
 
   return (
     <div className="flex items-center gap-3 p-3 border-b bg-background">
-      <Avatar className="h-10 w-10">
-        {conversation.display_avatar_url ? (
-          <AvatarImage src={conversation.display_avatar_url} alt={conversation.display_name || "Беседа"} />
-        ) : (
-          <AvatarFallback>
-            {conversation.type === 'group' ? <Users className="h-5 w-5" /> : <UserIcon className="h-5 w-5" />}
-          </AvatarFallback>
+      <div className="relative">
+        <Avatar className="h-10 w-10">
+          {conversation.display_avatar_url ? (
+            <AvatarImage src={conversation.display_avatar_url} alt={conversation.display_name || "Беседа"} />
+          ) : (
+            <AvatarFallback>
+              {conversation.type === 'group' ? <Users className="h-5 w-5" /> : <UserIcon className="h-5 w-5" />}
+            </AvatarFallback>
+          )}
+        </Avatar>
+        {isOnline && (
+          <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full bg-green-500 ring-2 ring-background" />
         )}
-      </Avatar>
+      </div>
       <div className="flex-1">
         <h2 className="text-lg font-semibold">{conversation.display_name}</h2>
+        {isDirectChat && isOnline && (
+          <p className="text-sm text-green-500">Онлайн</p>
+        )}
         {/* Отображение participantNames пока остается закомментированным */}
         {/* {conversation.type === 'group' && participantNames && (
           <p className="text-sm text-muted-foreground truncate">{participantNames}</p>

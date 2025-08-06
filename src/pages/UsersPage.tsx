@@ -9,6 +9,7 @@ import { showError } from "@/utils/toast";
 import { useAuth } from "@/components/Auth";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useOnlineUsers } from "@/hooks/useOnlineUsers"; // Импорт нового хука
 
 // Временный интерфейс для данных из нового представления all_auth_users
 interface AllAuthUser {
@@ -18,7 +19,7 @@ interface AllAuthUser {
 
 export default function UsersPage() {
   const { user: currentUser, profile: currentProfile, loading: authLoading } = useAuth();
-  const [onlineUserIds, setOnlineUserIds] = useState<Set<string>>(new Set());
+  const onlineUserIds = useOnlineUsers(); // Используем новый хук
 
   const { data: profiles, isLoading: isLoadingProfiles, error: profilesError } = useQuery<Profile[]>({
     queryKey: ["profiles"],
@@ -45,60 +46,6 @@ export default function UsersPage() {
       return data || [];
     },
   });
-
-  useEffect(() => {
-    if (!currentUser || authLoading) {
-      return;
-    }
-
-    const channel = supabase.channel('online_users', {
-      config: {
-        presence: {
-          key: currentUser.id,
-        },
-      },
-    });
-
-    const handlePresenceState = (state: any) => {
-      const currentOnline = new Set<string>();
-      for (const userId in state) {
-        if (state[userId] && state[userId].length > 0) {
-          currentOnline.add(userId);
-        }
-      }
-      setOnlineUserIds(currentOnline);
-    };
-
-    channel
-      .on('presence', { event: 'sync' }, () => {
-        handlePresenceState(channel.presenceState());
-      })
-      .on('presence', { event: 'join' }, ({ newPresences }) => {
-        handlePresenceState(channel.presenceState());
-      })
-      .on('presence', { event: 'leave' }, ({ leftPresences }) => {
-        handlePresenceState(channel.presenceState());
-      });
-
-    channel.subscribe(async (status) => {
-      if (status === 'SUBSCRIBED') {
-        await channel.track({
-          user_id: currentUser.id,
-          email: currentUser.email,
-          first_name: currentProfile?.first_name,
-          last_name: currentProfile?.last_name,
-          avatar_url: currentProfile?.avatar_url,
-        });
-      }
-    });
-
-    return () => {
-      if (currentUser) {
-        channel.untrack({ user_id: currentUser.id });
-      }
-      channel.unsubscribe();
-    };
-  }, [currentUser, currentProfile, authLoading]);
 
   const isLoading = isLoadingProfiles || isLoadingAllAuthUsers;
   const error = profilesError || allAuthUsersError;

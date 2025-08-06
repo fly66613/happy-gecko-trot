@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { downloadFile } from '@/utils/file';
+import { useUnreadMessages } from '@/components/UnreadMessagesProvider'; // Импорт useUnreadMessages
 
 interface MessagesDisplayProps {
   messages: Message[];
@@ -23,7 +24,7 @@ interface MessagesDisplayProps {
   selectedMessageIds: string[];
   selectionMode: boolean;
   onSelectMessage: (messageId: string) => void;
-  onStartSelection: (messageId: string) => void;
+  onStartSelection: (messageId: Message) => void; // Изменено на Message
   onEditMessage: (message: Message) => void;
   conversationId: string | null;
 }
@@ -52,6 +53,7 @@ export function MessagesDisplay({
   conversationId,
 }: MessagesDisplayProps) {
   const { user } = useAuth();
+  const { onlineUserIds } = useUnreadMessages(); // Используем onlineUserIds
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const lastMessageRef = useRef<HTMLDivElement>(null);
 
@@ -139,6 +141,7 @@ export function MessagesDisplay({
           const senderName = message.sender_profile?.first_name || message.sender_profile?.email?.split('@')[0] || 'Неизвестный';
           const senderAvatar = message.sender_profile?.avatar_url;
           const isSelected = selectedMessageIds.includes(message.id);
+          const isSenderOnline = onlineUserIds.has(message.sender_id); // Проверяем онлайн-статус отправителя
 
           const messageDate = parseISO(message.created_at);
           const showDateSeparator = lastDate === null || !isSameDay(messageDate, parseISO(lastDate));
@@ -149,8 +152,7 @@ export function MessagesDisplay({
           }
 
           const isLastMessageInConversation = index === messages.length - 1;
-          const isRead = isMyMessage && getReadStatusForMyMessage(message.id);
-          const bubbleCornerClass = isMyMessage ? "rounded-br-none" : "rounded-bl-none";
+          const isRead = isMyMessage && conversationType === 'direct' && getReadStatusForMyMessage(message.id);
 
           const formattedDate = isToday(messageDate)
             ? 'Сегодня'
@@ -181,7 +183,7 @@ export function MessagesDisplay({
                 }}
                 onContextMenu={(e) => {
                   e.preventDefault();
-                  onStartSelection(message.id);
+                  onStartSelection(message); // Передаем весь объект сообщения
                 }}
               >
                 {/* Checkbox для режима выбора */}
@@ -193,15 +195,20 @@ export function MessagesDisplay({
 
                 {/* Аватар для сообщений других пользователей */}
                 {!isMyMessage && (
-                  <Avatar className="h-7 w-7 flex-shrink-0">
-                    {senderAvatar ? (
-                      <AvatarImage src={senderAvatar} alt={senderName} />
-                    ) : (
-                      <AvatarFallback>
-                        <UserIcon className="h-3.5 w-3.5" />
-                      </AvatarFallback>
+                  <div className="relative">
+                    <Avatar className="h-7 w-7 flex-shrink-0">
+                      {senderAvatar ? (
+                        <AvatarImage src={senderAvatar} alt={senderName} />
+                      ) : (
+                        <AvatarFallback>
+                          <UserIcon className="h-3.5 w-3.5" />
+                        </AvatarFallback>
+                      )}
+                    </Avatar>
+                    {isSenderOnline && (
+                      <span className="absolute bottom-0 right-0 block h-2 w-2 rounded-full bg-green-500 ring-1 ring-background" />
                     )}
-                  </Avatar>
+                  </div>
                 )}
 
                 {/* Основной блок содержимого сообщения (информация об отправителе + контент) */}
@@ -219,9 +226,7 @@ export function MessagesDisplay({
                     <div
                       className={cn(
                         "rounded-lg px-3 py-1.5 relative",
-                        isMyMessage ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
-                        message.file_url && "mb-1", // Добавляем отступ, если есть файл ниже
-                        bubbleCornerClass // Применяем скругление угла
+                        isMyMessage ? "bg-primary text-primary-foreground rounded-br-none" : "bg-muted text-muted-foreground rounded-bl-none",
                       )}
                     >
                       <p className="text-sm break-words">{message.content}</p>
@@ -232,13 +237,10 @@ export function MessagesDisplay({
                     isImageFile(message.file_name) ? (
                       <div
                         className={cn(
-                          "max-w-[250px] rounded-lg overflow-hidden relative",
-                          !message.content && bubbleCornerClass, // Применяем скругление угла только если нет текстового контента
-                          !message.content && (isMyMessage ? "bg-primary" : "bg-muted") // Применяем фон только если нет текстового контента
+                          "max-w-[250px] rounded-lg overflow-hidden relative mt-1",
+                          isMyMessage ? "bg-primary" : "bg-muted", // Фон для изображений
+                          isMyMessage ? "rounded-br-none" : "rounded-bl-none" // Углы для изображений
                         )}
-                        style={{
-                          backgroundColor: !message.content ? (isMyMessage ? 'hsl(var(--primary))' : 'hsl(var(--muted))') : 'transparent'
-                        }}
                       >
                         <img
                           src={message.file_url}
@@ -268,7 +270,7 @@ export function MessagesDisplay({
                 {/* Индикатор прочтения и кнопка редактирования (перемещены за пределы пузырей) */}
                 {isMyMessage && (
                   <div className="flex flex-col items-end justify-end h-full pb-1">
-                    {isRead && conversationType === 'direct' && (
+                    {isRead && (
                       <div className="text-muted-foreground/80 mb-1">
                         <CheckCheck className="h-3 w-3" />
                       </div>
@@ -292,15 +294,20 @@ export function MessagesDisplay({
 
                 {/* Аватар для моих сообщений */}
                 {isMyMessage && (
-                  <Avatar className="h-7 w-7 flex-shrink-0">
-                    {senderAvatar ? (
-                      <AvatarImage src={senderAvatar} alt={senderName} />
-                    ) : (
-                      <AvatarFallback>
-                        <UserIcon className="h-3.5 w-3.5" />
-                      </AvatarFallback>
+                  <div className="relative">
+                    <Avatar className="h-7 w-7 flex-shrink-0">
+                      {senderAvatar ? (
+                        <AvatarImage src={senderAvatar} alt={senderName} />
+                      ) : (
+                        <AvatarFallback>
+                          <UserIcon className="h-3.5 w-3.5" />
+                        </AvatarFallback>
+                      )}
+                    </Avatar>
+                    {isSenderOnline && (
+                      <span className="absolute bottom-0 right-0 block h-2 w-2 rounded-full bg-green-500 ring-1 ring-background" />
                     )}
-                  </Avatar>
+                  </div>
                 )}
               </div>
             </React.Fragment>

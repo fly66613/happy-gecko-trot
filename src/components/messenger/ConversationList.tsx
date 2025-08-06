@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDistanceToNowStrict, parseISO } from 'date-fns';
 import { ru } from 'date-fns/locale';
+import { useAuth } from '@/components/Auth'; // Импорт useAuth
+import { useUnreadMessages } from '@/components/UnreadMessagesProvider'; // Импорт useUnreadMessages
 
 interface ConversationListProps {
   conversations: Conversation[];
@@ -20,6 +22,9 @@ export function ConversationList({
   selectedConversationId,
   onSelectConversation,
 }: ConversationListProps) {
+  const { user: currentUser } = useAuth();
+  const { onlineUserIds } = useUnreadMessages();
+
   if (isLoading) {
     return (
       <div className="space-y-2 p-2">
@@ -43,39 +48,52 @@ export function ConversationList({
           У вас пока нет бесед. Начните новую!
         </div>
       )}
-      {conversations.map((conv) => (
-        <div
-          key={conv.id}
-          className={cn(
-            "flex items-center gap-3 p-2 rounded-md cursor-pointer hover:bg-muted/50 transition-colors",
-            selectedConversationId === conv.id && "bg-muted"
-          )}
-          onClick={() => onSelectConversation(conv.id)}
-        >
-          <Avatar className="h-10 w-10">
-            {conv.display_avatar_url ? (
-              <AvatarImage src={conv.display_avatar_url} alt={conv.display_name || "Беседа"} />
-            ) : (
-              <AvatarFallback>
-                {conv.type === 'group' ? <Users className="h-5 w-5" /> : <UserIcon className="h-5 w-5" />}
-              </AvatarFallback>
+      {conversations.map((conv) => {
+        const isDirectChat = conv.type === 'direct';
+        const otherParticipant = isDirectChat
+          ? conv.participants?.find(p => p.user_id !== currentUser?.id)
+          : null;
+        const isOnline = isDirectChat && otherParticipant ? onlineUserIds.has(otherParticipant.user_id) : false;
+
+        return (
+          <div
+            key={conv.id}
+            className={cn(
+              "flex items-center gap-3 p-2 rounded-md cursor-pointer hover:bg-muted/50 transition-colors",
+              selectedConversationId === conv.id && "bg-muted"
             )}
-          </Avatar>
-          <div className="flex-1 overflow-hidden">
-            <div className="flex items-center justify-between">
-              <span className="font-medium truncate">{conv.display_name}</span>
-              {conv.unread_count && conv.unread_count > 0 && (
-                <span className="ml-2 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-primary-foreground bg-primary rounded-full">
-                  {conv.unread_count}
-                </span>
+            onClick={() => onSelectConversation(conv.id)}
+          >
+            <div className="relative">
+              <Avatar className="h-10 w-10">
+                {conv.display_avatar_url ? (
+                  <AvatarImage src={conv.display_avatar_url} alt={conv.display_name || "Беседа"} />
+                ) : (
+                  <AvatarFallback>
+                    {conv.type === 'group' ? <Users className="h-5 w-5" /> : <UserIcon className="h-5 w-5" />}
+                  </AvatarFallback>
+                )}
+              </Avatar>
+              {isOnline && (
+                <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full bg-green-500 ring-2 ring-background" />
               )}
             </div>
-            <p className="text-sm text-muted-foreground truncate">
-              {formatDistanceToNowStrict(parseISO(conv.last_message_at), { addSuffix: true, locale: ru })}
-            </p>
+            <div className="flex-1 overflow-hidden">
+              <div className="flex items-center justify-between">
+                <span className="font-medium truncate">{conv.display_name}</span>
+                {conv.unread_count && conv.unread_count > 0 && (
+                  <span className="ml-2 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-primary-foreground bg-primary rounded-full">
+                    {conv.unread_count}
+                  </span>
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground truncate">
+                {formatDistanceToNowStrict(parseISO(conv.last_message_at), { addSuffix: true, locale: ru })}
+              </p>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
