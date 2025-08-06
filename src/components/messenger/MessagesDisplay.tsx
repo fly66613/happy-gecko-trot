@@ -103,7 +103,7 @@ export function MessagesDisplay({ messages, isLoading, onDeleteForSelf, onDelete
   let lastDate: string | null = null;
 
   return (
-    <div className={cn("p-3 space-y-2 min-h-0 h-0", className)}> {/* Добавлен h-0 */}
+    <div className={cn("p-3 space-y-2", className)}> {/* Удалены h-0 и min-h-0 */}
       {messages.length === 0 && (
         <div className="flex items-center justify-center h-full">
           <p className="text-muted-foreground text-sm">Начните общение! Сообщений пока нет.</p>
