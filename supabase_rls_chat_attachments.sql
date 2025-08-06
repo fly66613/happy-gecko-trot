@@ -1,6 +1,3 @@
--- Включить Row Level Security для таблицы storage.objects
-ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
-
 -- Создать бакет 'chat-attachments' если он еще не существует
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('chat-attachments', 'chat-attachments', TRUE)
