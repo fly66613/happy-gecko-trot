@@ -142,7 +142,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
   });
 
   useEffect(() => {
-    console.log("useConversations useEffect triggered. User:", user?.id, "isMessengerPage:", isMessengerPage);
+    console.log("useConversations useEffect triggered. User:", user?.id);
     if (!user) {
       console.log("useConversations (useEffect realtime): User not authenticated. Unsubscribing from channel.");
       if (channelRef.current) {
@@ -152,8 +152,15 @@ export const useConversations = (isMessengerPage: boolean = false) => {
       return;
     }
 
+    // Only re-subscribe if the channel doesn't exist or the user changes
+    // We check the topic to ensure it's the correct channel for this hook
+    if (channelRef.current && channelRef.current.topic === 'conversations_tracker') {
+        console.log("useConversations (useEffect realtime): Channel already exists and is correct. Skipping re-subscription.");
+        return;
+    }
+
     if (channelRef.current) {
-      console.log("useConversations (useEffect realtime): Existing channel found. Removing and re-subscribing.");
+      console.log("useConversations (useEffect realtime): Existing channel found but topic is different. Removing and re-subscribing.");
       supabase.removeChannel(channelRef.current);
       channelRef.current = null;
     }
@@ -185,6 +192,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
           queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
 
           // Check if the message is from another user and we are not on the messenger page
+          // isMessengerPage is passed as a prop, so its value is stable within this effect's closure
           console.log(`Realtime: Toast check - sender_id: ${payload.new.sender_id}, user.id: ${user.id}, isMessengerPage: ${isMessengerPage}`);
           if (payload.new.sender_id !== user.id && !isMessengerPage) {
             console.log('Realtime: Conditions met for showing toast notification. Attempting to show toast.');
@@ -219,7 +227,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
         channelRef.current = null;
       }
     };
-  }, [user, queryClient, isMessengerPage]);
+  }, [user, queryClient]); // Removed isMessengerPage from dependencies
 
   const createDirectConversation = useCallback(async (otherUserId: string) => {
     if (!user) throw new Error("Пользователь не авторизован");
