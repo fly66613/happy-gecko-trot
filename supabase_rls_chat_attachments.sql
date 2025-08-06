@@ -9,6 +9,13 @@ $$;
 
 DO $$
 BEGIN
+    -- Включить Row Level Security для таблицы storage.objects
+    ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+END
+$$;
+
+DO $$
+BEGIN
     -- Политика: Разрешить аутентифицированным пользователям читать вложения чата
     DROP POLICY IF EXISTS "Allow authenticated users to read chat attachments" ON storage.objects;
     CREATE POLICY "Allow authenticated users to read chat attachments"
