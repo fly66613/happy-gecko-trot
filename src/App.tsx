@@ -22,7 +22,8 @@ import ProjectDetailsPage from "./pages/ProjectDetailsPage";
 import UsersPage from "./pages/UsersPage";
 import MessengerPage from "./pages/MessengerPage";
 import { UnreadMessagesProvider } from "./components/UnreadMessagesProvider";
-import { supabase } from "./lib/supabase"; // Импортируем supabase
+import { supabase } from "./lib/supabase";
+import AdminToolsPage from "./pages/AdminToolsPage"; // Импорт новой страницы
 
 const queryClient = new QueryClient();
 
@@ -114,6 +115,7 @@ const AppContent = () => {
             <Route path="users" element={<UsersPage />} />
             <Route path="messenger" element={<MessengerPage />} />
             <Route path="settings" element={<SettingsPage />} />
+            <Route path="admin-tools" element={<AdminToolsPage />} /> {/* НОВЫЙ МАРШРУТ */}
           </Route>
         </Route>
 

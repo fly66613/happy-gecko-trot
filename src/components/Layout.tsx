@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { LayoutDashboard, LogOut, Settings, User as UserIcon, FolderOpen, Users, MessageSquare } from "lucide-react";
+import { LayoutDashboard, LogOut, Settings, User as UserIcon, FolderOpen, Users, MessageSquare, Hammer } from "lucide-react"; // Добавлен Hammer
 import { cn } from "@/lib/utils";
 import { useAuth } from "./Auth";
 import { Button } from "./ui/button";
@@ -65,6 +65,15 @@ export function Layout() {
               <span className="ml-1 h-2 w-2 rounded-full bg-red-600" />
             )}
           </NavLink>
+          {profile?.is_admin && ( // Условное отображение для администраторов
+            <NavLink
+              to="/admin-tools"
+              className={({ isActive }) => cn("flex items-center gap-2 transition-colors hover:text-foreground", isActive ? "text-foreground font-semibold" : "text-muted-foreground")}
+            >
+              <Hammer className="h-5 w-5" />
+              <span>Админ-панель</span>
+            </NavLink>
+          )}
         </nav>
         <div className="ml-auto flex items-center gap-2">
           {authLoading ? (

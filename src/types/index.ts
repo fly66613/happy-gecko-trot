@@ -64,6 +64,7 @@ export interface Profile {
   } | null;
   theme_color?: string | null; // Новое поле для выбора цветовой темы
   email?: string | null; // Добавлено новое поле для email
+  is_admin?: boolean | null; // НОВОЕ ПОЛЕ ДЛЯ АДМИНА
 }
 
 export interface Message {
