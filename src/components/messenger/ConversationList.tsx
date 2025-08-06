@@ -6,8 +6,8 @@ import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDistanceToNowStrict, parseISO } from 'date-fns';
 import { ru } from 'date-fns/locale';
-import { useAuth } from '@/components/Auth'; // Импорт useAuth
-import { useUnreadMessages } from '@/components/UnreadMessagesProvider'; // Импорт useUnreadMessages
+import { useAuth } from '@/components/Auth';
+import { useUnreadMessages } from '@/components/UnreadMessagesProvider';
 
 interface ConversationListProps {
   conversations: Conversation[];
@@ -88,7 +88,9 @@ export function ConversationList({
                 )}
               </div>
               <p className="text-sm text-muted-foreground truncate">
-                {formatDistanceToNowStrict(parseISO(conv.last_message_at), { addSuffix: true, locale: ru })}
+                {isDirectChat && isOnline
+                  ? "Онлайн"
+                  : formatDistanceToNowStrict(parseISO(conv.last_message_at), { addSuffix: true, locale: ru })}
               </p>
             </div>
           </div>
