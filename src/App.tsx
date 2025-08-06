@@ -13,7 +13,8 @@ import SignUpPage from "./pages/SignUpPage";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import SettingsPage from "./pages/SettingsPage";
 import { CategoryProvider } from "./components/CategoryProvider";
-import { ProjectProvider } from "./components/ProjectProvider";
+import { ProjectProvider }
+ from "./components/ProjectProvider";
 import { useEffect } from "react";
 import { requestNotificationPermissions } from "./utils/notifications";
 import ProjectsPage from "./pages/ProjectsPage";
@@ -87,26 +88,6 @@ const AppContent = () => {
   useEffect(() => {
     requestNotificationPermissions();
   }, []);
-
-  // ВРЕМЕННЫЙ СЛУШАТЕЛЬ ДЛЯ ДИАГНОСТИКИ REALTIME
-  useEffect(() => {
-    console.log("App.tsx: Setting up temporary Realtime listener for messages.");
-    const channel = supabase
-      .channel('temp_messages_listener')
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'messages' },
-        (payload) => {
-          console.log('App.tsx: TEMPORARY REALTIME LISTENER RECEIVED MESSAGE INSERT:', payload);
-        }
-      )
-      .subscribe();
-
-    return () => {
-      console.log("App.tsx: Unsubscribing temporary Realtime listener.");
-      supabase.removeChannel(channel);
-    };
-  }, []); // Пустой массив зависимостей, чтобы слушатель подписывался только один раз
 
   return (
     <>
