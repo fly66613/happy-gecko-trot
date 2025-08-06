@@ -19,8 +19,9 @@ import { requestNotificationPermissions } from "./utils/notifications";
 import ProjectsPage from "./pages/ProjectsPage";
 import ProjectDetailsPage from "./pages/ProjectDetailsPage";
 import UsersPage from "./pages/UsersPage";
-import MessengerPage from "./pages/MessengerPage"; // Изменено с ChatPage на MessengerPage
+import MessengerPage from "./pages/MessengerPage";
 import { UnreadMessagesProvider } from "./components/UnreadMessagesProvider";
+import { supabase } from "./lib/supabase"; // Импортируем supabase
 
 const queryClient = new QueryClient();
 
@@ -87,6 +88,26 @@ const AppContent = () => {
     requestNotificationPermissions();
   }, []);
 
+  // ВРЕМЕННЫЙ СЛУШАТЕЛЬ ДЛЯ ДИАГНОСТИКИ REALTIME
+  useEffect(() => {
+    console.log("App.tsx: Setting up temporary Realtime listener for messages.");
+    const channel = supabase
+      .channel('temp_messages_listener')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages' },
+        (payload) => {
+          console.log('App.tsx: TEMPORARY REALTIME LISTENER RECEIVED MESSAGE INSERT:', payload);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      console.log("App.tsx: Unsubscribing temporary Realtime listener.");
+      supabase.removeChannel(channel);
+    };
+  }, []); // Пустой массив зависимостей, чтобы слушатель подписывался только один раз
+
   return (
     <>
       <Toaster />
@@ -110,7 +131,7 @@ const AppContent = () => {
             <Route path="projects" element={<ProjectsPage />} />
             <Route path="projects/:projectId" element={<ProjectDetailsPage />} />
             <Route path="users" element={<UsersPage />} />
-            <Route path="messenger" element={<MessengerPage />} /> {/* Изменено с chat на messenger */}
+            <Route path="messenger" element={<MessengerPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
         </Route>
