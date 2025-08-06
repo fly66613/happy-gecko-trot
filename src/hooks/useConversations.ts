@@ -81,7 +81,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
         console.log(`useConversations (queryFn): Fetching last message for conversation ${conv.id}`);
         const { data: lastMessage, error: lastMessageError } = await supabase
           .from('messages')
-          .select('id, created_at')
+          .select('id, created_at, sender_id, content') // Добавил content для тоста
           .eq('conversation_id', conv.id)
           .order('created_at', { ascending: false })
           .limit(1)
@@ -129,7 +129,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
         }
         conv.unread_count = unreadCount;
         conv.last_message_at = lastMessage?.created_at || conv.created_at;
-        console.log(`useConversations (queryFn): Conversation ${conv.id} final unread_count: ${conv.unread_count}`); // НОВЫЙ ЛОГ
+        console.log(`useConversations (queryFn): Conversation ${conv.id} final unread_count: ${conv.unread_count}`);
         fetchedConversations.push(conv);
       }
 
@@ -142,7 +142,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
   });
 
   useEffect(() => {
-    console.log("useConversations useEffect triggered. User:", user?.id, "isMessengerPage:", isMessengerPage); // НОВЫЙ ЛОГ
+    console.log("useConversations useEffect triggered. User:", user?.id, "isMessengerPage:", isMessengerPage);
     if (!user) {
       console.log("useConversations (useEffect realtime): User not authenticated. Unsubscribing from channel.");
       if (channelRef.current) {
@@ -180,7 +180,8 @@ export const useConversations = (isMessengerPage: boolean = false) => {
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages' },
         async (payload) => {
-          console.log('Realtime: NEW MESSAGE INSERTED EVENT RECEIVED:', payload); // НОВЫЙ ЛОГ
+          console.log('Realtime: NEW MESSAGE INSERTED EVENT RECEIVED:', payload);
+          // Invalidate queries to re-fetch conversations and update unread counts
           queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
 
           // Check if the message is from another user and we are not on the messenger page
@@ -342,7 +343,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
         console.error('markConversationAsRead: Ошибка при отметке беседы как прочитанной:', error);
       } else {
         console.log(`markConversationAsRead: Successfully updated last_read_message_id for conv ${conversationId}. Invalidating queries.`);
-        queryClient.invalidateQueries({ queryKey: ['conversations', user.id] }); // Принудительная инвалидация
+        queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
       }
     } catch (err) {
       console.error('markConversationAsRead: Исключение при отметке беседы как прочитанной:', err);
@@ -391,9 +392,9 @@ export const useConversations = (isMessengerPage: boolean = false) => {
     isLoading,
     error,
     createDirectConversation,
-    isCreatingDirectConversation: false, // Добавлено для совместимости, если нужно
+    isCreatingDirectConversation: false,
     createGroupConversation,
-    isCreatingGroupConversation: false, // Добавлено для совместимости, если нужно
+    isCreatingGroupConversation: false,
     markConversationAsRead,
     deleteConversation,
     totalUnreadCount,
