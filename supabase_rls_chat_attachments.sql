@@ -1,3 +1,5 @@
+SET ROLE supabase_storage_admin;
+
 DO $$
 BEGIN
     -- Создать бакет 'chat-attachments' если он еще не существует
@@ -48,3 +50,5 @@ BEGIN
     );
 END
 $$;
+
+RESET ROLE;
