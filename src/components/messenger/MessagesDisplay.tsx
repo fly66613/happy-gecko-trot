@@ -207,11 +207,11 @@ export function MessagesDisplay({
                     <p className="text-sm break-words">{message.content}</p>
                     {message.file_url && message.file_name && (
                       isImageFile(message.file_name) ? (
-                        <div className="mt-1 max-w-[250px] rounded-md overflow-hidden border-none"> {/* Добавлен border-none */}
+                        <div className="mt-1 max-w-[250px] rounded-md overflow-hidden">
                           <img
                             src={message.file_url}
                             alt={message.file_name}
-                            className="w-full h-auto object-cover cursor-pointer"
+                            className="w-full h-auto object-cover cursor-pointer border-0" // Добавлен border-0
                             onClick={(e) => handleDownload(e, message.file_url!, message.file_name!)}
                           />
                         </div>
