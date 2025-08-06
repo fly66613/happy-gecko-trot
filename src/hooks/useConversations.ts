@@ -19,6 +19,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
         return [];
       }
 
+      console.log("useConversations (queryFn): Fetching participant entries for user:", user.id);
       const { data: participantEntries, error: participantsError } = await supabase
         .from('conversation_participants')
         .select('conversation_id, last_read_message_id')
@@ -36,6 +37,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
         return [];
       }
 
+      console.log("useConversations (queryFn): Fetching conversations data for IDs:", conversationIds);
       const { data: conversationsData, error: conversationsError } = await supabase
         .from('conversations')
         .select('*')
@@ -50,6 +52,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
       const fetchedConversations: Conversation[] = [];
 
       for (const conv of conversationsData) {
+        console.log(`useConversations (queryFn): Processing conversation ${conv.id}`);
         const { data: allParticipants, error: allParticipantsError } = await supabase
           .from('conversation_participants')
           .select('*, profiles(id, first_name, last_name, avatar_url)')
@@ -75,6 +78,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
           conv.display_avatar_url = null;
         }
 
+        console.log(`useConversations (queryFn): Fetching last message for conversation ${conv.id}`);
         const { data: lastMessage, error: lastMessageError } = await supabase
           .from('messages')
           .select('id, created_at')
@@ -94,6 +98,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
             let lastReadMessageCreatedAt = '1970-01-01T00:00:00Z'; // Default to epoch if no message read
 
             if (lastReadMessageId) {
+                console.log(`useConversations (queryFn): Fetching created_at for last read message ID: ${lastReadMessageId}`);
                 const { data: readMessageData, error: readMessageError } = await supabase
                     .from('messages')
                     .select('created_at')
@@ -107,6 +112,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
             }
             console.log(`useConversations (queryFn): Conversation ${conv.id}, lastReadMessageId: ${lastReadMessageId}, lastReadMessageCreatedAt: ${lastReadMessageCreatedAt}`);
 
+            console.log(`useConversations (queryFn): Counting unread messages for conversation ${conv.id} since ${lastReadMessageCreatedAt}`);
             const { data: unreadMessages, error: unreadError } = await supabase
                 .from('messages')
                 .select('id')
@@ -386,7 +392,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
     createDirectConversation,
     createGroupConversation,
     markConversationAsRead,
-    deleteConversation, // Добавлена новая функция
+    deleteConversation,
     totalUnreadCount,
   };
 };
