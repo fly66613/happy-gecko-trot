@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useCallback } from 'react';
+import React, { useRef, useEffect, useCallback, useLayoutEffect } from 'react';
 import { Message, ConversationParticipant } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { User as UserIcon, Pencil, Trash2, EyeOff, CheckCheck, Paperclip } from 'lucide-react';
@@ -25,6 +25,7 @@ interface MessagesDisplayProps {
   onSelectMessage: (messageId: string) => void;
   onStartSelection: (messageId: string) => void;
   onEditMessage: (message: Message) => void;
+  conversationId: string | null; // Добавлено новое свойство
 }
 
 // Вспомогательная функция для определения, является ли файл изображением
@@ -48,6 +49,7 @@ export function MessagesDisplay({
   onSelectMessage,
   onStartSelection,
   onEditMessage,
+  conversationId, // Получаем новое свойство
 }: MessagesDisplayProps) {
   const { user } = useAuth();
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -57,9 +59,17 @@ export function MessagesDisplay({
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
+  // Прокрутка к концу при изменении сообщений (новые сообщения)
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  // Прокрутка к концу при смене беседы (первоначальная загрузка)
+  useLayoutEffect(() => {
+    if (!isLoading) {
+      scrollToBottom();
+    }
+  }, [conversationId, isLoading]);
 
   useEffect(() => {
     if (lastMessageRef.current && messages.length > 0 && user) {
