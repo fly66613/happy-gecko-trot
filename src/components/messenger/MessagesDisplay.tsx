@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useCallback } from 'react';
+import React, { useRef, useEffect, useCallback, useLayoutEffect } from 'react';
 import { Message, ConversationParticipant } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { User as UserIcon, Pencil, Trash2, EyeOff, CheckCheck, Paperclip } from 'lucide-react';
@@ -57,7 +57,8 @@ export function MessagesDisplay({
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  useEffect(() => {
+  // Используем useLayoutEffect для прокрутки, чтобы гарантировать, что DOM обновлен
+  useLayoutEffect(() => {
     scrollToBottom();
   }, [messages]);
 
@@ -207,7 +208,7 @@ export function MessagesDisplay({
                     <p className="text-sm break-words">{message.content}</p>
                     {message.file_url && message.file_name && (
                       isImageFile(message.file_name) ? (
-                        <div className="mt-1 max-w-[250px] rounded-md overflow-hidden">
+                        <div className="mt-1 max-w-[250px] rounded-md overflow-hidden border-0 shadow-none"> {/* Добавлены border-0 и shadow-none */}
                           <img
                             src={message.file_url}
                             alt={message.file_name}
