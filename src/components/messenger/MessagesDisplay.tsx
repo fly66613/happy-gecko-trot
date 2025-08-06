@@ -150,7 +150,7 @@ export function MessagesDisplay({
               )}
               <div
                 className={cn(
-                  "flex items-start gap-2 group relative py-1",
+                  "flex items-end gap-2 group relative py-1", // items-end для выравнивания по нижнему краю
                   isMyMessage ? "justify-end" : "justify-start",
                   selectionMode && "cursor-pointer"
                 )}
@@ -165,24 +165,9 @@ export function MessagesDisplay({
                   onStartSelection(message.id);
                 }}
               >
-                {/* Checkbox для режима выбора */}
-                {selectionMode && (
-                  <div className={cn(
-                    "flex items-center justify-center h-7 w-7 flex-shrink-0", // flex-shrink-0 чтобы не сжимался
-                    isMyMessage ? "order-1" : "order-3" // Порядок: слева для моих, справа для чужих
-                  )}
-                  onClick={(e) => e.stopPropagation()} // Остановка распространения события
-                  >
-                    <Checkbox
-                      id={`msg-select-${message.id}`}
-                      checked={isSelected}
-                      onCheckedChange={() => onSelectMessage(message.id)}
-                    />
-                  </div>
-                )}
-
+                {/* Аватар для сообщений других пользователей */}
                 {!isMyMessage && (
-                  <Avatar className={cn(selectionMode ? "order-2" : "order-1", "h-7 w-7 flex-shrink-0")}>
+                  <Avatar className="h-7 w-7 flex-shrink-0">
                     {senderAvatar ? (
                       <AvatarImage src={senderAvatar} alt={senderName} />
                     ) : (
@@ -192,66 +177,87 @@ export function MessagesDisplay({
                     )}
                   </Avatar>
                 )}
-                <div
-                  className={cn(
-                    "flex flex-col max-w-[70%] order-2", // Всегда order-2 для контента сообщения
-                    isMyMessage ? "items-end" : "items-start"
-                  )}
-                >
-                  <span className="text-xs text-muted-foreground mb-0.5">
-                    {isMyMessage ? "Вы" : senderName} &bull; {format(new Date(message.created_at), "HH:mm", { locale: ru })}
-                  </span>
+
+                {/* Контейнер для содержимого сообщения и чекбокса */}
+                <div className={cn(
+                  "flex items-end gap-1", // Выравнивание по нижнему краю, небольшой отступ между сообщением и чекбоксом
+                  isMyMessage ? "flex-row" : "flex-row" // Порядок элементов: сообщение, затем чекбокс
+                )}>
                   <div
                     className={cn(
-                      "rounded-lg px-3 py-1.5 relative",
-                      isMyMessage
-                        ? "bg-primary text-primary-foreground rounded-br-none"
-                        : "bg-muted text-muted-foreground rounded-bl-none",
-                      isSelected && "border-2 border-primary bg-primary/20 dark:bg-primary/30"
+                      "flex flex-col max-w-[70%]",
+                      isMyMessage ? "items-end" : "items-start"
                     )}
                   >
-                    <p className="text-sm break-words">{message.content}</p>
-                    {isMyMessage && isRead && conversationType === 'direct' && (
-                      <div className="absolute bottom-0.5 right-1.5 text-primary-foreground/80">
-                        <CheckCheck className="h-3 w-3" />
-                      </div>
-                    )}
-                    {!selectionMode && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className={cn(
-                              "absolute top-0.5 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6",
-                              isMyMessage ? "-left-7" : "-right-7"
+                    <span className="text-xs text-muted-foreground mb-0.5">
+                      {isMyMessage ? "Вы" : senderName} &bull; {format(new Date(message.created_at), "HH:mm", { locale: ru })}
+                    </span>
+                    <div
+                      className={cn(
+                        "rounded-lg px-3 py-1.5 relative",
+                        isMyMessage
+                          ? "bg-primary text-primary-foreground rounded-br-none"
+                          : "bg-muted text-muted-foreground rounded-bl-none",
+                        isSelected && "border-2 border-primary bg-primary/20 dark:bg-primary/30"
+                      )}
+                    >
+                      <p className="text-sm break-words">{message.content}</p>
+                      {isMyMessage && isRead && conversationType === 'direct' && (
+                        <div className="absolute bottom-0.5 right-1.5 text-primary-foreground/80">
+                          <CheckCheck className="h-3 w-3" />
+                        </div>
+                      )}
+                      {!selectionMode && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className={cn(
+                                "absolute top-0.5 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6",
+                                isMyMessage ? "-left-7" : "-right-7"
+                              )}
+                            >
+                              <MoreHorizontal className="h-3 w-3" />
+                              <span className="sr-only">Действия с сообщением</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align={isMyMessage ? "end" : "start"} side="top">
+                            <DropdownMenuItem onClick={() => onDeleteForSelf([message.id])}>
+                              <EyeOff className="mr-2 h-4 w-4" />
+                              Удалить для меня
+                            </DropdownMenuItem>
+                            {isMyMessage && (
+                              <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={() => onDeleteForAll([message.id])} className="text-red-600 focus:text-red-600">
+                                  <Trash2 className="mr-2 h-4 w-4" />
+                                  Удалить для всех
+                                </DropdownMenuItem>
+                              </>
                             )}
-                          >
-                            <MoreHorizontal className="h-3 w-3" />
-                            <span className="sr-only">Действия с сообщением</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align={isMyMessage ? "end" : "start"} side="top">
-                          <DropdownMenuItem onClick={() => onDeleteForSelf([message.id])}>
-                            <EyeOff className="mr-2 h-4 w-4" />
-                            Удалить для меня
-                          </DropdownMenuItem>
-                          {isMyMessage && (
-                            <>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => onDeleteForAll([message.id])} className="text-red-600 focus:text-red-600">
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                Удалить для всех
-                              </DropdownMenuItem>
-                            </>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+                    </div>
                   </div>
+
+                  {/* Чекбокс для режима выбора - всегда справа от сообщения */}
+                  {selectionMode && (
+                    <div className="flex items-center justify-center h-7 w-7 flex-shrink-0"
+                         onClick={(e) => e.stopPropagation()}>
+                      <Checkbox
+                        id={`msg-select-${message.id}`}
+                        checked={isSelected}
+                        onCheckedChange={() => onSelectMessage(message.id)}
+                      />
+                    </div>
+                  )}
                 </div>
+
+                {/* Аватар для моих сообщений */}
                 {isMyMessage && (
-                  <Avatar className={cn(selectionMode ? "order-3" : "order-2", "h-7 w-7 flex-shrink-0")}>
+                  <Avatar className="h-7 w-7 flex-shrink-0">
                     {senderAvatar ? (
                       <AvatarImage src={senderAvatar} alt={senderName} />
                     ) : (
