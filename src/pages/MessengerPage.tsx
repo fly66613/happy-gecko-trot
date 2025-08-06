@@ -43,16 +43,15 @@ export default function MessengerPage() {
   } = useMessages(selectedConversationId);
 
   useEffect(() => {
-    if (!isLoadingConversations && conversations.length > 0 && !selectedConversationId) {
-      const generalChat = conversations.find(conv => conv.id === '00000000-0000-0000-0000-000000000000');
-      if (generalChat) {
-        setSelectedConversationId(generalChat.id);
-      } else {
-        setSelectedConversationId(conversations[0].id);
-      }
-    } else if (!isLoadingConversations && conversations.length === 0 && selectedConversationId) {
+    // Если бесед нет, или выбранная беседа больше не существует, сбрасываем выбор
+    if (!isLoadingConversations && selectedConversationId && !conversations.some(c => c.id === selectedConversationId)) {
       setSelectedConversationId(null);
     }
+    // Если бесед нет вообще, убеждаемся, что ничего не выбрано
+    if (!isLoadingConversations && conversations.length === 0 && selectedConversationId) {
+      setSelectedConversationId(null);
+    }
+    // Удалена логика автоматического выбора первой беседы при загрузке
   }, [conversations, isLoadingConversations, selectedConversationId]);
 
   useEffect(() => {
@@ -87,9 +86,10 @@ export default function MessengerPage() {
     setIsDeleteDialogOpen(true);
   };
 
-  const confirmDeleteConversation = () => {
+  const confirmDeleteConversation = async () => {
     if (conversationToDeleteId) {
-      deleteConversation(conversationToDeleteId);
+      await deleteConversation(conversationToDeleteId);
+      setSelectedConversationId(null); // Сбрасываем выбранную беседу после удаления
       setConversationToDeleteId(null);
       setIsDeleteDialogOpen(false);
     }
@@ -127,23 +127,31 @@ export default function MessengerPage() {
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={isMobile ? 70 : 75}>
-          <div className="flex flex-col bg-background h-full"> {/* Убрал h-full, так как ResizablePanel уже управляет высотой */}
+          <div className="flex flex-col bg-background h-full">
             <ConversationHeader
               conversation={selectedConversation}
               isLoading={isLoadingConversations}
               onDeleteConversation={handleDeleteConversationClick}
             />
             {messagesError && <div className="text-red-500 p-4">{messagesError}</div>}
-            <MessagesDisplay
-              messages={messages}
-              isLoading={isLoadingMessages}
-              onDeleteForSelf={deleteMessageForSelf}
-              onDeleteForAll={deleteMessageForAll}
-              onMarkAsRead={handleMarkMessageAsRead}
-              participants={participants}
-              conversationType={selectedConversation?.type || 'direct'}
-            />
-            <MessageInput onSendMessage={sendMessage} isSending={isLoadingMessages} />
+            {selectedConversationId ? (
+              <>
+                <MessagesDisplay
+                  messages={messages}
+                  isLoading={isLoadingMessages}
+                  onDeleteForSelf={deleteMessageForSelf}
+                  onDeleteForAll={deleteMessageForAll}
+                  onMarkAsRead={handleMarkMessageAsRead}
+                  participants={participants}
+                  conversationType={selectedConversation?.type || 'direct'}
+                />
+                <MessageInput onSendMessage={sendMessage} isSending={isLoadingMessages} />
+              </>
+            ) : (
+              <div className="flex-1 flex items-center justify-center text-muted-foreground text-center p-4">
+                Выберите беседу или создайте новую, чтобы начать общение.
+              </div>
+            )}
           </div>
         </ResizablePanel>
       </ResizablePanelGroup>
