@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useCallback } from 'react';
 import { Message, ConversationParticipant } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { User as UserIcon, Pencil, Trash2, EyeOff, CheckCheck, Paperclip } from 'lucide-react'; // Добавлен Paperclip
+import { User as UserIcon, Pencil, Trash2, EyeOff, CheckCheck, Paperclip } from 'lucide-react';
 import { format, parseISO, isSameDay, isToday, isYesterday } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -9,7 +9,7 @@ import { useAuth } from '@/components/Auth';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { downloadFile } from '@/utils/file'; // Импорт утилиты для скачивания
+import { downloadFile } from '@/utils/file';
 
 interface MessagesDisplayProps {
   messages: Message[];
@@ -26,6 +26,13 @@ interface MessagesDisplayProps {
   onStartSelection: (messageId: string) => void;
   onEditMessage: (message: Message) => void;
 }
+
+// Вспомогательная функция для определения, является ли файл изображением
+const isImageFile = (fileName: string) => {
+  const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.svg'];
+  const lowerCaseFileName = fileName.toLowerCase();
+  return imageExtensions.some(ext => lowerCaseFileName.endsWith(ext));
+};
 
 export function MessagesDisplay({
   messages,
@@ -199,19 +206,30 @@ export function MessagesDisplay({
                   >
                     <p className="text-sm break-words">{message.content}</p>
                     {message.file_url && message.file_name && (
-                      <a
-                        href={message.file_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={cn(
-                          "flex items-center gap-1 text-xs mt-1 p-1 rounded-md",
-                          isMyMessage ? "bg-primary-foreground/20 hover:bg-primary-foreground/30" : "bg-background/50 hover:bg-background/70"
-                        )}
-                        onClick={(e) => handleDownload(e, message.file_url!, message.file_name!)}
-                      >
-                        <Paperclip className="h-3 w-3" />
-                        <span className="truncate">{message.file_name}</span>
-                      </a>
+                      isImageFile(message.file_name) ? (
+                        <div className="mt-1 max-w-[250px] rounded-md overflow-hidden">
+                          <img
+                            src={message.file_url}
+                            alt={message.file_name}
+                            className="w-full h-auto object-cover cursor-pointer"
+                            onClick={(e) => handleDownload(e, message.file_url!, message.file_name!)}
+                          />
+                        </div>
+                      ) : (
+                        <a
+                          href={message.file_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={cn(
+                            "flex items-center gap-1 text-xs mt-1 p-1 rounded-md",
+                            isMyMessage ? "bg-primary-foreground/20 hover:bg-primary-foreground/30" : "bg-background/50 hover:bg-background/70"
+                          )}
+                          onClick={(e) => handleDownload(e, message.file_url!, message.file_name!)}
+                        >
+                          <Paperclip className="h-3 w-3" />
+                          <span className="truncate">{message.file_name}</span>
+                        </a>
+                      )
                     )}
                     {isMyMessage && isRead && conversationType === 'direct' && (
                       <div className="absolute bottom-0.5 right-1.5 text-primary-foreground/80">
