@@ -231,6 +231,7 @@ export default function MessengerPage() {
                   onSelectMessage={handleSelectMessage}
                   onStartSelection={handleStartSelection}
                   onEditMessage={handleEditMessage}
+                  selectedConversationId={selectedConversationId} // Передаем selectedConversationId
                 />
                 <MessageInput
                   onSendMessage={sendMessage}

@@ -19,12 +19,13 @@ interface MessagesDisplayProps {
   onMarkAsRead: (messageId: string) => void;
   participants: ConversationParticipant[];
   conversationType: 'direct' | 'group';
-  className?: string; // This className will be applied to the outermost div
+  className?: string;
   selectedMessageIds: string[];
   selectionMode: boolean;
   onSelectMessage: (messageId: string) => void;
   onStartSelection: (messageId: string) => void;
   onEditMessage: (message: Message) => void;
+  selectedConversationId: string | null; // Добавлено для триггера прокрутки
 }
 
 // Вспомогательная функция для определения, является ли файл изображением
@@ -42,28 +43,29 @@ export function MessagesDisplay({
   onMarkAsRead,
   participants,
   conversationType,
-  className, // This className will be applied to the outermost div
+  className,
   selectedMessageIds,
   selectionMode,
   onSelectMessage,
   onStartSelection,
   onEditMessage,
+  selectedConversationId, // Принимаем пропс
 }: MessagesDisplayProps) {
   const { user } = useAuth();
-  const messagesContainerRef = useRef<HTMLDivElement>(null); // Renamed for clarity
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const lastMessageRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = useCallback(() => {
     if (messagesContainerRef.current) {
       messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
-      // Using scrollTop directly for immediate effect, behavior: "smooth" can be added back if desired after fixing the core issue
     }
   }, []);
 
-  // This effect should handle initial scroll when conversation changes or messages load
+  // Используем useLayoutEffect для прокрутки, чтобы гарантировать, что DOM обновлен
+  // Добавлена зависимость selectedConversationId для прокрутки при смене чата
   useLayoutEffect(() => {
     scrollToBottom();
-  }, [messages, scrollToBottom]); // Added scrollToBottom to dependencies for useCallback
+  }, [messages, scrollToBottom, selectedConversationId]);
 
   useEffect(() => {
     if (lastMessageRef.current && messages.length > 0 && user) {
@@ -121,7 +123,7 @@ export function MessagesDisplay({
   let lastDate: string | null = null;
 
   return (
-    <div className={cn("p-3 space-y-2 overflow-y-auto", className)} ref={messagesContainerRef}> {/* Outer div is now the scrollable one */}
+    <div className={cn("p-3 space-y-2 overflow-y-auto", className)} ref={messagesContainerRef}>
       {messages.length === 0 && (
         <div className="flex items-center justify-center h-full">
           <p className="text-muted-foreground text-sm">Начните общение! Сообщений пока нет.</p>
@@ -211,14 +213,14 @@ export function MessagesDisplay({
                   {message.file_url && message.file_name && (
                     isImageFile(message.file_name) ? (
                       <div 
-                        className="mt-1 max-w-[250px] rounded-md overflow-hidden" 
-                        style={{ border: 'none !important', boxShadow: 'none !important', outline: 'none !important', ring: 'none !important' }} // Принудительное удаление рамки и тени
+                        className="mt-1 max-w-[250px] rounded-md overflow-hidden !border-0 !shadow-none" 
+                        style={{ border: '0px !important', boxShadow: 'none !important', outline: 'none !important' }}
                       >
                         <img
                           src={message.file_url}
                           alt={message.file_name}
-                          className="w-full h-auto object-cover cursor-pointer"
-                          style={{ border: 'none !important', outline: 'none !important', boxShadow: 'none !important', ring: 'none !important' }} // Принудительное удаление рамки
+                          className="w-full h-auto object-cover cursor-pointer !border-0"
+                          style={{ border: '0px !important', outline: 'none !important', boxShadow: 'none !important' }}
                           onClick={(e) => handleDownload(e, message.file_url!, message.file_name!)}
                         />
                       </div>
@@ -292,7 +294,7 @@ export function MessagesDisplay({
           </React.Fragment>
         );
       })}
-      {/* messagesEndRef is now implicitly at the end of the scrollable content */}
+      <div ref={lastMessageRef} /> {/* Используем lastMessageRef для прокрутки */}
     </div>
   );
 }
