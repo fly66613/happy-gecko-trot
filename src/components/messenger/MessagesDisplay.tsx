@@ -170,7 +170,9 @@ export function MessagesDisplay({
                   <div className={cn(
                     "absolute top-1/2 -translate-y-1/2 z-10",
                     isMyMessage ? "left-2" : "right-2" // Позиция в зависимости от отправителя
-                  )}>
+                  )}
+                  onClick={(e) => e.stopPropagation()} // Остановка распространения события
+                  >
                     <Checkbox
                       id={`msg-select-${message.id}`}
                       checked={isSelected}
