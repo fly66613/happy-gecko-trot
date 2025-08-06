@@ -207,7 +207,7 @@ export function MessagesDisplay({
                     <p className="text-sm break-words">{message.content}</p>
                     {message.file_url && message.file_name && (
                       isImageFile(message.file_name) ? (
-                        <div className="mt-1 max-w-[250px] rounded-md overflow-hidden">
+                        <div className="mt-1 max-w-[250px] rounded-md overflow-hidden border-none"> {/* Добавлен border-none */}
                           <img
                             src={message.file_url}
                             alt={message.file_name}
