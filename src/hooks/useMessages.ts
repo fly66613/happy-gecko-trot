@@ -175,6 +175,39 @@ export const useMessages = (conversationId: string | null) => {
     }
   };
 
+  const updateMessage = async (messageId: string, newContent: string) => {
+    if (!user) {
+      showError('Вы не авторизованы для редактирования сообщений.');
+      return;
+    }
+    if (!newContent.trim()) {
+      showError('Сообщение не может быть пустым.');
+      return;
+    }
+
+    try {
+      const { data, error: updateError } = await supabase
+        .from('messages')
+        .update({ content: newContent.trim() })
+        .eq('id', messageId)
+        .eq('sender_id', user.id) // Убедимся, что редактируем только свои сообщения
+        .select('*, sender_profile:profiles(id, first_name, last_name, avatar_url)')
+        .single();
+
+      if (updateError) throw updateError;
+
+      if (data) {
+        setMessages((prev) =>
+          prev.map((msg) => (msg.id === data.id ? (data as Message) : msg))
+        );
+        showSuccess('Сообщение обновлено.');
+      }
+    } catch (err: any) {
+      console.error('Ошибка обновления сообщения:', err);
+      showError(err.message || 'Не удалось обновить сообщение.');
+    }
+  };
+
   const deleteMessageForSelf = async (messageIds: string[]) => {
     if (!user) {
       showError('Вы не авторизованы для удаления сообщений.');
@@ -243,5 +276,5 @@ export const useMessages = (conversationId: string | null) => {
     }
   };
 
-  return { messages, isLoading, error, sendMessage, deleteMessageForSelf, deleteMessageForAll, participants };
+  return { messages, isLoading, error, sendMessage, updateMessage, deleteMessageForSelf, deleteMessageForAll, participants };
 };

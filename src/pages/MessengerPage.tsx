@@ -22,12 +22,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useAuth } from '@/components/Auth'; // Импорт useAuth
+import { useAuth } from '@/components/Auth';
+import { Message } from '@/types'; // Импорт типа Message
 
 export default function MessengerPage() {
   const { conversations, isLoading: isLoadingConversations, markConversationAsRead, deleteConversation } = useConversations(true);
   const isMobile = useIsMobile();
-  const { user } = useAuth(); // Получаем текущего пользователя
+  const { user } = useAuth();
 
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [isNewConversationDialogOpen, setIsNewConversationDialogOpen] = useState(false);
@@ -36,12 +37,14 @@ export default function MessengerPage() {
   const [conversationToDeleteId, setConversationToDeleteId] = useState<string | null>(null);
   const [selectedMessageIds, setSelectedMessageIds] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
+  const [editingMessage, setEditingMessage] = useState<Message | null>(null); // Новое состояние для редактирования
 
   const {
     messages,
     isLoading: isLoadingMessages,
     error: messagesError,
     sendMessage,
+    updateMessage, // Получаем новую функцию
     deleteMessageForSelf,
     deleteMessageForAll,
     participants,
@@ -60,18 +63,17 @@ export default function MessengerPage() {
     if (selectedConversationId && messages.length > 0) {
       const selectedConv = conversations.find(c => c.id === selectedConversationId);
       const lastMessage = messages[messages.length - 1];
-      const currentUserParticipant = selectedConv?.participants?.find(p => p.user_id === user?.id); // Используем user?.id
+      const currentUserParticipant = selectedConv?.participants?.find(p => p.user_id === user?.id);
       if (selectedConv && lastMessage.sender_id !== currentUserParticipant?.user_id && lastMessage.id !== currentUserParticipant?.last_read_message_id) {
         markConversationAsRead(selectedConversationId, lastMessage.id);
       }
     }
-  }, [selectedConversationId, messages, conversations, markConversationAsRead, user]); // Добавлен user в зависимости
+  }, [selectedConversationId, messages, conversations, markConversationAsRead, user]);
 
   const selectedConversation = useMemo(() => {
     return conversations.find(conv => conv.id === selectedConversationId) || null;
   }, [conversations, selectedConversationId]);
 
-  // Новая логика для определения возможности удаления для всех
   const canDeleteForAll = useMemo(() => {
     if (!user || selectedMessageIds.length === 0) return false;
     return selectedMessageIds.every(id => messages.find(msg => msg.id === id)?.sender_id === user.id);
@@ -96,6 +98,7 @@ export default function MessengerPage() {
   const handleStartSelection = (messageId: string) => {
     setSelectionMode(true);
     setSelectedMessageIds([messageId]);
+    setEditingMessage(null); // Отменяем редактирование при начале выделения
   };
 
   const handleSelectMessage = (messageId: string) => {
@@ -125,10 +128,19 @@ export default function MessengerPage() {
   };
 
   const handleDeleteSelectedForAll = async () => {
-    if (selectedMessageIds.length > 0 && canDeleteForAll) { // Добавлена проверка canDeleteForAll
+    if (selectedMessageIds.length > 0 && canDeleteForAll) {
       setDialogType('messages');
       setIsDeleteDialogOpen(true);
     }
+  };
+
+  const handleEditMessage = (message: Message) => {
+    setEditingMessage(message);
+    handleCancelSelection(); // Отменяем режим выделения при начале редактирования
+  };
+
+  const handleCancelEdit = () => {
+    setEditingMessage(null);
   };
 
   const confirmDeletion = async () => {
@@ -185,7 +197,7 @@ export default function MessengerPage() {
                     <EyeOff className="mr-2 h-4 w-4" />
                     Удалить для меня
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={handleDeleteSelectedForAll} disabled={!canDeleteForAll}> {/* Применено отключение */}
+                  <Button variant="ghost" size="sm" onClick={handleDeleteSelectedForAll} disabled={!canDeleteForAll}>
                     <Trash2 className="mr-2 h-4 w-4" />
                     Удалить для всех
                   </Button>
@@ -218,8 +230,15 @@ export default function MessengerPage() {
                   selectionMode={selectionMode}
                   onSelectMessage={handleSelectMessage}
                   onStartSelection={handleStartSelection}
+                  onEditMessage={handleEditMessage} // Передаем функцию редактирования
                 />
-                <MessageInput onSendMessage={sendMessage} isSending={isLoadingMessages} />
+                <MessageInput
+                  onSendMessage={sendMessage}
+                  onUpdateMessage={updateMessage} // Передаем функцию обновления
+                  isSending={isLoadingMessages}
+                  editingMessage={editingMessage} // Передаем редактируемое сообщение
+                  onCancelEdit={handleCancelEdit} // Передаем функцию отмены редактирования
+                />
               </div>
             ) : (
               <div className="flex-1 flex items-center justify-center text-muted-foreground text-center p-4">
