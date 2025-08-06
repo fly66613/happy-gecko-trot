@@ -22,10 +22,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useAuth } from '@/components/Auth'; // Импорт useAuth
 
 export default function MessengerPage() {
   const { conversations, isLoading: isLoadingConversations, markConversationAsRead, deleteConversation } = useConversations(true);
   const isMobile = useIsMobile();
+  const { user } = useAuth(); // Получаем текущего пользователя
 
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [isNewConversationDialogOpen, setIsNewConversationDialogOpen] = useState(false);
@@ -58,16 +60,22 @@ export default function MessengerPage() {
     if (selectedConversationId && messages.length > 0) {
       const selectedConv = conversations.find(c => c.id === selectedConversationId);
       const lastMessage = messages[messages.length - 1];
-      const currentUserParticipant = selectedConv?.participants?.find(p => p.user_id === selectedConv.user_id);
+      const currentUserParticipant = selectedConv?.participants?.find(p => p.user_id === user?.id); // Используем user?.id
       if (selectedConv && lastMessage.sender_id !== currentUserParticipant?.user_id && lastMessage.id !== currentUserParticipant?.last_read_message_id) {
         markConversationAsRead(selectedConversationId, lastMessage.id);
       }
     }
-  }, [selectedConversationId, messages, conversations, markConversationAsRead]);
+  }, [selectedConversationId, messages, conversations, markConversationAsRead, user]); // Добавлен user в зависимости
 
   const selectedConversation = useMemo(() => {
     return conversations.find(conv => conv.id === selectedConversationId) || null;
   }, [conversations, selectedConversationId]);
+
+  // Новая логика для определения возможности удаления для всех
+  const canDeleteForAll = useMemo(() => {
+    if (!user || selectedMessageIds.length === 0) return false;
+    return selectedMessageIds.every(id => messages.find(msg => msg.id === id)?.sender_id === user.id);
+  }, [selectedMessageIds, messages, user]);
 
   const handleConversationCreated = (newConvId: string) => {
     setSelectedConversationId(newConvId);
@@ -117,7 +125,7 @@ export default function MessengerPage() {
   };
 
   const handleDeleteSelectedForAll = async () => {
-    if (selectedMessageIds.length > 0) {
+    if (selectedMessageIds.length > 0 && canDeleteForAll) { // Добавлена проверка canDeleteForAll
       setDialogType('messages');
       setIsDeleteDialogOpen(true);
     }
@@ -177,7 +185,7 @@ export default function MessengerPage() {
                     <EyeOff className="mr-2 h-4 w-4" />
                     Удалить для меня
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={handleDeleteSelectedForAll}>
+                  <Button variant="ghost" size="sm" onClick={handleDeleteSelectedForAll} disabled={!canDeleteForAll}> {/* Применено отключение */}
                     <Trash2 className="mr-2 h-4 w-4" />
                     Удалить для всех
                   </Button>
