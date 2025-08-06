@@ -175,55 +175,57 @@ export const useMessages = (conversationId: string | null) => {
     }
   };
 
-  const deleteMessageForSelf = async (messageId: string) => {
+  const deleteMessageForSelf = async (messageIds: string[]) => {
     if (!user) {
       showError('Вы не авторизованы для удаления сообщений.');
       return;
     }
     try {
-      const { data: currentMessage, error: fetchError } = await supabase
-        .from('messages')
-        .select('deleted_by_users')
-        .eq('id', messageId)
-        .single();
+      for (const messageId of messageIds) {
+        const { data: currentMessage, error: fetchError } = await supabase
+          .from('messages')
+          .select('deleted_by_users')
+          .eq('id', messageId)
+          .single();
 
-      if (fetchError) throw fetchError;
+        if (fetchError && fetchError.code !== 'PGRST116') throw fetchError;
 
-      const currentDeletedByUsers = currentMessage?.deleted_by_users || [];
-      if (currentDeletedByUsers.includes(user.id)) {
-        showSuccess('Сообщение уже удалено для вас.');
-        return;
+        const currentDeletedByUsers = currentMessage?.deleted_by_users || [];
+        if (currentDeletedByUsers.includes(user.id)) {
+          continue;
+        }
+
+        const newDeletedByUsers = [...currentDeletedByUsers, user.id];
+
+        const { error: updateError } = await supabase
+          .from('messages')
+          .update({ deleted_by_users: newDeletedByUsers })
+          .eq('id', messageId);
+
+        if (updateError) throw updateError;
       }
-
-      const newDeletedByUsers = [...currentDeletedByUsers, user.id];
-
-      const { error: updateError } = await supabase
-        .from('messages')
-        .update({ deleted_by_users: newDeletedByUsers })
-        .eq('id', messageId);
-
-      if (updateError) throw updateError;
-      showSuccess('Сообщение удалено для вас.');
+      showSuccess(`Сообщение${messageIds.length > 1 ? 'я' : ''} удалено для вас.`);
     } catch (err: any) {
       console.error('Ошибка удаления сообщения для себя:', err);
       showError(err.message || 'Не удалось удалить сообщение для себя.');
     }
   };
 
-  const deleteMessageForAll = async (messageId: string) => {
+  const deleteMessageForAll = async (messageIds: string[]) => {
     if (!user) {
       showError('Вы не авторизованы для удаления сообщений.');
       return;
     }
     try {
-      const { data: messageToDelete, error: fetchError } = await supabase
+      const { data: messagesToCheck, error: fetchError } = await supabase
         .from('messages')
-        .select('sender_id')
-        .eq('id', messageId)
-        .single();
+        .select('id, sender_id')
+        .in('id', messageIds);
 
       if (fetchError) throw fetchError;
-      if (!messageToDelete || messageToDelete.sender_id !== user.id) {
+
+      const nonOwnedMessages = messagesToCheck?.filter(msg => msg.sender_id !== user.id);
+      if (nonOwnedMessages && nonOwnedMessages.length > 0) {
         showError('Вы можете удалить для всех только свои сообщения.');
         return;
       }
@@ -231,17 +233,15 @@ export const useMessages = (conversationId: string | null) => {
       const { error: deleteError } = await supabase
         .from('messages')
         .delete()
-        .eq('id', messageId);
+        .in('id', messageIds);
 
       if (deleteError) throw deleteError;
-      showSuccess('Сообщение удалено для всех.');
+      showSuccess(`Сообщение${messageIds.length > 1 ? 'я' : ''} удалено для всех.`);
     } catch (err: any) {
       console.error('Ошибка удаления сообщения для всех:', err);
       showError(err.message || 'Не удалось удалить сообщение для всех.');
     }
   };
-
-  // Удалена функция markConversationAsRead из этого хука, так как она теперь централизована в useConversations
 
   return { messages, isLoading, error, sendMessage, deleteMessageForSelf, deleteMessageForAll, participants };
 };

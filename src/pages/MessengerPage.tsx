@@ -8,7 +8,7 @@ import { useConversations } from '@/hooks/useConversations';
 import { ConversationList } from '@/components/messenger/ConversationList';
 import { ConversationHeader } from '@/components/messenger/ConversationHeader';
 import { Button } from '@/components/ui/button';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, X, Trash2, EyeOff } from 'lucide-react';
 import { NewConversationDialog } from '@/components/messenger/NewConversationDialog';
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -30,7 +30,10 @@ export default function MessengerPage() {
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [isNewConversationDialogOpen, setIsNewConversationDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [dialogType, setDialogType] = useState<'conversation' | 'messages' | null>(null);
   const [conversationToDeleteId, setConversationToDeleteId] = useState<string | null>(null);
+  const [selectedMessageIds, setSelectedMessageIds] = useState<string[]>([]);
+  const [selectionMode, setSelectionMode] = useState(false);
 
   const {
     messages,
@@ -43,25 +46,20 @@ export default function MessengerPage() {
   } = useMessages(selectedConversationId);
 
   useEffect(() => {
-    // Если бесед нет, или выбранная беседа больше не существует, сбрасываем выбор
     if (!isLoadingConversations && selectedConversationId && !conversations.some(c => c.id === selectedConversationId)) {
       setSelectedConversationId(null);
     }
-    // Если бесед нет вообще, убеждаемся, что ничего не выбрано
     if (!isLoadingConversations && conversations.length === 0 && selectedConversationId) {
       setSelectedConversationId(null);
     }
-    // Удалена логика автоматического выбора первой беседы при загрузке
   }, [conversations, isLoadingConversations, selectedConversationId]);
 
   useEffect(() => {
     if (selectedConversationId && messages.length > 0) {
       const selectedConv = conversations.find(c => c.id === selectedConversationId);
       const lastMessage = messages[messages.length - 1];
-      // Проверяем, что последнее сообщение не от текущего пользователя и что оно еще не прочитано
       const currentUserParticipant = selectedConv?.participants?.find(p => p.user_id === selectedConv.user_id);
       if (selectedConv && lastMessage.sender_id !== currentUserParticipant?.user_id && lastMessage.id !== currentUserParticipant?.last_read_message_id) {
-        console.log(`MessengerPage: Marking conversation ${selectedConversationId} as read up to message ${lastMessage.id}`);
         markConversationAsRead(selectedConversationId, lastMessage.id);
       }
     }
@@ -83,16 +81,59 @@ export default function MessengerPage() {
 
   const handleDeleteConversationClick = (convId: string) => {
     setConversationToDeleteId(convId);
+    setDialogType('conversation');
     setIsDeleteDialogOpen(true);
   };
 
-  const confirmDeleteConversation = async () => {
-    if (conversationToDeleteId) {
-      await deleteConversation(conversationToDeleteId);
-      setSelectedConversationId(null); // Сбрасываем выбранную беседу после удаления
-      setConversationToDeleteId(null);
-      setIsDeleteDialogOpen(false);
+  const handleStartSelection = (messageId: string) => {
+    setSelectionMode(true);
+    setSelectedMessageIds([messageId]);
+  };
+
+  const handleSelectMessage = (messageId: string) => {
+    setSelectedMessageIds(prev => {
+      if (prev.includes(messageId)) {
+        const newSelection = prev.filter(id => id !== messageId);
+        if (newSelection.length === 0) {
+          setSelectionMode(false);
+        }
+        return newSelection;
+      } else {
+        return [...prev, messageId];
+      }
+    });
+  };
+
+  const handleCancelSelection = () => {
+    setSelectionMode(false);
+    setSelectedMessageIds([]);
+  };
+
+  const handleDeleteSelectedForSelf = async () => {
+    if (selectedMessageIds.length > 0) {
+      await deleteMessageForSelf(selectedMessageIds);
+      handleCancelSelection();
     }
+  };
+
+  const handleDeleteSelectedForAll = async () => {
+    if (selectedMessageIds.length > 0) {
+      setDialogType('messages');
+      setIsDeleteDialogOpen(true);
+    }
+  };
+
+  const confirmDeletion = async () => {
+    if (dialogType === 'conversation' && conversationToDeleteId) {
+      await deleteConversation(conversationToDeleteId);
+      setSelectedConversationId(null);
+      setConversationToDeleteId(null);
+    } else if (dialogType === 'messages' && selectedMessageIds.length > 0) {
+      await deleteMessageForAll(selectedMessageIds);
+      handleCancelSelection();
+    }
+    setIsDeleteDialogOpen(false);
+    setDialogType(null);
   };
 
   if (isLoadingConversations) {
@@ -128,14 +169,34 @@ export default function MessengerPage() {
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={isMobile ? 70 : 75}>
           <div className="flex flex-col bg-background h-full">
-            <ConversationHeader
-              conversation={selectedConversation}
-              isLoading={isLoadingConversations}
-              onDeleteConversation={handleDeleteConversationClick}
-            />
+            {selectionMode && selectedMessageIds.length > 0 ? (
+              <div className="flex items-center justify-between p-3 border-b bg-muted">
+                <span className="font-semibold text-sm">{selectedMessageIds.length} выбрано</span>
+                <div className="flex gap-2">
+                  <Button variant="ghost" size="sm" onClick={handleDeleteSelectedForSelf}>
+                    <EyeOff className="mr-2 h-4 w-4" />
+                    Удалить для меня
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={handleDeleteSelectedForAll}>
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Удалить для всех
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={handleCancelSelection}>
+                    <X className="h-4 w-4" />
+                    <span className="sr-only">Отмена</span>
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <ConversationHeader
+                conversation={selectedConversation}
+                isLoading={isLoadingConversations}
+                onDeleteConversation={handleDeleteConversationClick}
+              />
+            )}
             {messagesError && <div className="text-red-500 p-4">{messagesError}</div>}
             {selectedConversationId ? (
-              <div className="flex-1 flex flex-col min-h-0"> {/* Новый контейнер для сообщений и ввода */}
+              <div className="flex-1 flex flex-col min-h-0">
                 <MessagesDisplay
                   messages={messages}
                   isLoading={isLoadingMessages}
@@ -144,7 +205,11 @@ export default function MessengerPage() {
                   onMarkAsRead={handleMarkMessageAsRead}
                   participants={participants}
                   conversationType={selectedConversation?.type || 'direct'}
-                  className="flex-1 overflow-y-auto" // Переносим сюда
+                  className="flex-1 overflow-y-auto"
+                  selectedMessageIds={selectedMessageIds}
+                  selectionMode={selectionMode}
+                  onSelectMessage={handleSelectMessage}
+                  onStartSelection={handleStartSelection}
                 />
                 <MessageInput onSendMessage={sendMessage} isSending={isLoadingMessages} />
               </div>
@@ -166,17 +231,21 @@ export default function MessengerPage() {
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Подтвердите удаление беседы</AlertDialogTitle>
+            <AlertDialogTitle>
+              {dialogType === 'conversation' ? "Подтвердите удаление беседы" : "Подтвердите удаление сообщений"}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Вы уверены, что хотите удалить эту беседу? Это действие необратимо и удалит все сообщения для всех участников.
+              {dialogType === 'conversation'
+                ? "Вы уверены, что хотите удалить эту беседу? Это действие необратимо и удалит все сообщения для всех участников."
+                : `Вы уверены, что хотите удалить ${selectedMessageIds.length} выбранных сообщений для всех? Это действие необратимо.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel asChild>
-              <Button variant="ghost">Отмена</Button>
+              <Button variant="ghost" onClick={() => setIsDeleteDialogOpen(false)}>Отмена</Button>
             </AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDeleteConversation}>
-              Удалить
+            <AlertDialogAction onClick={confirmDeletion}>
+              {dialogType === 'conversation' ? "Удалить беседу" : "Удалить"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
