@@ -6,6 +6,10 @@ import { AlertCircle, CheckCircle, XCircle, RefreshCw, Database, HardDrive, User
 import { showError, showSuccess } from "@/utils/toast";
 import { useAuth } from "@/components/Auth";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UserManagement } from "@/components/admin/UserManagement";
+import { DatabaseStats } from "@/components/admin/DatabaseStats";
+import { StorageMonitor } from "@/components/admin/StorageMonitor";
+import { ActivityLog } from "@/components/admin/ActivityLog";
 
 interface CheckResult {
   status: 'success' | 'error' | 'loading';
@@ -62,7 +66,7 @@ export default function AdminToolsPage() {
     }
 
     // Helper to check table access and count
-    const checkTable = async (tableName: string, key: string, icon: React.ReactNode) => {
+    const checkTable = async (tableName: string, key: string) => {
       updateResult(key, { status: 'loading', message: `Проверка таблицы ${tableName}...` });
       try {
         const { count, error } = await supabase.from(tableName).select('*', { count: 'exact', head: true });
@@ -78,7 +82,6 @@ export default function AdminToolsPage() {
     const checkBucket = async (bucketName: string, key: string) => {
       updateResult(key, { status: 'loading', message: `Проверка хранилища ${bucketName}...` });
       try {
-        // Try to list files (even if empty) to check access
         const { data, error } = await supabase.storage.from(bucketName).list('', { limit: 1 });
         if (error) throw error;
         updateResult(key, { status: 'success', message: `Хранилище ${bucketName}: ОК`, details: `Доступно для администратора.` });
@@ -89,13 +92,13 @@ export default function AdminToolsPage() {
     };
 
     await Promise.all([
-      checkTable('profiles', 'profilesTable', <Users className="h-4 w-4" />),
-      checkTable('categories', 'categoriesTable', <Settings className="h-4 w-4" />),
-      checkTable('reminders', 'remindersTable', <ListTodo className="h-4 w-4" />),
-      checkTable('projects', 'projectsTable', <FolderOpen className="h-4 w-4" />),
-      checkTable('conversations', 'conversationsTable', <MessageSquare className="h-4 w-4" />),
-      checkTable('messages', 'messagesTable', <MessageSquare className="h-4 w-4" />),
-      checkTable('conversation_participants', 'conversationParticipantsTable', <Users className="h-4 w-4" />),
+      checkTable('profiles', 'profilesTable'),
+      checkTable('categories', 'categoriesTable'),
+      checkTable('reminders', 'remindersTable'),
+      checkTable('projects', 'projectsTable'),
+      checkTable('conversations', 'conversationsTable'),
+      checkTable('messages', 'messagesTable'),
+      checkTable('conversation_participants', 'conversationParticipantsTable'),
       checkBucket('avatars', 'avatarsBucket'),
       checkBucket('task-attachments', 'taskAttachmentsBucket'),
       checkBucket('chat-attachments', 'chatAttachmentsBucket'),
@@ -178,6 +181,15 @@ export default function AdminToolsPage() {
           </div>
         </CardContent>
       </Card>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <UserManagement />
+        <div className="space-y-6">
+          <DatabaseStats />
+          <StorageMonitor />
+          <ActivityLog />
+        </div>
+      </div>
     </div>
   );
 }
