@@ -54,7 +54,7 @@ export function MessagesDisplay({
   const lastMessageRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    messagesEndRef.current?.scrollIntoView({ behavior: "auto" }); // Изменено на "auto"
   };
 
   // Используем useLayoutEffect для прокрутки, чтобы гарантировать, что DOM обновлен
@@ -208,11 +208,15 @@ export function MessagesDisplay({
                     <p className="text-sm break-words">{message.content}</p>
                     {message.file_url && message.file_name && (
                       isImageFile(message.file_name) ? (
-                        <div className="mt-1 max-w-[250px] rounded-md overflow-hidden border-0 shadow-none"> {/* Добавлены border-0 и shadow-none */}
+                        <div 
+                          className="mt-1 max-w-[250px] rounded-md overflow-hidden" 
+                          style={{ border: 'none !important', boxShadow: 'none !important' }} // Принудительное удаление рамки и тени
+                        >
                           <img
                             src={message.file_url}
                             alt={message.file_name}
-                            className="w-full h-auto object-cover cursor-pointer border-0" // Добавлен border-0
+                            className="w-full h-auto object-cover cursor-pointer"
+                            style={{ border: 'none !important' }} // Принудительное удаление рамки
                             onClick={(e) => handleDownload(e, message.file_url!, message.file_name!)}
                           />
                         </div>
