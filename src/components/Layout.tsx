@@ -1,5 +1,3 @@
-"use client";
-
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { LayoutDashboard, LogOut, Settings, User as UserIcon, FolderOpen, Users, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -32,7 +30,7 @@ export function Layout() {
     : profile?.first_name || user?.email || "Пользователь";
 
   return (
-    <div className="flex h-screen w-full flex-col bg-muted/40"> {/* Изменено min-h-screen на h-screen */}
+    <div className="flex h-screen w-full flex-col bg-muted/40">
       <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6 py-2">
         <nav className="flex items-center gap-6 text-sm font-medium">
           <NavLink
@@ -64,9 +62,7 @@ export function Layout() {
             <MessageSquare className="h-5 w-5" />
             <span>Мессенджер</span>
             {unreadCount > 0 && (
-              <span className="ml-1 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-red-100 bg-red-600 rounded-full">
-                {unreadCount}
-              </span>
+              <span className="ml-1 h-2 w-2 rounded-full bg-red-600" />
             )}
           </NavLink>
         </nav>
@@ -111,7 +107,7 @@ export function Layout() {
           </DropdownMenu>
         </div>
       </header>
-      <main className="flex-1 bg-background"> {/* Удалены отступы p-4 sm:p-6 sm:pt-0 */}
+      <main className="flex-1 bg-background">
         <Outlet />
       </main>
     </div>
