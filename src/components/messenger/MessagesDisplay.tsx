@@ -19,7 +19,7 @@ interface MessagesDisplayProps {
   onMarkAsRead: (messageId: string) => void;
   participants: ConversationParticipant[];
   conversationType: 'direct' | 'group';
-  className?: string;
+  className?: string; // This className will be applied to the outermost div
   selectedMessageIds: string[];
   selectionMode: boolean;
   onSelectMessage: (messageId: string) => void;
@@ -42,7 +42,7 @@ export function MessagesDisplay({
   onMarkAsRead,
   participants,
   conversationType,
-  className,
+  className, // This className will be applied to the outermost div
   selectedMessageIds,
   selectionMode,
   onSelectMessage,
@@ -50,17 +50,20 @@ export function MessagesDisplay({
   onEditMessage,
 }: MessagesDisplayProps) {
   const { user } = useAuth();
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null); // Renamed for clarity
   const lastMessageRef = useRef<HTMLDivElement>(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "auto" }); // Изменено на "auto"
-  };
+  const scrollToBottom = useCallback(() => {
+    if (messagesContainerRef.current) {
+      messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
+      // Using scrollTop directly for immediate effect, behavior: "smooth" can be added back if desired after fixing the core issue
+    }
+  }, []);
 
-  // Используем useLayoutEffect для прокрутки, чтобы гарантировать, что DOM обновлен
+  // This effect should handle initial scroll when conversation changes or messages load
   useLayoutEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messages, scrollToBottom]); // Added scrollToBottom to dependencies for useCallback
 
   useEffect(() => {
     if (lastMessageRef.current && messages.length > 0 && user) {
@@ -118,180 +121,178 @@ export function MessagesDisplay({
   let lastDate: string | null = null;
 
   return (
-    <div className={cn("relative", className)}>
-      <div className="absolute inset-0 p-3 space-y-2 overflow-y-auto">
-        {messages.length === 0 && (
-          <div className="flex items-center justify-center h-full">
-            <p className="text-muted-foreground text-sm">Начните общение! Сообщений пока нет.</p>
-          </div>
-        )}
-        {messages.map((message, index) => {
-          const isMyMessage = user?.id === message.sender_id;
-          const senderName = message.sender_profile?.first_name || message.sender_profile?.email?.split('@')[0] || 'Неизвестный';
-          const senderAvatar = message.sender_profile?.avatar_url;
-          const isSelected = selectedMessageIds.includes(message.id);
+    <div className={cn("p-3 space-y-2 overflow-y-auto", className)} ref={messagesContainerRef}> {/* Outer div is now the scrollable one */}
+      {messages.length === 0 && (
+        <div className="flex items-center justify-center h-full">
+          <p className="text-muted-foreground text-sm">Начните общение! Сообщений пока нет.</p>
+        </div>
+      )}
+      {messages.map((message, index) => {
+        const isMyMessage = user?.id === message.sender_id;
+        const senderName = message.sender_profile?.first_name || message.sender_profile?.email?.split('@')[0] || 'Неизвестный';
+        const senderAvatar = message.sender_profile?.avatar_url;
+        const isSelected = selectedMessageIds.includes(message.id);
 
-          const messageDate = parseISO(message.created_at);
-          const showDateSeparator = lastDate === null || !isSameDay(messageDate, parseISO(lastDate));
-          lastDate = message.created_at;
+        const messageDate = parseISO(message.created_at);
+        const showDateSeparator = lastDate === null || !isSameDay(messageDate, parseISO(lastDate));
+        lastDate = message.created_at;
 
-          if (user && message.deleted_by_users && message.deleted_by_users.includes(user.id)) {
-            return null;
-          }
+        if (user && message.deleted_by_users && message.deleted_by_users.includes(user.id)) {
+          return null;
+        }
 
-          const isLastMessageInConversation = index === messages.length - 1;
-          const isRead = isMyMessage && getReadStatusForMyMessage(message.id);
+        const isLastMessageInConversation = index === messages.length - 1;
+        const isRead = isMyMessage && getReadStatusForMyMessage(message.id);
 
-          const formattedDate = isToday(messageDate)
+        const formattedDate = isToday(messageDate)
             ? 'Сегодня'
             : isYesterday(messageDate)
             ? 'Вчера'
             : format(messageDate, "d MMMM yyyy", { locale: ru });
 
-          return (
-            <React.Fragment key={message.id}>
-              {showDateSeparator && (
-                <div className="flex justify-center my-4">
-                  <span className="bg-muted px-3 py-1 rounded-full text-xs text-muted-foreground">
-                    {formattedDate}
-                  </span>
-                </div>
+        return (
+          <React.Fragment key={message.id}>
+            {showDateSeparator && (
+              <div className="flex justify-center my-4">
+                <span className="bg-muted px-3 py-1 rounded-full text-xs text-muted-foreground">
+                  {formattedDate}
+                </span>
+              </div>
+            )}
+            <div
+              className={cn(
+                "flex items-end gap-2 group relative py-1",
+                isMyMessage ? "justify-end" : "justify-start",
+                selectionMode && "cursor-pointer"
               )}
+              ref={isLastMessageInConversation ? lastMessageRef : null}
+              onClick={() => {
+                if (selectionMode) {
+                  onSelectMessage(message.id);
+                }
+              }}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                onStartSelection(message.id);
+              }}
+            >
+              {/* Аватар для сообщений других пользователей */}
+              {!isMyMessage && (
+                <Avatar className="h-7 w-7 flex-shrink-0">
+                  {senderAvatar ? (
+                    <AvatarImage src={senderAvatar} alt={senderName} />
+                  ) : (
+                    <AvatarFallback>
+                      <UserIcon className="h-3.5 w-3.5" />
+                    </AvatarFallback>
+                  )}
+                </Avatar>
+              )}
+
+              {/* Контейнер для содержимого сообщения */}
               <div
                 className={cn(
-                  "flex items-end gap-2 group relative py-1",
-                  isMyMessage ? "justify-end" : "justify-start",
-                  selectionMode && "cursor-pointer"
+                  "flex flex-col max-w-[70%]",
+                  isMyMessage ? "items-end" : "items-start"
                 )}
-                ref={isLastMessageInConversation ? lastMessageRef : null}
-                onClick={() => {
-                  if (selectionMode) {
-                    onSelectMessage(message.id);
-                  }
-                }}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  onStartSelection(message.id);
-                }}
               >
-                {/* Аватар для сообщений других пользователей */}
-                {!isMyMessage && (
-                  <Avatar className="h-7 w-7 flex-shrink-0">
-                    {senderAvatar ? (
-                      <AvatarImage src={senderAvatar} alt={senderName} />
-                    ) : (
-                      <AvatarFallback>
-                        <UserIcon className="h-3.5 w-3.5" />
-                      </AvatarFallback>
-                    )}
-                  </Avatar>
-                )}
-
-                {/* Контейнер для содержимого сообщения */}
+                <span className="text-xs text-muted-foreground mb-0.5">
+                  {isMyMessage ? "Вы" : senderName} &bull; {format(new Date(message.created_at), "HH:mm", { locale: ru })}
+                </span>
                 <div
                   className={cn(
-                    "flex flex-col max-w-[70%]",
-                    isMyMessage ? "items-end" : "items-start"
+                    "rounded-lg px-3 py-1.5 relative",
+                    isMyMessage
+                      ? "bg-primary text-primary-foreground rounded-br-none"
+                      : "bg-muted text-muted-foreground rounded-bl-none",
                   )}
                 >
-                  <span className="text-xs text-muted-foreground mb-0.5">
-                    {isMyMessage ? "Вы" : senderName} &bull; {format(new Date(message.created_at), "HH:mm", { locale: ru })}
-                  </span>
-                  <div
-                    className={cn(
-                      "rounded-lg px-3 py-1.5 relative",
-                      isMyMessage
-                        ? "bg-primary text-primary-foreground rounded-br-none"
-                        : "bg-muted text-muted-foreground rounded-bl-none",
-                    )}
-                  >
-                    <p className="text-sm break-words">{message.content}</p>
-                    {message.file_url && message.file_name && (
-                      isImageFile(message.file_name) ? (
-                        <div 
-                          className="mt-1 max-w-[250px] rounded-md overflow-hidden" 
-                          style={{ border: 'none !important', boxShadow: 'none !important' }} // Принудительное удаление рамки и тени
-                        >
-                          <img
-                            src={message.file_url}
-                            alt={message.file_name}
-                            className="w-full h-auto object-cover cursor-pointer"
-                            style={{ border: 'none !important' }} // Принудительное удаление рамки
-                            onClick={(e) => handleDownload(e, message.file_url!, message.file_name!)}
-                          />
-                        </div>
-                      ) : (
-                        <a
-                          href={message.file_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={cn(
-                            "flex items-center gap-1 text-xs mt-1 p-1 rounded-md",
-                            isMyMessage ? "bg-primary-foreground/20 hover:bg-primary-foreground/30" : "bg-background/50 hover:bg-background/70"
-                          )}
-                          onClick={(e) => handleDownload(e, message.file_url!, message.file_name!)}
-                        >
-                          <Paperclip className="h-3 w-3" />
-                          <span className="truncate">{message.file_name}</span>
-                        </a>
-                      )
-                    )}
-                    {isMyMessage && isRead && conversationType === 'direct' && (
-                      <div className="absolute bottom-0.5 right-1.5 text-primary-foreground/80">
-                        <CheckCheck className="h-3 w-3" />
-                      </div>
-                    )}
-                    {/* Кнопка редактирования для своих сообщений */}
-                    {isMyMessage && !selectionMode && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className={cn(
-                          "absolute top-0.5 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6",
-                          "-left-7" // Позиционируем слева от сообщения
-                        )}
-                        onClick={(e) => {
-                          e.stopPropagation(); // Предотвращаем активацию режима выделения
-                          onEditMessage(message);
-                        }}
+                  <p className="text-sm break-words">{message.content}</p>
+                  {message.file_url && message.file_name && (
+                    isImageFile(message.file_name) ? (
+                      <div 
+                        className="mt-1 max-w-[250px] rounded-md overflow-hidden" 
+                        style={{ border: 'none !important', boxShadow: 'none !important', outline: 'none !important', ring: 'none !important' }} // Принудительное удаление рамки и тени
                       >
-                        <Pencil className="h-3 w-3" />
-                        <span className="sr-only">Редактировать сообщение</span>
-                      </Button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Чекбокс для режима выбора - всегда справа от сообщения */}
-                {selectionMode && (
-                  <div className="flex items-end justify-center h-7 w-7 flex-shrink-0"
-                       onClick={(e) => e.stopPropagation()}>
-                    <Checkbox
-                      id={`msg-select-${message.id}`}
-                      checked={isSelected}
-                      onCheckedChange={() => onSelectMessage(message.id)}
-                    />
-                  </div>
-                )}
-
-                {/* Аватар для моих сообщений */}
-                {isMyMessage && (
-                  <Avatar className="h-7 w-7 flex-shrink-0">
-                    {senderAvatar ? (
-                      <AvatarImage src={senderAvatar} alt={senderName} />
+                        <img
+                          src={message.file_url}
+                          alt={message.file_name}
+                          className="w-full h-auto object-cover cursor-pointer"
+                          style={{ border: 'none !important', outline: 'none !important', boxShadow: 'none !important', ring: 'none !important' }} // Принудительное удаление рамки
+                          onClick={(e) => handleDownload(e, message.file_url!, message.file_name!)}
+                        />
+                      </div>
                     ) : (
-                      <AvatarFallback>
-                        <UserIcon className="h-3.5 w-3.5" />
-                      </AvatarFallback>
-                    )}
-                  </Avatar>
-                )}
+                      <a
+                        href={message.file_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={cn(
+                          "flex items-center gap-1 text-xs mt-1 p-1 rounded-md",
+                          isMyMessage ? "bg-primary-foreground/20 hover:bg-primary-foreground/30" : "bg-background/50 hover:bg-background/70"
+                        )}
+                        onClick={(e) => handleDownload(e, message.file_url!, message.file_name!)}
+                      >
+                        <Paperclip className="h-3 w-3" />
+                        <span className="truncate">{message.file_name}</span>
+                      </a>
+                    )
+                  )}
+                  {isMyMessage && isRead && conversationType === 'direct' && (
+                    <div className="absolute bottom-0.5 right-1.5 text-primary-foreground/80">
+                      <CheckCheck className="h-3 w-3" />
+                    </div>
+                  )}
+                  {/* Кнопка редактирования для своих сообщений */}
+                  {isMyMessage && !selectionMode && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className={cn(
+                        "absolute top-0.5 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6",
+                        "-left-7" // Позиционируем слева от сообщения
+                      )}
+                      onClick={(e) => {
+                        e.stopPropagation(); // Предотвращаем активацию режима выделения
+                        onEditMessage(message);
+                      }}
+                    >
+                      <Pencil className="h-3 w-3" />
+                      <span className="sr-only">Редактировать сообщение</span>
+                    </Button>
+                  )}
+                </div>
               </div>
-            </React.Fragment>
-          );
-        })}
-        <div ref={messagesEndRef} />
-      </div>
+
+              {/* Чекбокс для режима выбора - всегда справа от сообщения */}
+              {selectionMode && (
+                <div className="flex items-end justify-center h-7 w-7 flex-shrink-0"
+                     onClick={(e) => e.stopPropagation()}>
+                  <Checkbox
+                    id={`msg-select-${message.id}`}
+                    checked={isSelected}
+                    onCheckedChange={() => onSelectMessage(message.id)}
+                  />
+                </div>
+              )}
+
+              {/* Аватар для моих сообщений */}
+              {isMyMessage && (
+                <Avatar className="h-7 w-7 flex-shrink-0">
+                  {senderAvatar ? (
+                    <AvatarImage src={senderAvatar} alt={senderName} />
+                  ) : (
+                    <AvatarFallback>
+                      <UserIcon className="h-3.5 w-3.5" />
+                    </AvatarFallback>
+                  )}
+                </Avatar>
+              )}
+            </div>
+          </React.Fragment>
+        );
+      })}
+      {/* messagesEndRef is now implicitly at the end of the scrollable content */}
     </div>
   );
 }
