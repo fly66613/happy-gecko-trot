@@ -70,7 +70,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
             conv.display_name = otherParticipant.profiles.first_name || otherParticipant.profiles.last_name || 'Неизвестный';
             conv.display_avatar_url = otherParticipant.profiles.avatar_url;
           } else {
-            conv.display_name = 'Прямой чат';
+            conv.display_name = conv.name || 'Прямой чат';
             conv.display_avatar_url = null;
           }
         } else {
@@ -129,7 +129,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
         }
         conv.unread_count = unreadCount;
         conv.last_message_at = lastMessage?.created_at || conv.created_at;
-        
+        console.log(`useConversations (queryFn): Conversation ${conv.id} final unread_count: ${conv.unread_count}`); // НОВЫЙ ЛОГ
         fetchedConversations.push(conv);
       }
 
@@ -142,6 +142,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
   });
 
   useEffect(() => {
+    console.log("useConversations useEffect triggered. User:", user?.id, "isMessengerPage:", isMessengerPage); // НОВЫЙ ЛОГ
     if (!user) {
       console.log("useConversations (useEffect realtime): User not authenticated. Unsubscribing from channel.");
       if (channelRef.current) {
@@ -179,7 +180,7 @@ export const useConversations = (isMessengerPage: boolean = false) => {
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages' },
         async (payload) => {
-          console.log('Realtime: New message inserted:', payload);
+          console.log('Realtime: NEW MESSAGE INSERTED EVENT RECEIVED:', payload); // НОВЫЙ ЛОГ
           queryClient.invalidateQueries({ queryKey: ['conversations', user.id] });
 
           // Check if the message is from another user and we are not on the messenger page
@@ -390,7 +391,9 @@ export const useConversations = (isMessengerPage: boolean = false) => {
     isLoading,
     error,
     createDirectConversation,
+    isCreatingDirectConversation: false, // Добавлено для совместимости, если нужно
     createGroupConversation,
+    isCreatingGroupConversation: false, // Добавлено для совместимости, если нужно
     markConversationAsRead,
     deleteConversation,
     totalUnreadCount,
