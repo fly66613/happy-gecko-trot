@@ -25,7 +25,7 @@ interface MessagesDisplayProps {
   onSelectMessage: (messageId: string) => void;
   onStartSelection: (messageId: string) => void;
   onEditMessage: (message: Message) => void;
-  conversationId: string | null; // Добавлено новое свойство
+  conversationId: string | null;
 }
 
 // Вспомогательная функция для определения, является ли файл изображением
@@ -49,7 +49,7 @@ export function MessagesDisplay({
   onSelectMessage,
   onStartSelection,
   onEditMessage,
-  conversationId, // Получаем новое свойство
+  conversationId,
 }: MessagesDisplayProps) {
   const { user } = useAuth();
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -150,6 +150,7 @@ export function MessagesDisplay({
 
           const isLastMessageInConversation = index === messages.length - 1;
           const isRead = isMyMessage && getReadStatusForMyMessage(message.id);
+          const bubbleCornerClass = isMyMessage ? "rounded-br-none" : "rounded-bl-none";
 
           const formattedDate = isToday(messageDate)
             ? 'Сегодня'
@@ -183,6 +184,13 @@ export function MessagesDisplay({
                   onStartSelection(message.id);
                 }}
               >
+                {/* Checkbox для режима выбора */}
+                {selectionMode && (
+                  <div className="flex items-end justify-center h-7 w-7 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
+                    <Checkbox id={`msg-select-${message.id}`} checked={isSelected} onCheckedChange={() => onSelectMessage(message.id)} />
+                  </div>
+                )}
+
                 {/* Аватар для сообщений других пользователей */}
                 {!isMyMessage && (
                   <Avatar className="h-7 w-7 flex-shrink-0">
@@ -196,7 +204,7 @@ export function MessagesDisplay({
                   </Avatar>
                 )}
 
-                {/* Контейнер для содержимого сообщения */}
+                {/* Основной блок содержимого сообщения (информация об отправителе + контент) */}
                 <div
                   className={cn(
                     "flex flex-col max-w-[70%]",
@@ -206,57 +214,72 @@ export function MessagesDisplay({
                   <span className="text-xs text-muted-foreground mb-0.5">
                     {isMyMessage ? "Вы" : senderName} &bull; {format(new Date(message.created_at), "HH:mm", { locale: ru })}
                   </span>
-                  <div
-                    className={cn(
-                      "rounded-lg px-3 py-1.5 relative",
-                      isMyMessage
-                        ? "bg-primary text-primary-foreground rounded-br-none"
-                        : "bg-muted text-muted-foreground rounded-bl-none",
-                    )}
-                  >
-                    <p className="text-sm break-words">{message.content}</p>
-                    {message.file_url && message.file_name && (
-                      isImageFile(message.file_name) ? (
-                        <div className="mt-1 max-w-[250px] rounded-md overflow-hidden">
-                          <img
-                            src={message.file_url}
-                            alt={message.file_name}
-                            className="w-full h-auto object-cover cursor-pointer"
-                            onClick={(e) => handleDownload(e, message.file_url!, message.file_name!)}
-                          />
-                        </div>
-                      ) : (
-                        <a
-                          href={message.file_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={cn(
-                            "flex items-center gap-1 text-xs mt-1 p-1 rounded-md",
-                            isMyMessage ? "bg-primary-foreground/20 hover:bg-primary-foreground/30" : "bg-background/50 hover:bg-background/70"
-                          )}
+
+                  {message.content && (
+                    <div
+                      className={cn(
+                        "rounded-lg px-3 py-1.5 relative",
+                        isMyMessage ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+                        message.file_url && "mb-1", // Добавляем отступ, если есть файл ниже
+                        bubbleCornerClass // Применяем скругление угла
+                      )}
+                    >
+                      <p className="text-sm break-words">{message.content}</p>
+                    </div>
+                  )}
+
+                  {message.file_url && message.file_name && (
+                    isImageFile(message.file_name) ? (
+                      <div
+                        className={cn(
+                          "max-w-[250px] rounded-lg overflow-hidden relative",
+                          !message.content && bubbleCornerClass, // Применяем скругление угла только если нет текстового контента
+                          !message.content && (isMyMessage ? "bg-primary" : "bg-muted") // Применяем фон только если нет текстового контента
+                        )}
+                        style={{
+                          backgroundColor: !message.content ? (isMyMessage ? 'hsl(var(--primary))' : 'hsl(var(--muted))') : 'transparent'
+                        }}
+                      >
+                        <img
+                          src={message.file_url}
+                          alt={message.file_name}
+                          className="w-full h-auto object-cover cursor-pointer"
                           onClick={(e) => handleDownload(e, message.file_url!, message.file_name!)}
-                        >
-                          <Paperclip className="h-3 w-3" />
-                          <span className="truncate">{message.file_name}</span>
-                        </a>
-                      )
-                    )}
-                    {isMyMessage && isRead && conversationType === 'direct' && (
-                      <div className="absolute bottom-0.5 right-1.5 text-primary-foreground/80">
+                        />
+                      </div>
+                    ) : (
+                      <a
+                        href={message.file_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={cn(
+                          "flex items-center gap-1 text-xs mt-1 p-1 rounded-md",
+                          isMyMessage ? "bg-primary-foreground/20 hover:bg-primary-foreground/30" : "bg-background/50 hover:bg-background/70"
+                        )}
+                        onClick={(e) => handleDownload(e, message.file_url!, message.file_name!)}
+                      >
+                        <Paperclip className="h-3 w-3" />
+                        <span className="truncate">{message.file_name}</span>
+                      </a>
+                    )
+                  )}
+                </div>
+
+                {/* Индикатор прочтения и кнопка редактирования (перемещены за пределы пузырей) */}
+                {isMyMessage && (
+                  <div className="flex flex-col items-end justify-end h-full pb-1">
+                    {isRead && conversationType === 'direct' && (
+                      <div className="text-muted-foreground/80 mb-1">
                         <CheckCheck className="h-3 w-3" />
                       </div>
                     )}
-                    {/* Кнопка редактирования для своих сообщений */}
-                    {isMyMessage && !selectionMode && (
+                    {!selectionMode && (
                       <Button
                         variant="ghost"
                         size="icon"
-                        className={cn(
-                          "absolute top-0.5 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6",
-                          "-left-7" // Позиционируем слева от сообщения
-                        )}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6"
                         onClick={(e) => {
-                          e.stopPropagation(); // Предотвращаем активацию режима выделения
+                          e.stopPropagation();
                           onEditMessage(message);
                         }}
                       >
@@ -264,18 +287,6 @@ export function MessagesDisplay({
                         <span className="sr-only">Редактировать сообщение</span>
                       </Button>
                     )}
-                  </div>
-                </div>
-
-                {/* Чекбокс для режима выбора - всегда справа от сообщения */}
-                {selectionMode && (
-                  <div className="flex items-end justify-center h-7 w-7 flex-shrink-0"
-                       onClick={(e) => e.stopPropagation()}>
-                    <Checkbox
-                      id={`msg-select-${message.id}`}
-                      checked={isSelected}
-                      onCheckedChange={() => onSelectMessage(message.id)}
-                    />
                   </div>
                 )}
 
