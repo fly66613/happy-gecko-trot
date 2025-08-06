@@ -135,7 +135,7 @@ export default function MessengerPage() {
             />
             {messagesError && <div className="text-red-500 p-4">{messagesError}</div>}
             {selectedConversationId ? (
-              <>
+              <div className="flex-1 flex flex-col min-h-0"> {/* Новый контейнер для сообщений и ввода */}
                 <MessagesDisplay
                   messages={messages}
                   isLoading={isLoadingMessages}
@@ -144,9 +144,10 @@ export default function MessengerPage() {
                   onMarkAsRead={handleMarkMessageAsRead}
                   participants={participants}
                   conversationType={selectedConversation?.type || 'direct'}
+                  className="flex-1 overflow-y-auto" // Переносим сюда
                 />
                 <MessageInput onSendMessage={sendMessage} isSending={isLoadingMessages} />
-              </>
+              </div>
             ) : (
               <div className="flex-1 flex items-center justify-center text-muted-foreground text-center p-4">
                 Выберите беседу или создайте новую, чтобы начать общение.

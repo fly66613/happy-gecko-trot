@@ -24,9 +24,10 @@ interface MessagesDisplayProps {
   onMarkAsRead: (messageId: string) => void;
   participants: ConversationParticipant[]; // Новое свойство
   conversationType: 'direct' | 'group'; // Новое свойство
+  className?: string; // Добавлено свойство className
 }
 
-export function MessagesDisplay({ messages, isLoading, onDeleteForSelf, onDeleteForAll, onMarkAsRead, participants, conversationType }: MessagesDisplayProps) {
+export function MessagesDisplay({ messages, isLoading, onDeleteForSelf, onDeleteForAll, onMarkAsRead, participants, conversationType, className }: MessagesDisplayProps) {
   const { user } = useAuth();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const lastMessageRef = useRef<HTMLDivElement>(null);
@@ -85,7 +86,7 @@ export function MessagesDisplay({ messages, isLoading, onDeleteForSelf, onDelete
 
   if (isLoading) {
     return (
-      <div className="flex-1 overflow-y-auto p-3 space-y-2">
+      <div className={cn("p-3 space-y-2", className)}> {/* Применяем className здесь */}
         {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="flex items-start gap-2">
             <Skeleton className="h-7 w-7 rounded-full" />
@@ -102,7 +103,7 @@ export function MessagesDisplay({ messages, isLoading, onDeleteForSelf, onDelete
   let lastDate: string | null = null;
 
   return (
-    <div className="flex-1 overflow-y-auto p-3 space-y-2 min-h-0"> {/* Изменено h-0 на min-h-0 */}
+    <div className={cn("p-3 space-y-2 min-h-0", className)}> {/* Применяем className здесь */}
       {messages.length === 0 && (
         <div className="flex items-center justify-center h-full">
           <p className="text-muted-foreground text-sm">Начните общение! Сообщений пока нет.</p>
