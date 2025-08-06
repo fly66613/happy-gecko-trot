@@ -11,19 +11,17 @@ TO authenticated
 USING (bucket_id = 'chat-attachments');
 
 -- Политика: Разрешить аутентифицированным пользователям загружать вложения чата в свою папку
-DROP POLICY IF EXISTS "Allow authenticated users to upload chat attachments" ON storage.objects;
-CREATE POLICY "Allow authenticated users to upload chat attachments"
+DROP POLICY IF EXISTS "Allow authenticated users to upload chat attachments"
 ON storage.objects FOR INSERT
 TO authenticated
 WITH CHECK (
-    bucket_id = 'chat-attachments' AND auth.uid() = (storage.foldername(name))[1]
+    bucket_id = 'chat-attachments' AND auth.uid() = ((storage.foldername(name))[1])::uuid
 );
 
 -- Политика: Разрешить аутентифицированным пользователям удалять свои вложения чата
-DROP POLICY IF EXISTS "Allow authenticated users to delete their own chat attachments" ON storage.objects;
-CREATE POLICY "Allow authenticated users to delete their own chat attachments"
+DROP POLICY IF EXISTS "Allow authenticated users to delete their own chat attachments"
 ON storage.objects FOR DELETE
 TO authenticated
 USING (
-    bucket_id = 'chat-attachments' AND auth.uid() = (storage.foldername(name))[1]
+    bucket_id = 'chat-attachments' AND auth.uid() = ((storage.foldername(name))[1])::uuid
 );
